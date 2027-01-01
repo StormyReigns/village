@@ -12,6 +12,8 @@ earlier builds are in git and in each spec.
 - **Areas**: `GameForum.tsx`, `ChatWindow.tsx`; `perf-shift.mjs` and `no-jump.spec.ts` cover game forums now. **Migrations**: none. **Spec**: docs/app-design.md, "Nothing moves once it's drawn".
 - **Open**: two other jumps the check found, both on main already. A "went live" line whose entry has since been removed is drawn, then taken away (Ocarina's forum with made-up content, 0.15 to 0.23). The Village forum's Rising
   grows as it arrives (`/forum`, 0.20 to 0.30).
+- **Open, from the full suite on a busy computer** (both pass on a calm one): a link to a walkthrough's step can stop about 21 px low, likely because `land.ts` keeps it in place for 2 seconds and a very slow device may need longer (not
+  proven). And `goes-with.spec.ts`'s Set up test, when its click takes over a second, tries again for a button that's now behind the open window; it should first look whether Set up is open.
 
 ## 2027-01-01: Every database function's current text, in a file (audit A8-3)
 
