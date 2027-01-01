@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { watch, shoot, supabaseUrl, fakeSignIn, json, VILLAGER } from './helpers';
+import { asksItself, watch, shoot, supabaseUrl, fakeSignIn, json, VILLAGER } from './helpers';
 
 // Builder credit (docs/rewards.md, "Credit from what's live"): an entry's "Added by · fixed by" line, the game's
 // "Built by N builders" and its Builders page, the profile headline and "Share my builder card", and the front
@@ -229,6 +229,7 @@ test('the old front page has a small "Built by the village" row and the Founding
 });
 
 test("Just built on a game's home asks once more when its list fails", async ({ page }) => {
+  await asksItself(page);
   const asked = await failing(page, 'drafts?*limit=60*', 1);
   await page.goto('/g/fortunes-weave');
   await expect(page.locator('#just-built')).toBeVisible();
