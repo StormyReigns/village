@@ -175,6 +175,11 @@ Then write Build 73 from his picks (a database change is likely: a saved link be
   full suite, Build 78a's checks and SQL. One at a time; each merge needs Matt's yes; all done by 7:30am or not started.
 - **Matt picked 1B, 2A, 3B, 4B, 5A from pictures 7** (about 10am; he wrote "Build 77" but meant these). He doesn't know what the bell
   ("Remind me") does: asked him whether to keep it. Build 78b written (`docs/builds.md`), quiet part in the Build 73 chat, stacked on 78a.
+- **A second full audit pass (Matt, 2027-01-01):** "A lot of problems found, which is good, but means we might want to audit again
+  after all audits are done and all fixes are implemented." So the order is: finish this round's fixes; run A8 to A10; fix those;
+  then run all ten again in full, on fresh chats that have not seen the first reports' conclusions, and compare. The plan's
+  "re-audit only what changed" is not enough on its own: 29 launch-blocking findings in the first seven audits means a fresh look
+  will find more. Launch bar 7 counts as met only when a full pass comes back with no open launch-blocking finding.
 - **About 1:15am 2027-01-01: Matt ran `20270127000000_votes_that_count.sql` and, after seeing Cloudflare's check on `/concern` in a
   private window, `20270126000000_rights_form_after.sql`.** Ten migrations run in a day (18 to 27); none is open. He didn't read out
   the result rows. Build 81a is being rebased for an immediate merge. The rights form's legal statement is still placeholder text

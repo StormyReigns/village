@@ -127,6 +127,10 @@ to A10. Each audit still writes its own report.
 reports describe security gaps, so `audit/` goes in `.gitignore` and reports are never committed. Each run's build log entry says
 only that it ran and how many blocks-launch findings it found.
 
+**A second full pass (Matt, 2027-01-01).** The first seven audits found 29 launch-blocking items, so once all ten have run and their
+fixes are in, all ten run again in full, in fresh sessions, not only on what changed. Bar 7 is met when a full pass comes back with
+no open launch-blocking finding.
+
 ### Audit tracker
 
 | Audit | Last run | Blocks-launch findings open | Status |
