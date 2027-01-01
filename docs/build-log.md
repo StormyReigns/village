@@ -11,7 +11,7 @@ earlier builds are in git and in each spec.
 - **A forum leads with what people said**: a starter nobody has answered sits under it all, without a pin, two at most under All. "Busy now" looks back 14 days when the last 3 have nothing.
 - **Gone**: the line "It shows in the main chat too.", the pin on unanswered starters, and the word Block in most players' paths.
 - **Areas**: small controls across the game app, forums and Workshop; shared: `Chat.tsx`, `bits.tsx`, `Workshop.tsx`, `ScrollRow.tsx`, `ShareButton.tsx`, `forum.ts`, `usePins.ts`, `usePosts.ts`, `parts.tsx`, `inbox.ts`. **Migrations**: none. **Specs**: docs/app-design.md, docs/chat.md, docs/forums.md "Pins".
-- **Checked**: `npm test`, the build, and 15 browser specs on a built copy. The full browser suite waits for its turn.
+- **Checked**: `npm test`, the build and the full browser suite (1346 passed, none failed), on main `6ded0670`.
 - **Open, for Matt**: reporting while signed out, the message menu behind a hold, "Village talk" against "Village forum", Village talk's topic "Blocks", and starter questions as suggestions in the new-post box.
 
 ## 2026-12-31: Recipes: a list you read without opening (Build 83, backlog 44)
