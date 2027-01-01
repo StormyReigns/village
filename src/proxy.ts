@@ -42,8 +42,9 @@ function toEntry(request: NextRequest) {
   const e = request.nextUrl.searchParams.get('e');
   if (!e || !/^[\w-]+(\.[\w-]+)?$/.test(e)) return;
   if ((request.headers.get('accept') ?? '').includes('text/x-component')) return;
-  const [, , game, page] = request.nextUrl.pathname.split('/');
-  if (!game || !page || page === 'workshop') return;
+  const [, , game, page, item] = request.nextUrl.pathname.split('/');
+  // Only a Page itself: a shared list or plan (/g/<game>/tiers/<id>) keeps its own address, whatever is after the "?".
+  if (!game || !page || item || page === 'workshop') return;
   const to = request.nextUrl.clone();
   to.pathname = `/g/${game}/${page}/${e}`;
   to.searchParams.delete('e');
