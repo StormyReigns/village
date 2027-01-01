@@ -5,7 +5,7 @@ month. Every request also writes about 2 KB of log, so fewer requests save both.
 
 **From 2026-12-30 the database is on the Pro plan with Micro compute** (Matt). The limits that started this page are far away
 now (250 GB sent out a month instead of 5; logs kept 7 days; daily backups kept 7 days; the project never pauses). The rules below
-stay: they are also why pages are fast, and Vercel is still on its free plan, where the saved-page and cache allowances are the
+stay: they are also why pages are fast, and Vercel, on Pro from 2027-01-01 with a $10 monthly budget that pauses the site when reached, is where the saved-page and cache allowances are the
 tight ones now.
 
 ## Where it went (one day, 2026-12-27: 31,129 requests)

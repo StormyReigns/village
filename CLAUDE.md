@@ -90,9 +90,9 @@ Up to three agents run at once, one per lane, outside quiet hours; one lane at a
   for every kind of gamer. The frame is flat and quiet; the piece is the brand. Mockups:
   the "Block Silhouettes" canvas (https://claude.ai/artifact/5Zz5xxgX5BFR1Y8PkMyjJ3),
   boards 13 to 15. Rolled out across the site 2026-10-25; the village theme lives in the
-  words (Workshop, Notice Board, Market Day). No made-up art: the front page's animation (and the old home's banner) is real
-  entries, a ghost becoming an entry (Build 19, 2026-12-20, docs/home.md; replaces the AI-made hill picture,
-  `public/village/banner.jpg`, now unused).
+  words (Workshop, Notice Board, Market Day). No made-up art: the front page's animation is real
+  entries, a ghost becoming an entry (Build 19, 2026-12-20, docs/home.md; replaces an AI-made hill picture,
+  deleted 2027-01-01).
 - **Data**: our own words, sources cited, no leaks; contributions under CC BY-SA. Game art
   (portraits, icons) is preferred, credited to its source, and left out only where using it
   would be a legal problem (agreed 2026-10-29; replaces "no game art"). Without art, an
@@ -100,14 +100,14 @@ Up to three agents run at once, one per lane, outside quiet hours; one lane at a
 
 ## Brand rules
 
-- **The logo** (Build 54, 2026-12-28; replaces the AI-made picture, `public/village/logo.png`, kept unused until Matt says): the **Gem hive**, six
-  raised gems around a house, one per genre (Adventure sword, Magic spellbook, Sci-fi planet, Strategy knight, Crafting pickaxe, Cozy sprout).
-  The **Fused badge** is the same gems in one navy outline. **The SVGs in `public/brand/` are the approved design, used as they are** (Matt,
-  2026-12-29): never redraw, recolor, crop or restyle them in code or CSS, no shadow or filter either (one exception: the header's soft shadow, below). Their gems wear the design page's own bright
-  colors, not the page colors of `src/lib/nav-tabs.ts`. `header-mark.svg` (Fantasy, Action and Farm gems over the house) in every header and only
-  there; `gem-hive.svg`, with its genre symbols, in large spots, from 40px; `gem-hive-small.svg` (no symbols, by design) under 40px
-  (footer, builder card, pictures of a Block); `fused-badge-small.svg` for the app icon and browser tab. In pages, only
-  `LogoMark`, and `TopBar` for the header. Every icon is made from those files by `scripts/build-logo.ts`. **In the header the mark hangs over the bar's
+- **The logo** (Build 54, 2026-12-28): **one mark everywhere** (Matt, 2027-01-01: "Six-gem logo should not exist"), `public/brand/header-mark.svg`: three raised
+  gems (Fantasy, Action and Farm) over a house. The six-gem hive, its badge and the AI-made picture before them are deleted; `rules.test.ts` fails if a
+  six-gem file comes back. **The SVG is the approved design, used as it is** (Matt,
+  2026-12-29): never redraw, recolor, crop or restyle it in code or CSS, no shadow or filter either (one exception: the header's soft shadow, below). Its gems wear the design page's own bright
+  colors, not the page colors of `src/lib/nav-tabs.ts`. The same file at every size: headers, footer, builder card, share pictures, pictures of a Block,
+  the browser tab and the app icon (on a white square on phones). In pages, only
+  `LogoMark`, and `TopBar` for the header. Every icon and the share pictures' logo are made from it by `scripts/build-logo.ts`; after a change, raise `ICONS` in
+  `src/lib/site.ts` so phones fetch the new ones. **In the header the mark hangs over the bar's
   lower edge on purpose** (Matt, 2026-12-29), with a soft shadow, and the word sits under the Farm gem, its lowercase letters level with the house's
   centre (on computers the mark is 92 by 74 px, and the bar comes down behind mark and word, with a slanted end before the path, so they're one piece on the dark in each skin's own material; Matt, 2026-12-30), on a soft dark shadow so it reads over a light page, with the chat bubble just right of its "e". Sizes and places are all in `.header-logo` (globals.css), counted in the mark's own units.
   From 640px a forum's row under the bar starts to the right of the mark; on phones the mark hangs less, clear of what's under it. The word "village" as a logo is always `Wordmark`, with the slice.
@@ -188,8 +188,8 @@ Up to three agents run at once, one per lane, outside quiet hours; one lane at a
   and an open chat's Search and Follow. Never a third row. `--header-h` is both. The game's name is a plain link home; other games, the Look and the button's
   side are in the Home button's menu. A forum's name opens the other forums, and the path starts at "Forums" (Build 62); in a chat
   it goes up to the forum and always shows whole: the title is cut, never the game (2026-12-30). On a phone in
-  a game the chats' number is on the Forum tab, which is the same green chat
-  bubble, in a gem only when you're on it; on a computer Forum is the sidebar's first tile, with that bubble (Matt, 2026-12-30).
+  a game the chats' number is on the green chat bubble in the Home button's own outline (Build 89, `docs/home-button.md`, "The Forum
+  bubble"), in a gem only when you're on the forum; on a computer Forum is the sidebar's first tile, with that bubble (Matt, 2026-12-30).
 - **Block header** (standard from 2026-11-29; lighter from Build 63, 2026-12-30, `docs/app-design.md`, "Slice 2"): every Block has the one
   header in `BlockView` (`Blocks.tsx`): symbol and name, its builders' faces (`BuilderStack`), then Download, Chat, Share, Add. On a phone
   the first three are behind one "…" (`BlockMore`), so the name is never cut. Share is on every Block. Download only where there are
@@ -364,7 +364,7 @@ Up to three agents run at once, one per lane, outside quiet hours; one lane at a
   Application, or `navigator.serviceWorker.getRegistration().then(r => r?.unregister())`) and reload.
   On the live site pages always come from the network first.
 - Vercel skips building commits that only change `docs/` or `*.md` files (`vercel.json`,
-  `scripts/vercel-ignore.sh`), to stay inside the free plan's 10 GB of kept deploys. Rebuild commits
+  `scripts/vercel-ignore.sh`), to keep the number of kept deploys and build minutes small (Vercel is on Pro from 2027-01-01, with a $10 monthly budget that pauses the site when reached). Rebuild commits
   and empty commits still build. A notes-only commit's GitHub status may say "skipped" or stay empty.
 - The game app reads from the database (`src/lib/app-data.ts`, cached, refreshed when a
   moderator publishes). Starter Pages live in `src/data/pages/`; `npm run db:seed-app`
