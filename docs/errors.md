@@ -12,6 +12,7 @@ channel (audit A10-1). Both from 2027-01-01, free, no new service. The list star
 
 - **One line, "Trouble · 3 errors in 14 days", under "Needs you"**, and only when there are any. It opens to what broke, in a browser or on the server, the page, how many times, when last,
   and the deploy; "For a fix" opens the stack. One row per error, whatever page it's on and whatever numbers are in it, newest first.
+- **Read as the Staff room opens, and again on coming back to it**: the page in sight again, or its Tools tab picked. Nothing asks by a timer. While it has a row, "Nothing waiting in your games" isn't said above it.
 - **For the ArchMods and the Admin.** They run the site, can bring a deploy back or call someone who can, and see when "it's broken for me" in the chat is real. A game's mods can do nothing with it, so they aren't shown it.
 - **Kept 14 days** from the last time, then cleared by the daily job. 100 from browsers and 100 from the server at most: the one that's been quiet longest makes room.
 - **Nothing more is kept than Discord is told**: below, "What a message says". Only the live site's, not a preview's.

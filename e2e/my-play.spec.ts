@@ -254,11 +254,18 @@ test('a row that is a link: a tap opens it here, a hold is still a hold, and the
     await tab.close();
     expect(page.url()).toBe(was);
   }
-  // Pressed: what the row always did, on the same page. An item folds open in the list; a creature's card opens over it.
+  // Pressed: what the row always did, on the same page. An item folds open in the list.
   const press = (l: Locator) => (phone() ? l.tap() : l.click());
   await press(link);
   await expect(link).toHaveAttribute('aria-expanded', 'true');
   expect(page.url()).toBe(was);
+  expect(errors).toEqual([]);
+});
+
+test('a creature that is a link opens its card over the same page', async ({ page }) => {
+  test.skip(!process.env.NEXT_PUBLIC_SUPABASE_URL, 'only the test copy of the site has the made-up games');
+  const errors = watch(page), press = (l: Locator) => (phone() ? l.tap() : l.click());
+  await set(page);
   await page.goto('/g/made-up-creatures/creatures');
   await page.waitForTimeout(1500);
   await page.evaluate(() => { (window as unknown as { same: boolean }).same = true; });

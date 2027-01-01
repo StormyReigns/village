@@ -23,7 +23,7 @@ import { ModLog } from './ModLog';
 import { ModTeam } from './ModTeam';
 import { OpenReports } from './OpenReports';
 import { DecidedConcerns, OpenConcerns } from './Concerns';
-import { TroubleList } from './TroubleList';
+import { TroubleList, useTrouble } from './TroubleList';
 
 // The Staff room (docs/staff.md, Matt 2026-11-22): three panels like the Workshop. Left: tools, the site's
 // numbers, what's waiting in each game, and links. Middle: the staff chat. Right: the site feed, everything
@@ -137,7 +137,7 @@ export function StaffRoom() {
       </div>
       <div className="grid gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[17rem_minmax(0,1fr)_23rem]">
         <section aria-label="Tools and numbers" className={(panel === 'tools' ? 'block' : 'hidden') + ' min-h-0 overflow-y-auto lg:block'}>
-          <Tools stats={stats} me={me} onGames={load} />
+          <Tools stats={stats} me={me} open={panel === 'tools'} onGames={load} />
         </section>
         <section aria-label="Staff chat" className={(panel === 'chat' ? 'flex' : 'hidden') + ' h-[calc(100dvh-10rem)] min-h-0 flex-col rounded-2xl bg-card ring-1 ring-line lg:flex lg:h-auto'}>
           <StaffChat meId={me.id} siteMod={isArchMod(me)} />
@@ -170,7 +170,8 @@ function OwnBoards({ ids }: { ids: (string | null)[] }) {
 
 // ------------------------------------------------------------------ Left: tools, numbers, links
 
-function Tools({ stats, me, onGames }: { stats: Stats | null; me: Villager; onGames: () => void }) {
+function Tools({ stats, me, open, onGames }: { stats: Stats | null; me: Villager; /** Picked on a phone; on a computer it's always in sight. */ open: boolean; onGames: () => void }) {
+  const trouble = useTrouble(isArchMod(me), open);
   /** The game being taken down or put back. */
   const [asking, setAsking] = useState<string | null>(null);
   const tile = (label: string, n: number | undefined, sub?: string) => (
@@ -186,8 +187,9 @@ function Tools({ stats, me, onGames }: { stats: Stats | null; me: Villager; onGa
     <div className="grid gap-4">
       <div>
         <h2 className="px-1 font-display text-lg">Needs you</h2>
-        {!stats ? <div className="mt-2 h-20 animate-pulse rounded-2xl bg-card" /> : busy.length === 0 ? (
-          <p className="mt-1 rounded-2xl bg-card px-3 py-3 text-sm text-muted ring-1 ring-line">Nothing waiting in your games. Nice.</p>
+        {!stats || (!busy.length && !trouble) ? <div className="mt-2 h-20 animate-pulse rounded-2xl bg-card" /> : busy.length === 0 ? (
+          // Not above something that did happen.
+          !trouble?.length && <p className="mt-1 rounded-2xl bg-card px-3 py-3 text-sm text-muted ring-1 ring-line">Nothing waiting in your games.</p>
         ) : (
           <ul className="mt-2 grid gap-1.5">
             {busy.map((g) => (
@@ -204,9 +206,8 @@ function Tools({ stats, me, onGames }: { stats: Stats | null; me: Villager; onGa
             ))}
           </ul>
         )}
+        {trouble && trouble.length > 0 && <div className="mt-2"><TroubleList rows={trouble} ago={ago} /></div>}
       </div>
-
-      {isArchMod(me) && <TroubleList ago={ago} />}
 
       <ModTeam me={me} />
 
