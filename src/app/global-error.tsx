@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import { LogoMark } from '@/components/Logo';
+import { tellOops } from '@/lib/oops-browser';
 
 // When even the frame around every page couldn't be drawn (src/app/layout.tsx). It brings its own
 // styles, since the site's stylesheet comes with that frame. Its colors are the site's (globals.css).
@@ -9,7 +10,7 @@ const INK = '#15171c';
 const round = { borderRadius: 999, padding: '10px 20px', font: 'inherit', fontWeight: 700, cursor: 'pointer' } as const;
 
 export default function GlobalError({ error }: { error: unknown; retry: () => void }) {
-  useEffect(() => { console.error("The site's frame couldn't be drawn:", error); }, [error]);
+  useEffect(() => { console.error("The site's frame couldn't be drawn:", error); tellOops(error); }, [error]);
   return (
     <html lang="en" style={{ background: INK }}>
       <head>

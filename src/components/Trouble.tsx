@@ -6,18 +6,19 @@ import { useParams, usePathname } from 'next/navigation';
 import { RotateCw } from 'lucide-react';
 import { useGame } from '@/components/GamesProvider';
 import { Piece } from '@/components/Piece';
+import { tellOops } from '@/lib/oops-browser';
 
 /** Where "Try again" was last pressed: pressed twice in one place, the whole page is loaded anew. */
 let tried = '';
 
 /**
  * What stands in a page's place when it couldn't be shown (the `error.tsx` files in src/app). The header and navigation around it
- * stay, in the game's skin. It never says what went wrong: that goes to the console, and to the server's log.
+ * stay, in the game's skin. It never says what went wrong: that goes to the console, and to the team (docs/errors.md).
  */
 export function Trouble({ error, retry }: { error: unknown; retry: () => void }) {
   const { game } = useParams<{ game?: string }>();
   const at = usePathname(), name = useGame(game)?.shortTitle;
-  useEffect(() => { console.error("This page couldn't be shown:", error); }, [error]);
+  useEffect(() => { console.error("This page couldn't be shown:", error); tellOops(error); }, [error]);
   const again = () => {
     // Trying again asks the server anew. Code that's gone since a deploy only comes back with the page itself.
     if (tried === at || (error instanceof Error && error.name === 'ChunkLoadError')) { location.reload(); return; }
