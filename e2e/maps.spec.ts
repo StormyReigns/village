@@ -236,7 +236,8 @@ test('on a phone a swipe lights the card it stops on, and the page never moves',
   for (let i = 1; i <= 15; i++) await touch('touchMove', r.x + r.width - 40 - i * 16);
   await touch('touchEnd');
   await expect(lit(page)).toHaveCount(1);
-  await expect(lit(page)).toBeInViewport({ ratio: 0.5 });
+  // Whole, wherever the finger let go.
+  await expect(lit(page)).toBeInViewport({ ratio: 0.98 });
   await expect(litPin(page)).toHaveAttribute('aria-label', (await lit(page).locator('[data-row-name]').textContent())!);
   expect(await page.evaluate(() => scrollY)).toBe(down);
   // Then a filter with few places: the row gets shorter and moves by itself, and nothing else lights up.

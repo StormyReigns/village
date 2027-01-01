@@ -438,7 +438,7 @@ the map stays put while you look through them. It takes the List view's place: *
 
 - **A card**: icon, name (two lines at most), a line of its description, its level, "Cleared". One size, lit or not, so the row never jumps.
 - **Lighting a place**: its card turns pale yellow with "Open" on it, and its pin grows and shows its name. With a finger the first tap lights it, or swiping: the
-  card the row stops on lights. A tapped card that shows whole stays under the finger; one cut off at the edge slides just into view. With a mouse it's hover, with a keyboard Tab. The map glides only when the pin is off it or near an edge, and never zooms.
+  card the row stops on lights. A tapped card that shows whole stays under the finger; one cut off at the edge slides just into view, and so does the one a swipe stopped on, so the row never rests with the lit card cut off (2026-12-31). With a mouse it's hover, with a keyboard Tab. The map glides only when the pin is off it or near an edge, and never zooms.
 - **Opening it**: a tap on the lit card, a click, or Enter. A place with no pin yet has nothing to light, so it opens at once, and its card says "Not on the map yet".
 - **A pin opens its place in one tap, as before**, and its card comes to the middle of the row and stays lit. (Before, nothing stayed picked once the card closed.)
 - **A long list**: the region's name and count stand over its cards and stay at the row's left edge while they pass. By region is the order it starts with (the
