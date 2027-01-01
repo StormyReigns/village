@@ -175,6 +175,13 @@ Then write Build 73 from his picks (a database change is likely: a saved link be
   full suite, Build 78a's checks and SQL. One at a time; each merge needs Matt's yes; all done by 7:30am or not started.
 - **Matt picked 1B, 2A, 3B, 4B, 5A from pictures 7** (about 10am; he wrote "Build 77" but meant these). He doesn't know what the bell
   ("Remind me") does: asked him whether to keep it. Build 78b written (`docs/builds.md`), quiet part in the Build 73 chat, stacked on 78a.
+- **The Lab is the production floor from 2027-01-01** (Matt, in its chat: "Make sure manager picks this up as the new shop floor").
+  Page: https://claude.ai/artifact/YEmncfygmYbfQ4d15eZp8f (artifact slug `fcf7916f-a97d-4157-99b2-52b879fa3528`; source in
+  `.claude/floor/`, git-ignored; file guide `.claude/floor/README.md`). **The manager's job:** whenever the drop box is emptied or a
+  build lands, rewrite `.claude/floor/floor-state.json` from this file (lanes, what waits on Matt, the queue, the 8 bars, the last
+  builds, the snapshot time) and republish only that file to the slug (`publish_files`, `as: floor-state.json`, the current version as
+  base). First real state went up at 12:55am. The old page stays: the drop box still lives there
+  (https://claude.ai/artifact/9LZSedvoPBS9TVK7KCAJsf#drop) and the Lab's drop boxes open it. Backlog 30 is met by this.
 - **12:15am 2027-01-01: Build 81a is ready for Matt.** Rebased on main, every database check and the full suite passed (1,343/0),
   tip `ed7cfe2` plus one small app fix to come. Its SQL (560 lines after the first review's fixes) had a second independent review:
   safe to run, nothing from the 31st's migrations reverted. Copy for Matt: `.claude/sql/20270127000000_votes_that_count.sql`; the
