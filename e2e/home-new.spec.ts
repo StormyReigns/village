@@ -301,7 +301,7 @@ test('with nothing said at all there’s still a way in', async ({ page }) => {
   await expect(row(page, 'build')).toHaveCount(2);
 });
 
-test('the animation plays once, folds away, and isn’t there on the second visit', async ({ page }) => {
+test('the animation plays once, moves nothing when it ends, and isn’t there on the second visit', async ({ page }) => {
   const errors = watch(page);
   await stand(page, await world());
   await page.goto(HOME);
@@ -310,9 +310,13 @@ test('the animation plays once, folds away, and isn’t there on the second visi
   await expect(card).toHaveAttribute('data-state', 'ghost');
   await expect(row(page, 'thread').first()).toBeVisible();
   await shoot(page, 'home-new-first-visit');
+  const at = async () => Math.round((await feed(page).locator('[data-feed-row]').first().boundingBox())!.y), first = await at();
   await expect(card).toHaveAttribute('data-state', 'entry', { timeout: PACE.ghost + PACE.fill + PACE.solid + 5000 });
   await expect(card).toContainText('Added by');
-  await expect(strip(page)).toHaveCount(0, { timeout: PACE.done + 5000 });
+  // It rests there, finished: folding away moved every conversation up, out from under a finger.
+  for (let i = 0; i < 4; i++) { await page.waitForTimeout((PACE.done + 2000) / 4); await expect(card).toHaveAttribute('data-state', 'entry', { timeout: 1 }); }
+  await expect(strip(page)).toBeVisible();
+  expect(await at()).toBe(first);
   await page.reload();
   await expect(row(page, 'thread').first()).toBeVisible();
   await expect(strip(page)).toHaveCount(0);

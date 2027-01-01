@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
+import { useCallback, useLayoutEffect, useState } from 'react';
 import Link from 'next/link';
 import { Sheet } from '@/components/HowItWorks';
 import type { BannerCard } from '@/lib/banner';
@@ -9,7 +9,7 @@ import { BannerStage } from './BannerStage';
 import { HOME_PLAYED } from './HomeEarly';
 
 // The ghost becoming an entry, on the new home (Build 37, docs/home.md): one card, once, for a device's first visit, in a
-// short strip under the bar that then folds away; and any time behind "What is Village?" at the bottom.
+// short strip under the games that then rests there, finished, for the rest of that visit; and any time behind "What is Village?" at the bottom.
 
 interface Cards { live: BannerCard[]; fallback: BannerCard[] }
 
@@ -25,27 +25,19 @@ function firstVisit(): boolean {
   return true;
 }
 
-const FOLD_MS = 450;
-
 export function HomeStrip({ live, fallback }: Cards) {
   // null: not known yet (the server, and the first moment): HomeEarly shows it, waiting, on a first visit.
-  const [on, setOn] = useState<'play' | 'fold' | 'gone' | null>(null);
-  // Also when the page is come back to: by then it has played.
+  const [on, setOn] = useState<'play' | 'gone' | null>(null);
+  // Also when the page is come back to: by then it has played. It never goes while someone looks: folding moved the conversations
+  // under it up 144 px, out from under a finger (2026-12-31).
   useLayoutEffect(() => { setOn(firstVisit() ? 'play' : 'gone'); }, []); // eslint-disable-line react-hooks/set-state-in-effect -- reading device storage after hydration
-  // It stays, finished, for someone typing in the search: folding would move the box they're in.
-  const ended = useCallback(() => { if (!(document.activeElement instanceof HTMLInputElement)) setOn('fold'); }, []);
-  useEffect(() => {
-    if (on !== 'fold') return;
-    const t = setTimeout(() => setOn('gone'), FOLD_MS);
-    return () => clearTimeout(t);
-  }, [on]);
   if (on === 'gone') return null;
   return (
-    <section aria-label="How Village works" data-on={on ?? undefined} className="home-strip" style={{ ...paceVars(), '--fold': `${FOLD_MS}ms` } as React.CSSProperties}>
+    <section aria-label="How Village works" data-on={on ?? undefined} className="home-strip" style={paceVars()}>
       <div className="min-h-0 overflow-hidden">
         <div className="mx-auto flex w-full max-w-3xl items-center justify-center gap-4 px-4 py-2.5 sm:gap-8 sm:px-6">
           <p className="w-24 shrink-0 font-display text-[15px] leading-tight sm:w-auto sm:max-w-48 sm:text-lg">Every app here is built by its players</p>
-          <div className="home-stage min-w-0 max-w-xs flex-1"><BannerStage live={live} fallback={fallback} pending={!on} inPlace max={1} onEnd={ended} /></div>
+          <div className="home-stage min-w-0 max-w-xs flex-1"><BannerStage live={live} fallback={fallback} pending={!on} inPlace once max={1} /></div>
         </div>
       </div>
     </section>

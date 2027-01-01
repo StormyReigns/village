@@ -905,6 +905,13 @@ html[data-holding], [data-message-menu="hold"] { -webkit-touch-callout: none; -w
   box-shadow: none;
 }
 .editable:is(:hover, :focus-within) { outline-color: color-mix(in srgb, var(--editable) 80%, var(--ink)); }
+/* The card editor's own row, Cancel and "Post my update" (2026-12-31): pinned under whatever the page pins above it, and never
+   above what's in view when an iPhone lays its keyboard over the page (useKeyboard.ts). In a sheet, the sheet's own top. The
+   form's parts land clear of it. */
+.card-edit-bar { --edit-top: calc(var(--header-h) + var(--chips-h, 0px)); position: sticky; z-index: 20; top: max(var(--edit-top), var(--vv-top, 0px)); background: var(--bench); box-shadow: 0 6px 10px -8px rgb(0 0 0 / 0.35); }
+[role="dialog"] .card-edit-bar { top: -0.75rem; /* over the sheet's own padding, or the form showed above it */ }
+[data-card-editor] #entry-form > * { scroll-margin-top: calc(var(--header-h) + var(--chips-h, 0px) + 5rem); }
+[role="dialog"] [data-card-editor] #entry-form > * { scroll-margin-top: 5rem; }
 /* Ghosts (Build 14, docs/blocks/ghosts.md): a waiting update drawn over the live entry, one look in every skin. The
    split outline's violet means "not built yet": a violet dashed edge and a light diagonal hatch on each part it
    changes, a small tag on parts it adds ("New") or takes away ("Removed", struck through), and changed words
@@ -1044,7 +1051,7 @@ html[data-holding], [data-message-menu="hold"] { -webkit-touch-callout: none; -w
 
 /* The new home (Build 37, docs/home.md). The build animation is the banner's own card, changing in place at every width:
    in the first visit's strip, which folds away once it has played, and behind "What is Village?". */
-.home-strip { display: none; grid-template-rows: 1fr; position: relative; isolation: isolate; box-shadow: inset 0 -1px 0 var(--line); background: var(--card); }
+.home-strip { display: none; position: relative; isolation: isolate; box-shadow: inset 0 -1px 0 var(--line); background: var(--card); }
 .home-strip[data-on] { display: grid; }
 .home-strip::before {
   content: ""; position: absolute; inset: 0; z-index: -1;
@@ -1057,9 +1064,7 @@ html[data-holding], [data-message-menu="hold"] { -webkit-touch-callout: none; -w
 .home-stage .banner-moving { transform: none; animation-name: banner-in; }
 @media (prefers-reduced-motion: no-preference) {
   .home-strip::before { transition: opacity var(--pace-settle) ease; }
-  .home-strip { transition: grid-template-rows var(--fold) ease; }
 }
-.home-strip[data-on="fold"] { grid-template-rows: 0fr; }
 /* Find your game (HomeFind.tsx; Matt, 2026-12-30): one dark stage, the header's own ink, so the two are one piece. The line, the gems
    and the search; what's under it starts no lower than when they were three things on the page. */
 .find-stage { --ghost-fill: var(--ink); --ghost-ink: #fff; background: var(--ink); }

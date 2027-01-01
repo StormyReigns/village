@@ -124,6 +124,46 @@ test('Fix turns the card into the editor: a stat and a recruit row, posted as on
   expect(errors).toEqual([]);
 });
 
+test('Cancel and Post stay on screen however far down the form goes, on the page and in a sheet', async ({ page }) => {
+  const errors = watch(page), db = await freshDb();
+  await fakeSignIn(page, 30);
+  await stand(page, db);
+  await page.goto(`/g/${GAME}/units?e=units.eshmel`);
+  const ed = editor(page), post = ed.getByRole('button', { name: /^Post my update/ }), cancel = ed.getByRole('button', { name: 'Cancel' });
+  const inView = async (where: string) => {
+    for (const b of [post, cancel]) {
+      await expect(b, where).toBeInViewport({ ratio: 1 });
+      // Not under anything else that's pinned, either.
+      expect(await b.evaluate((el) => { const r = el.getBoundingClientRect(); return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)) || (el as HTMLButtonElement).disabled; }), where).toBe(true);
+    }
+  };
+  await fixEshmel(page);
+  await page.waitForTimeout(700);
+  await inView('as it opens');
+  await shoot(page, 'card-editor-opens');
+  await ed.getByRole('textbox', { name: /Description|About/ }).first().fill('Leads the Vandhal company, from the front.');
+  await inView('after typing');
+  await shoot(page, 'card-editor-typed');
+  await ed.getByText('Where can others check this?').scrollIntoViewIfNeeded();
+  await inView('at the foot');
+  await cancel.click();
+  await expect(ed).toHaveCount(0);
+  // An item's card is a sheet, which scrolls in a box of its own.
+  await page.goto(`/g/${GAME}/world?e=dungeons-and-places.corroios-fort-ruins`);
+  await page.locator('[data-capture][role="dialog"]').getByRole('link', { name: 'Fix', exact: true }).click();
+  await expect(ed).toBeVisible();
+  await ed.getByText('Where can others check this?').scrollIntoViewIfNeeded();
+  await inView('in a sheet');
+  await shoot(page, 'card-editor-sheet');
+  for (const width of [390, 320]) {
+    if (test.info().project.name !== 'phone') break;
+    await page.setViewportSize({ width, height: 420 }); // what an Android keyboard leaves
+    await inView(`${width} px, keyboard up`);
+    if (width === 320) await shoot(page, 'card-editor-320');
+  }
+  expect(errors).toEqual([]);
+});
+
 test('editing your own waiting update saves over it, not as another', async ({ page }) => {
   const errors = watch(page);
   const db = await freshDb(true);

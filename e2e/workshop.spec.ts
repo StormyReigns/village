@@ -133,6 +133,30 @@ test('two unsent fixes on two entries both survive a reload, and the editor show
 });
 
 // The three everyday jobs, as a first-time builder does them (taps counted in docs/workshop.md, "Simpler Workshop").
+test('the three views say what they are, in words that fit', async ({ page }) => {
+  const errors = watch(page);
+  for (const width of test.info().project.name === 'phone' ? [390, 320] : [1280, 1024]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/g/fortunes-weave/workshop?page=units');
+    const views = page.getByRole('tablist', { name: 'Show' });
+    for (const name of ['Drafts', 'In the app', 'Questions']) {
+      const tab = views.getByRole('tab', { name: new RegExp(`^${name}`) });
+      await expect(tab.getByText(name)).toBeVisible();
+      expect(await tab.evaluate((el) => el.scrollWidth - el.clientWidth), `${name} at ${width}`).toBeLessThanOrEqual(0);
+      await tab.click();
+      await expect(tab).toHaveAttribute('aria-selected', 'true');
+    }
+    const [v, column] = await views.evaluate((el) => [el.getBoundingClientRect().right, el.parentElement!.getBoundingClientRect().right]);
+    expect(v).toBeLessThanOrEqual(column + 0.5);
+    // Search and the Page's Builder tools stay side by side, beside its name.
+    const top = async (name: string | RegExp) => (await views.locator('..').getByRole('button', { name }).first().boundingBox())!.y;
+    expect(Math.abs(await top('Search') - await top(/^Builder tools/)), `search and tools at ${width}`).toBeLessThan(6);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    await shoot(page, `workshop-views-${width}`);
+  }
+  expect(errors).toEqual([]);
+});
+
 test('walkthroughs: a fix, something new, a new Block', async ({ page }) => {
   const errors = watch(page);
   // A fix: open the card (1), Suggest a fix (2), type in the field, Post (3).

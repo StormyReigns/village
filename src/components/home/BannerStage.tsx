@@ -39,14 +39,14 @@ function nextStep(step: PaceStep, wide: boolean): PaceStep {
   return next === 'cross' && !wide ? 'fill' : next;
 }
 
-export function BannerStage({ live, fallback, max = BANNER_MAX, pending = false, inPlace = false, onEnd }: {
+export function BannerStage({ live, fallback, max = BANNER_MAX, pending = false, inPlace = false, once = false }: {
   live: BannerCard[]; fallback: BannerCard[]; max?: number;
   /** Still loading: the split outline, the loading look, where the first ghost will wait. */
   pending?: boolean;
   /** The card changes where it is at every width, as on a phone (the new home, Build 37). */
   inPlace?: boolean;
-  /** Plays one card, stops on it and says so. Never with reduced motion: that card is finished and still from the start. */
-  onEnd?: () => void;
+  /** Plays one card and rests on it, finished. */
+  once?: boolean;
 }) {
   // Picked at random in the browser, after the page shows: the server's copy is cached for everyone.
   const [cards, setCards] = useState<BannerCard[] | null>(null);
@@ -77,16 +77,13 @@ export function BannerStage({ live, fallback, max = BANNER_MAX, pending = false,
 
   const running = Boolean(cards && cards.length && !reduced && inView && shown);
   useEffect(() => {
-    if (!running || !cards) return;
+    if (!running || !cards || (once && step === 'done')) return;
     const t = setTimeout(() => {
-      if (onEnd && step === 'done') { onEnd(); return; }
       if (step === 'leave') setAt((n) => (n + 1) % cards.length);
       setStep(nextStep(step, wide));
     }, PACE[step]);
     return () => clearTimeout(t);
-  }, [running, step, cards, wide, onEnd]);
-  // Nothing to play.
-  useEffect(() => { if (cards && !cards.length) onEnd?.(); }, [cards, onEnd]);
+  }, [running, step, cards, wide, once]);
 
   if (!cards) return <div ref={stage} className="banner-stage" aria-hidden="true"><div className="banner-slot"><Piece size={40} outline /></div></div>;
   if (!cards.length) return <div ref={stage} className="banner-stage" />;

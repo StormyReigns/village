@@ -258,7 +258,8 @@ html:has(body [data-skin="fantasy"]:not(.tip, .skin-portal, .skin-sample, [data-
 }
 [data-skin="fantasy"] aside nav[aria-label="Pages"] a[aria-current="page"]::before { left: -16px; top: calc(50% - 6px); }
 [data-skin="fantasy"] nav.fixed[aria-label="Pages"] {
-  background-color: rgb(14 11 34 / 0.94);
+  /* Solid, like the other skins': the page passing under it showed through its words (2026-12-31). */
+  background-color: #0e0b22;
   border-top-color: var(--gold-line);
   box-shadow: 0 -12px 30px -12px rgb(0 0 0 / 0.7);
   /* The divider: a gold rule, brightest at its middle, like the edge of a page of the codex. */

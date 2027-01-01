@@ -88,6 +88,8 @@ async function load(gameId: string) {
   changed(s);
 }
 
+/** Before the first answer, and while the browser takes over what the server drew, even if the answer is here already (waiting.ts). */
+const NONE = new Set<string>();
 const inflight = new Map<string, Promise<void>>();
 /** Loads once for everyone asking at the same moment; again when `fresh`, or when who's signed in changed. */
 function ensure(gameId: string, meId: string | null | undefined, fresh: boolean) {
@@ -101,9 +103,9 @@ function ensure(gameId: string, meId: string | null | undefined, fresh: boolean)
 /** The updates you keep in your view of this game's app. `meId`: who's signed in (undefined while unknown). */
 export function useShows(gameId: string, meId?: string | null) {
   const s = storeOf(gameId), visiting = useAsVisitor();
-  useSyncExternalStore((l) => { s.listeners.add(l); return () => { s.listeners.delete(l); }; }, () => s.version, () => 0);
+  const version = useSyncExternalStore((l) => { s.listeners.add(l); return () => { s.listeners.delete(l); }; }, () => s.version, () => 0);
   useEffect(() => { if (!asVisitorNow()) ensure(gameId, meId, false); }, [gameId, meId, visiting]);
-  return visiting ? s.visitor : s.ids;
+  return !version ? NONE : visiting ? s.visitor : s.ids;
 }
 
 /** Read again each time a game's page shows (PageView), so decided updates leave. */
@@ -151,6 +153,6 @@ function clearNotes(gameId: string) {
 /** Notes about updates that left your view, each said once (ShowNotes reads and clears them). */
 export function useShowNotes(gameId: string): [string[], () => void] {
   const s = storeOf(gameId), visiting = useAsVisitor();
-  useSyncExternalStore((l) => { s.listeners.add(l); return () => { s.listeners.delete(l); }; }, () => s.version, () => 0);
-  return [visiting ? NO_NOTES : s.notes, () => clearNotes(gameId)];
+  const version = useSyncExternalStore((l) => { s.listeners.add(l); return () => { s.listeners.delete(l); }; }, () => s.version, () => 0);
+  return [visiting || !version ? NO_NOTES : s.notes, () => clearNotes(gameId)];
 }

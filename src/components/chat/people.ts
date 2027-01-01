@@ -38,8 +38,9 @@ export async function lookUp(ids: string[]) {
 
 /** A tagged person's name: the one the chat knows, or looked up. */
 export function useTagName(id: string, here: string | undefined): string {
-  useSyncExternalStore(subscribe, () => version, () => 0);
-  const known = here ?? names.get(id);
+  // At 0 nobody's name is known, as when the server drew it (waiting.ts).
+  const at = useSyncExternalStore(subscribe, () => version, () => 0);
+  const known = here ?? (at ? names.get(id) : undefined);
   useEffect(() => { if (!known && browserClient()) look(id); }, [id, known]);
   return known ?? 'someone';
 }

@@ -14,9 +14,9 @@ How the Workshop itself works, apart from any one Block. Each Block's own editor
   work, and the chat's fold button goes back to it. Open, the chat is the whole screen, without the Workshop's title
   and Page tabs (docs/forums.md, "One shell"). On wide screens the chat starts open beside the
   work on every visit (the fold isn't remembered), and folds to the same bar.
-- **The work column's top row:** the Page's name on the left; search, Drafts / In the app / Questions,
-  and the Page's Builder tools (Add Block, from Build 63b) on the right, on every screen size. No "In the app" subtitle. While searching
-  on a phone, the view buttons and Builder tools step aside so the search box gets the row.
+- **The work column's top row:** the Page's name on the left; search and the Page's Builder tools (Add Block, from Build 63b) on the right. **Drafts, In the app and
+  Questions are one switch, in words** (2026-12-31; three icons and a line under the name saying which was on, before), with the number that waits on the word. It's on the
+  same row on a wide screen and a row of its own, as wide as the column, everywhere else, down to 320 px. Searching takes the name's place, and on a phone Builder tools step aside.
 - **Waiting on you, on a phone** (Build 63b, 2026-12-30, `WaitingChip.tsx`): one yellow chip under the game's name in place of the unlabeled
   numbers on Drafts, Questions and the Staff Room's shield. Its number is the hammer's (`useWorkWaiting`), and a tap lists it by kind: To vote on, Your
   updates with news, For staff. None at zero. Lists of Drafts say "Open for votes · N", since that count is another one.
@@ -302,7 +302,7 @@ Matt: building should feel easy for a player mid-game on a phone. The rules are 
   front, with the picture, labels, zones and pin look under "More map tools". Add Block asks for a type and a name; the
   Page, symbol and the rest are under "More options".
 
-Taps, signed in (the walkthrough test in `e2e/workshop.spec.ts`): a fix 3 (open the card, Fix, then Post my update after typing in the field on the card itself; Build 17),
+Taps, signed in (the walkthrough test in `e2e/workshop.spec.ts`): a fix 3 (open the card, Fix, then Post my update after typing in the field on the card itself; Build 17; no scrolling to find it, as it's pinned),
 something new 2 (+, Send, after typing its name), a new Block 4 from the Workshop (Builder tools, Add Block, a type, Send, after the name; 3 before Build 63b, which gave the spot to helpers).
 
 **Add your own field** (Matt, 2026-12-15: "hard to understand what the field is or what it looks like"): Set up asks "How

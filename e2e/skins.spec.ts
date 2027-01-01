@@ -27,6 +27,8 @@ test('the fantasy skin is on before the app starts, with no console errors', asy
   await expect(page.locator('#units')).not.toHaveCSS('background-color', 'rgb(255, 255, 255)');
   await page.waitForLoadState('networkidle').catch(() => {});
   await shoot(page, 'units-fantasy');
+  // Solid, so the page passing under the phone's bar never shows through its words (A3-2).
+  expect(await page.locator('nav.fixed[aria-label="Pages"]').evaluate((el) => getComputedStyle(el).backgroundColor)).toMatch(/^rgb\(/);
   expect(errors, 'console errors in the fantasy skin').toEqual([]);
 });
 
