@@ -20,12 +20,15 @@ const landed = (page: Page, id: string) => expect(async () => {
   expect(s.y - (b.y + b.height)).toBeLessThan(24);
 }).toPass({ timeout: 15_000 });
 const wheelTo = async (page: Page, id: string) => {
-  // Where the bar's bottom edge is once it sticks.
-  const under = await bar(page).evaluate((el: HTMLElement) => parseFloat(getComputedStyle(el).top) + el.offsetHeight);
   await page.mouse.move(180, 500);
   // A page still settling moves between the measuring and the turn of the wheel: then once more.
   await expect(async () => {
-    const left = async () => (await spot(page, id).boundingBox())!.y - under - 4;
+    const left = async () => {
+      // Where the bar's bottom edge is once it sticks. Asked each time: until the page has measured the row of Blocks above it, it's 52 px too
+      // high, and then the step stopped behind the bar, which rightly named the next one (this test failed now and then, 2026-12-31).
+      const under = await bar(page).evaluate((el: HTMLElement) => parseFloat(getComputedStyle(el).top) + el.offsetHeight);
+      return (await spot(page, id).boundingBox())!.y - under - 4;
+    };
     await page.mouse.wheel(0, await left());
     await page.waitForTimeout(300);
     expect(Math.abs(await left())).toBeLessThan(3);
@@ -92,6 +95,24 @@ test('the bar follows as you read, and its list jumps', async ({ page }) => {
   await expect(bar(page)).toBeAttached();
   await fits(page);
   expect(errors, 'console errors').toEqual([]);
+});
+
+test('a step that only touches the line and goes back leaves the bar on the one before', async ({ page }) => {
+  await noYouTube(page);
+  await page.goto(HOWTO);
+  await expect(bar(page)).toContainText('Step 1 of 10');
+  await wheelTo(page, stepId(1, 5));
+  await expect(bar(page)).toContainText('Step 5 of 10');
+  // Step 6's edge onto the line (the bar, 48, and two gaps of 8 under where it sticks), a pixel at a time, then back off it.
+  const line = await bar(page).evaluate((el: HTMLElement) => parseFloat(el.parentElement!.closest<HTMLElement>('[data-walkthrough]')!.style.getPropertyValue('--walk-land')) + 8);
+  const off = async () => (await spot(page, stepId(1, 6)).boundingBox())!.y - line;
+  for (const edge of [0, 0.5, 1]) {
+    const by = await off() - edge;
+    await page.evaluate((y) => scrollBy({ top: y, behavior: 'instant' }), by);
+    await page.waitForTimeout(150);
+    await page.evaluate(() => scrollBy({ top: -6, behavior: 'instant' }));
+    await expect(bar(page)).toContainText('Step 5 of 10');
+  }
 });
 
 test('coming back offers your last step', async ({ page }) => {

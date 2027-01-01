@@ -176,7 +176,7 @@ guide, not a Block of its own: same lists, tags, search, Fix, drafts and votes. 
   that was taken out opens the walkthrough at the top and says so.
 - **"#"**: a section by its name, a step once a number is typed ("#Water Temple 3"), in every chat and in guides. In a guide it's
   `[[Water Temple, step 3|card:<id>~<step>]]` and shows the live card a chat does; it opens over the guide you're reading. In guides: this game only.
-- **"You are here"**: the bar under the top bar, section and step. A tap opens the jump list: every section, the current one opened out. Two taps to any section.
+- **"You are here"**: the bar under the top bar, section and step. A tap opens the jump list: every section, the current one opened out. Two taps to any section. Where two steps meet on its line it names the later one, and the one before again as soon as that one leaves the line.
 - **Your place**: a step counts once you've stayed on it (0.6 s). On this device only, not on your account. Coming back, jumping, or following a link offers
   "Back to step 7", one tap. Reading three steps on past it moves your place there; × does so at once. A look around never does.
 - **Pictures** follow the Block's Thumbnail or Full width choice. **Videos** play in the step, from its moment. They're the guide's own videos too (12 in all), so they

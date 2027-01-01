@@ -131,11 +131,15 @@ export function WalkFrame({ sections, here, blockId, name, shared, children }: {
     const bottom = () => { if (end) tell(); };
     const watch = () => {
       const height = box ? box.clientHeight : window.innerHeight, y = top + BAR + GAP * 2;
+      const spots = [...el.querySelectorAll<HTMLElement>('[data-at]')], on = new Set<Element>();
       const seen = new IntersectionObserver((list) => {
-        for (const x of list) if (x.isIntersecting) line = (x.target as HTMLElement).dataset.at ?? line;
+        for (const x of list) if (x.isIntersecting) on.add(x.target); else on.delete(x.target);
+        // Where two steps meet, both are on the line: it's the later one. Should that one go back off it, the other never left, so the
+        // browser says nothing about it: what's still on the line is asked, not only what just came (2026-12-31; the bar named the next step).
+        line = spots.findLast((x) => on.has(x))?.dataset.at ?? line;
         tell();
       }, { root: box, rootMargin: `-${y}px 0px -${Math.max(0, height - y - 1)}px 0px` });
-      el.querySelectorAll('[data-at]').forEach((x) => seen.observe(x));
+      spots.forEach((x) => seen.observe(x));
       const last = new IntersectionObserver((list) => { end = list[list.length - 1].isIntersecting; tell(); }, { root: box });
       const mark = el.querySelector('[data-walk-end]');
       if (mark) last.observe(mark);
