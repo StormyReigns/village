@@ -121,6 +121,14 @@ gamers.
 
 ## State on 2026-12-30 (takeover)
 
+- **2027-01-01, 6:50am: train H is live** (main `e24299c0`, one deploy, no SQL): small fixes 6 and Build 84 (lighter saved pages: about
+  half the saved pieces per visit, the 15-minute redraw dropped). Suite on the train: 1,380 passed, 0 failed. The third audit (A8 to A10)
+  has run: 5 findings block the pilot, 14 block launch; reports in `audit/`. **Train I** (`train-i`, Lane A, local only) = Build 80b-1
+  (more maps, SQL 29) + 77b (forum list, SQL 30) + `audit-fixes-7` (serious reports, SQL 28) + `reliability-1` + `no-jump-1-on-train-h`
+  + `db-compare`; being built and tested. SQL 28, 29, 30 are reviewed twice and final, copies in `.claude/sql/`; Matt has not run them
+  yet, and train I deploys only after he has. Quiet work out: `no-jump-2` (Items and an entry's address), `checks-before-deploy`
+  (tests on every push). Owed: one calm speed re-run for A9's timings; a migration dropping the old three-argument `share_tier_list`
+  (the one difference `npm run db:compare` finds between live and the folder).
 - **2027-01-01, 3:40am: train G is live** (main `2fdf2186`, one deploy): `ux-fixes-1`, Build 81a (votes that count; its SQL 27 was
   already run) and `ux-fixes-3` (contrast). Suite on the train: 1,365 passed, 0 failed. Deploy checked (GitHub status, pages 200).
   - **Three migrations reviewed, none with Matt yet:** 28 serious reports (`audit-fixes-7`, review running), 29 more maps
