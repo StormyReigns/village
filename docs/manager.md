@@ -119,6 +119,24 @@ gamers.
 | `docs/build-log.md` | The one timeline of builds and audits |
 | `audit/` | Security and audit reports. On this PC only |
 
+## The Lab's reports (Matt, 2027-01-01; a brief for The Lab's chat, not yet started)
+
+Matt: "Understanding that the Lab is a snapshot should be part of it's design. Seeing recent agent work is nice, but reports should be
+value added. It can have data that helps me review my stack, see trends, highlight upcoming concerns, and understand if we're on track."
+
+- **A snapshot by design:** every board says when it was taken and by whom, and ages visibly (fresh, hours old, stale). Nothing pretends to be live.
+- **Review the stack:** what each service is on and what it has left: Vercel (plan, this month's spend against the budget, what pauses the
+  site), Supabase (plan, database and picture storage used, spend cap), the Claude allowance (week used, when it resets), backups (newest
+  copy, last restore proved).
+- **Trends, kept over snapshots** (a small history file beside `floor-state.json`, one row per snapshot): tests passed and failed per full
+  run, audit findings open by severity, page weight and layout shift from the speed scripts, errors on the live site per day, games,
+  entries, villagers and messages on the live site, builds shipped per day.
+- **Upcoming concerns:** whatever is trending toward a limit or a date (budget, storage, allowance, the pilot date, anything waiting on Matt
+  longer than two days), each one sentence with what it means.
+- **On track:** the eight launch bars against the pilot date, with what moved since the last snapshot and what didn't.
+- Sources: the Vercel and Supabase connectors (read only), the repo's build log and audit counts, the test runs' results. The manager
+  refreshes it when it refreshes the floor. No secrets, no villager's details, and nothing from `audit/` beyond counts.
+
 ## Handing over to a new manager chat (Matt, 2027-01-01)
 
 When this chat is long, hand over at a calm point (a train just landed, nothing mid-merge, no SQL half-reviewed):
