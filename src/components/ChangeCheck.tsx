@@ -16,12 +16,15 @@ function asks(d: Pick<VotedOn, 'action' | 'kind'>): string {
  * the same on an entry's card, in a chat and in the forum's list. Nothing opens or closes. After "Looks wrong" it offers one line, which
  * goes in the entry's chat.
  */
-export function ChangeCheck({ draft, me, mod = false, who, next, onVote, onTell, className = '', children }: {
+export function ChangeCheck({ draft, me, mod = false, who, next, short = false, onVote, onTell, className = '', children }: {
   draft: VotedOn; me: Villager | null | undefined; mod?: boolean;
   /** Whose it is and when, where nothing above the box says so. */
   who?: string;
   /** Where signing in comes back to. */
   next?: () => string;
+  /** In a forum's list: the pair alone, on one line whose height is there before anyone knows who's looking. The question is for a screen reader,
+   *  and a moderator's count that doesn't fit is left out. */
+  short?: boolean;
   /** Saves it. Returns what went wrong in plain words, or null. */
   onVote: (v: 0 | 1 | -1) => Promise<string | null>;
   /** Posts what's in their game to the chat, in the same way. */
@@ -55,8 +58,8 @@ export function ChangeCheck({ draft, me, mod = false, who, next, onVote, onTell,
   };
   return (
     <div data-check-box className={'grid gap-2 font-sans text-sm font-normal normal-case text-ink ' + className}>
-      {(who || !own) && <p>{who && <span className="text-muted">{who}</span>}{who && !own && ' '}{!own && <b id={label}>{asks(draft)}</b>}</p>}
-      <div role={own ? undefined : 'group'} aria-labelledby={own ? undefined : label} className="flex flex-wrap items-center gap-2"><DraftVotes draft={draft} me={me} mod={mod} named={Boolean(who)} next={next} onVote={vote} /></div>
+      {(who || !own) && <p className={short ? 'sr-only' : undefined}>{who && <span className="text-muted">{who}</span>}{who && !own && ' '}{!own && <b id={label}>{asks(draft)}</b>}</p>}
+      <div role={own ? undefined : 'group'} aria-labelledby={own ? undefined : label} className={'flex flex-wrap items-center gap-2' + (short ? ' -m-1.5 h-11 content-start overflow-hidden p-1.5' : '')}><DraftVotes draft={draft} me={me} mod={mod} named={Boolean(who)} next={next} onVote={vote} /></div>
       {line === 'asked' && (
         <form onSubmit={tell} className="grid gap-1.5">
           <label className="grid gap-1 font-bold">

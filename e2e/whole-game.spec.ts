@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { stand, world } from './forum-world';
-import { shoot, watch } from './helpers';
+import { fakeSignIn, shoot, watch } from './helpers';
 
 // Build 84 (docs/database-use.md, "Pages Vercel saves"): the home, the forum and the Workshop come without the game's entries, which
 // the browser asks for once, and an address that isn't there is drawn for that visit.
@@ -61,6 +61,40 @@ test('a Workshop chat in the forum doesn’t wait either: its name has a place, 
   entries.go();
   await expect(chat.locator('h3')).toHaveText('Eshmel');
   expect(await places()).toEqual(before);
+  expect(errors).toEqual([]);
+});
+
+for (const width of [0, 320]) test(`an update waiting in the forum has its height from the first draw${width ? `, ${width} px wide too` : ''}`, async ({ page }) => {
+  if (width) await page.setViewportSize({ width, height: 720 });
+  const errors = watch(page), w = await world(), entries = await hold(page), one = w.drafts[0], now = new Date().toISOString();
+  const long = 'Stands in front, and stays there through every chapter of the war. '.repeat(6);
+  // A fix with far more words than fit, one for an entry that's gone, and a removal, beside the world's new entry.
+  w.drafts.push(
+    { ...one, id: 'd0000000-0000-4000-8000-0000000000e1', card_id: w.card, content: { ...(one.content as object), name: 'Eshmel', description: long }, created_at: now },
+    { ...one, id: 'd0000000-0000-4000-8000-0000000000e2', card_id: 'c0000000-0000-4000-8000-0000000000e9', content: { name: 'Gone', description: 'x' }, created_at: now },
+    { ...one, id: 'd0000000-0000-4000-8000-0000000000e3', card_id: 'c0000000-0000-4000-8000-0000000000e8', action: 'remove', source: long, created_at: now });
+  await fakeSignIn(page, 30);
+  await stand(page, w);
+  await page.goto(`${FW}/forum`);
+  const rows = page.getByRole('list', { name: 'Chats' }).locator(':scope > li'), fix = page.locator(`[data-chat-window="card:${w.card}"]`), words = fix.locator('[data-waiting-short]');
+  await expect(words.locator('.shimmer')).toBeVisible();
+  await expect(fix.getByRole('button', { name: 'Looks right' })).toBeVisible();
+  const places = () => rows.evaluateAll((l) => l.map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.y + scrollY), Math.round(r.height)]; }));
+  const before = await places();
+  await shoot(page, `list-height-waiting${width}`);
+  entries.go();
+  await expect(words.locator('ins').first()).toContainText('Stands in front');
+  await expect(page.locator('[data-waiting-short] .shimmer')).toHaveCount(0);
+  expect(await places()).toEqual(before);
+  // Both buttons are whole, on one line.
+  const [right, wrong, pair] = await Promise.all([fix.getByRole('button', { name: 'Looks right' }), fix.getByRole('button', { name: 'Looks wrong' }), fix.locator('[data-check-box] [role="group"]')].map((l) => l.boundingBox()));
+  expect(wrong!.y).toBe(right!.y); expect(wrong!.x + wrong!.width).toBeLessThanOrEqual(pair!.x + pair!.width);
+  await shoot(page, `list-height${width}`);
+  // The whole change is one tap away.
+  await expect(fix.getByRole('link', { name: 'See the update to Eshmel' })).toHaveAttribute('href', /ghost=d0000000-0000-4000-8000-0000000000e1/);
+  await words.click({ force: true });
+  await expect(page.locator('[data-draft-line] [data-waiting-words]')).toContainText('Stands in front');
+  await expect(page.locator('[data-draft-line]')).toContainText('Does it match your game?');
   expect(errors).toEqual([]);
 });
 

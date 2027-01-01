@@ -1870,10 +1870,27 @@ export const isWaiting = (d: LiveDraft) => d.status === 'open' || d.status === '
 
 /** A waiting update's own box, in a chat and in the forum's list (Build 86): the words it changes, and the pair under them. You check it
  *  right here. `next`: where signing in comes back to. */
-export function WaitingBox({ draft, info, live, me, next, className = '' }: {
+export function WaitingBox({ draft, info, live, me, next, list, className = '' }: {
   draft: LiveDraft; info: ThreadInfo; live: ThreadData; me: Villager | null | undefined; next?: () => string; className?: string;
+  /** In a forum's list, which never waits for the game's entries and never moves: two lines of the change, their place held till the entries
+   *  are in, and the pair. This says whether they are. */
+  list?: 'loading' | 'ready' | 'failed';
 }) {
   const links = useContext(ChatLinks);
+  if (list) {
+    const held = <span className="shimmer block h-10 rounded-md" aria-label="Loading" />, none = <span className="text-muted">See it for what changes.</span>;
+    return (
+      <div className={className}>
+        {draft.action === 'edit' && (
+          <div data-waiting-short className="h-12 text-sm leading-6"><div className="line-clamp-2 break-words">
+            {list === 'loading' ? held : info.block && links ? <Suspense fallback={held}><WaitingWords short none={none} draft={draft} entry={info.entry} block={info.block} routes={links.routes} /></Suspense> : none}
+          </div></div>
+        )}
+        {(draft.action === 'remove' || draft.action === 'remove_block') && draft.source && <p className="line-clamp-2 break-words text-sm"><b>Why:</b> {draft.source}</p>}
+        <ChangeCheck key={draft.id} short draft={draft} me={me} mod={live.mod} next={next} className="relative mt-2" onVote={(v) => live.vote(draft.id, v)} onTell={(words) => sendToThread(live, info)(words, false)} />
+      </div>
+    );
+  }
   return (
     <div className={className}>
       {draft.action === 'edit' && info.block && links && <Suspense fallback={null}><WaitingWords draft={draft} entry={info.entry} block={info.block} routes={links.routes} /></Suspense>}

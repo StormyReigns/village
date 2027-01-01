@@ -115,7 +115,9 @@ Matt, 2026-12-22: Village, a game and the Workshop each felt like a different pl
 - **Workshop chats in All**: `WORKSHOP_IN_ALL` in `src/lib/forum.ts`, `'immediate'` (now) or `'after_first_reply'`. For
   a waiting update its first message counts as the reply; elsewhere the second message does. The Workshop topic always
   shows them all. `?workshop_in_all=after_first_reply` on a forum's address previews the other setting for you only.
-- **A waiting update** shows as a ghost (`ghost-part`) with what it changes and the vote buttons in the same box (`WaitingBox`, docs/blocks/ghosts.md).
+- **A waiting update** shows as a ghost (`ghost-part`) with the vote buttons and two lines of what it changes, the same height from the first draw: the lines' place is
+  held till the game's entries are in, so no row moves (`WaitingBox`'s `list`). The builder's name goes without badges, which arrive later and took a second line. "See it", or a tap on the box for its chat, has the whole change. On a phone a moderator's count of votes is in the
+  chat, not here.
 - **Posts stay out of the Workshop's chat**; a Workshop link to a post's message (`/workshop?msg=`) goes on to the forum.
 - **Rising** (`risingScore`): (1 + 2 per reply + 1 per reaction) ÷ (1 + quiet hours ÷ 12), over the last 14 days, listed
   games only, five shown.
