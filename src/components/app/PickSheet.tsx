@@ -28,16 +28,13 @@ export function PickSheet({ title, label, groups, isOn, onFlip, said, status, st
   state?: 'loading' | 'failed'; none?: string; foot?: React.ReactNode; onRetry?: () => void; onClose: () => void;
 }) {
   const [query, setQuery] = useState(''), [whole, setWhole] = useState<string[]>([]);
-  const box = useRef<HTMLDivElement>(null), search = useRef<HTMLInputElement>(null), close = useRef(onClose);
-  useEffect(() => { close.current = onClose; });
+  const box = useRef<HTMLDivElement>(null), search = useRef<HTMLInputElement>(null);
   // The keyboard comes up only when asked for: on a phone it would cover half the list. The menu this came from gives focus back to its
-  // row first, so this waits for it.
+  // row first, so this waits for it, and gives it back there: what opened this was in the menu, which is gone.
   useEffect(() => {
     const was = document.activeElement as HTMLElement | null;
     const t = setTimeout(() => (matchMedia('(hover: hover)').matches ? search.current : box.current)?.focus({ preventScroll: true }), 50);
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); close.current(); } };
-    document.addEventListener('keydown', key, true);
-    return () => { clearTimeout(t); document.removeEventListener('keydown', key, true); if (was?.isConnected) was.focus({ preventScroll: true }); };
+    return () => { clearTimeout(t); if (was?.isConnected) was.focus({ preventScroll: true }); };
   }, []);
   const q = query.trim();
   const shown = groups.map((g) => ({ ...g, all: g.choices.length, choices: q ? rankNames(g.choices, q, (c) => c.name).slice(0, FEW) : whole.includes(g.id) || !g.id ? g.choices : g.choices.slice(0, FEW) })).filter((g) => g.choices.length);
