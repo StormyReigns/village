@@ -175,6 +175,12 @@ Then write Build 73 from his picks (a database change is likely: a saved link be
   full suite, Build 78a's checks and SQL. One at a time; each merge needs Matt's yes; all done by 7:30am or not started.
 - **Matt picked 1B, 2A, 3B, 4B, 5A from pictures 7** (about 10am; he wrote "Build 77" but meant these). He doesn't know what the bell
   ("Remind me") does: asked him whether to keep it. Build 78b written (`docs/builds.md`), quiet part in the Build 73 chat, stacked on 78a.
+- **1:30am 2027-01-01, the floor after the upgrade** (several migrations are being written at once, on purpose, in separate areas;
+  Matt runs them in number order in the morning, each after the manager's review): `20270128000000` report reasons and reporting a
+  person (`audit-fixes-7`, the Build 75 chat); `20270129000000` more maps (`build-80b1-more-maps`, the Build 74 chat);
+  `20270130000000` `forum_list` and a wider `my_chats` (`build-77b-forum-list`, the Build 73 chat). Train G is being assembled in
+  the Build 76 chat. The third audit session, A8 to A10, started in chat `audit-code-speed` (reading now; it measures on the
+  manager's word after train G is live). The Build 77 chat is measuring what spends Vercel's writes.
 - **Freeze lifted, about 2am 2027-01-01: Matt upgraded Vercel to Pro** ("Make it worth it"). New rule, so the money buys time and
   not waste: **one deploy per train**, never one per branch; check Vercel's Usage (ISR writes) before each big night, from Matt or a
   screenshot; and still find and cut what spends the writes (the Build 77 chat is measuring). `docs/database-use.md` and CLAUDE.md
