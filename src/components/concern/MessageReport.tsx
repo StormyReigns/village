@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { CircleCheck } from 'lucide-react';
 import { useMessage } from '@/components/forum/linked';
+import { callStaff } from '@/lib/call-staff';
 import { browserClient } from '@/lib/supabase/browser';
 import { isSerious, seriousNote, VISITOR_REASONS, type ReportReason } from '@/lib/reports';
 import { useAccount } from '../useVillager';
@@ -28,22 +29,23 @@ export function MessageReport({ id }: { id: number }) {
     if (busy) return;
     if (!picked) { setError('Pick what’s wrong with it first.'); return; }
     if (checks && check === 'waiting') { setError('The check above Send isn’t done yet. Once it shows its tick, send again.'); return; }
-    const f = new FormData(e.currentTarget), said = (k: string) => String(f.get(k) ?? '').trim();
+    const reason = picked, f = new FormData(e.currentTarget), said = (k: string) => String(f.get(k) ?? '').trim();
     setBusy(true);
     setError('');
     let wrong = '';
     if (account) {
-      const { error: err } = await browserClient()?.from('flags').insert({ message_id: id, reason: picked, note: said('note') || null, reporter_id: account.id }) ?? { error: { code: '', message: '' } };
+      const { error: err } = await browserClient()?.from('flags').insert({ message_id: id, reason, note: said('note') || null, reporter_id: account.id }) ?? { error: { code: '', message: '' } };
       if (err) wrong = err.code === '23505' ? 'You’ve reported this one already.' : err.code === 'P0001' ? err.message : AGAIN;
     } else {
       const r = await fetch('/api/report', {
         method: 'POST', headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ message: id, reason: picked, note: said('note'), email: said('email'), device: device(), token: typeof check === 'object' ? check.token : null }),
+        body: JSON.stringify({ message: id, reason, note: said('note'), email: said('email'), device: device(), token: typeof check === 'object' ? check.token : null }),
       }).catch(() => null);
       if (!r?.ok) wrong = (await r?.json().catch(() => null) as { error?: string } | null)?.error || AGAIN;
     }
     setBusy(false);
     if (wrong) { setError(wrong); setCheck('waiting'); setTries((n) => n + 1); return; }
+    callStaff(reason);
     setSent(true);
     window.scrollTo({ top: 0 });
   };

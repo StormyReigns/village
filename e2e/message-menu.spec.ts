@@ -301,6 +301,32 @@ test('signed out: the copies and Report, which opens the form with the message i
   expect(errors.filter((e) => !/503/.test(e))).toEqual([]);
 });
 
+// The people who run the village are told at once of a serious one, and only once it's in (src/lib/call-staff.ts).
+test('signed out, a serious report calls the staff once it’s in, and another kind doesn’t', async ({ page }) => {
+  const errors = watch(page), order: string[] = [];
+  let fails = true;
+  await talk(page, { signedIn: false });
+  await page.route('https://challenges.cloudflare.com/**', (r) => r.fulfill({ contentType: 'text/javascript',
+    body: "window.turnstile = { render(box, o) { setTimeout(() => o.callback('tok')); return '1'; }, remove() {} };" }));
+  await page.route('**/api/report', (r) => { order.push(`report ${r.request().postDataJSON().reason}`); return fails ? json(r, { error: 'Not now.' }, 503) : json(r, { sent: true }); });
+  await page.route('**/api/serious', (r) => { order.push('staff'); return r.fulfill({ status: 204 }); });
+  const go = page.getByRole('button', { name: 'Send report' });
+  await page.goto(`/concern?message=${THEIRS}`);
+  await page.getByRole('radio', { name: 'Private details' }).click();
+  await go.click();
+  await expect(page.getByRole('alert').filter({ hasText: 'Not now.' })).toBeVisible();
+  fails = false;
+  await go.click();
+  await expect(page.getByRole('status')).toContainText('The people who run the village will look at it.');
+  await expect.poll(() => order).toEqual(['report private', 'report private', 'staff']);
+  await page.goto(`/concern?message=${THEIRS}`);
+  await page.getByRole('radio', { name: 'Spam' }).click();
+  await go.click();
+  await expect(page.getByRole('status')).toContainText('The moderators will look at it.');
+  expect(order).toEqual(['report private', 'report private', 'staff', 'report spam']);
+  expect(errors.filter((e) => !/503/.test(e))).toEqual([]);
+});
+
 test.describe('on a phone', () => {
   test.beforeEach(({}, info) => { test.skip(info.project.name !== 'phone', 'touch only'); });
 
