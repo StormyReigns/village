@@ -7,6 +7,18 @@ Builds get their full prompt in `docs/builds.md` when they're next up. Security 
 States: **new** (not started), **covered?** (an earlier build may already do it: check before writing anything),
 **next** (prompt being written), **running**, **done**, **parked**.
 
+## Batch 7 (drop box, emptied 2027-01-01, 4:15pm)
+
+| # | Note | Track | Bar | State |
+|---|---|---|---|---|
+| 52 | **The Lab's board meeting:** Matt wants to answer each drop box note there, and wants set times when updates land (for example 3:30pm each day, or the earliest chance after). | The Lab (not Village's stack) | none | new: for The Lab's chat. The manager's side: refresh the floor and the reports by 3:30pm daily from 2027-01-04. |
+| 53 | **The Lab: the air effects** (particles, bugs) turned down a little. | The Lab, small fix | none | new: for The Lab's chat |
+| 54 | **Pinning and bookmarks in chats:** a message pinned to a chat for everyone, or for yourself, and bookmarks for yourself. "What makes sense, and what is value added?" | Build (options first; SQL likely) | 3 | new: after the freeze. Answer the question first: compare Discord and Slack, say what each would replace here. |
+| 55 | **A moderator pointing people at work:** can a moderator highlight an entry or Block in the forum so people work on it? What helps a game's moderators steer its growth? | Build (look first) | 3, 5 | new: start by listing what a moderator can do today (the Workshop's "needs" lists, # cards in chat), then options. |
+| 56 | **The forum feels like a white wall:** a little depth or texture, nothing busy. | Small fix (pictures first) | 3 | new: three quiet options for Matt to pick from, every skin. |
+| 57 | **The front page on a computer wastes space:** as you scroll, the games could move to the left of the forum content instead of staying on top. | Build (pictures first) | 2 | new: goes with Build 90's front page work. |
+| 58 | **A note on a video:** the adder says why it's here ("an alternative strategy", "uses Holy Bark, works the same"), shown like a speech bubble tied to the video. | Build (SQL: one column) | 1 | new: joins the video notes below. |
+
 ## Batch 1: 2026-12-30
 
 | # | Note | Track | Bar | State |

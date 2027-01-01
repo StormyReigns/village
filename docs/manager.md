@@ -150,6 +150,12 @@ When this chat is long, hand over at a calm point (a train just landed, nothing 
 
 ## State on 2026-12-30 (takeover)
 
+- **2027-01-01, 4:20pm: a new manager chat ("Fable Manager") has taken over.** The old one ("Manager, to 2027-01-01") does nothing
+  further. Train L is being assembled in Build 77's chat (`train-l` off `1dee8ece`: `no-jump-4`, `builders-link`,
+  `build-90-home-feed-rich`, and a check of the forum home's "here now" line for signed-out readers); its build and full suite wait
+  for the manager's go. Small-fixes-3's chat has the one build slot first, to finish and measure `fewer-fetched-ahead`. Lane E's
+  chat (Build 75) is writing `build-89b-bubble-notes`. Both join the train only with a final commit. Drop box emptied (backlog 52
+  to 58); the Lab's floor republished. Still owed: the list under train K below.
 - **2027-01-01, about 4pm: train K is live** (main `bbb473db`, one deploy; suite on `ade1a9c5` 1,474 passed, 5 failed: four tests
   brought up to date for Build 85 and passing 12 of 12 on the built copy, one phone flake in `first-card:48` passing 4 of 4 alone;
   `npm test` clean). On the live site: the shared answer for signed-out readers is kept at the edge (second request a HIT), a made-up
