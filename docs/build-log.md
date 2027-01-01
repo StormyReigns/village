@@ -3,6 +3,19 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2027-01-01: Four speed scripts run to the end again (speed-scripts)
+
+- **They follow the site as it is**: `perf-phone` (My list is a tab now; the tray on a map's place is gone, so it isn't timed), `perf-chat` (picks the site forum's own chat with the most replies, and prints which; post 225 isn't
+  on this PC), `perf-page-search` (focuses the box instead of clicking it) and `perf-long-list` (waits for its list, not for a quiet network).
+- **A thing that's gone stops the run** with what the script was doing and what it looked for, and no numbers (`scripts/local/must.mjs`). Tried on all four by taking something away.
+- **Measured** on a built copy of `545334a3`, local database, medians. CPU 4x slower, except the chat's first row:
+  - Page jumps, ms: home to game 389, Units 579, Classes 305, Items 1,360, World 486, back to the game 223; the second time Units 340, Classes 322, Items 896. The tier tray follows the finger in 25 ms, 28 after a flick, no frames dropped.
+  - A chat of 2 messages, no picture, ms: fresh link 253, again 83, the list 230, opened from it 32, back 17, reopened 17. On a 4x slower CPU: 852, 336, 894, 149, 73, 56.
+  - Page search, from the pause to the list, ms: this Page 44, the whole game 61 the first time and 48 after, the home 71.
+  - Long list, frames dropped to the end: grid 29% (84 ms at worst), List 30% (83 ms).
+- **Areas**: the four scripts, new `scripts/local/must.mjs`. **Migrations**: none.
+- **Open**: on a phone with a game's route beside it, the search box is 1 px wide once words are typed and "Whole game" is picked, so the words can't be seen. The long list drops more frames than Build 72's record (12% and 21%), and why isn't known.
+
 ## 2027-01-01: A hold on an iPhone opens only our menu (hold-on-iphone)
 
 - **Seen** (Matt, on an iPhone): holding a portrait in Profiles opened the phone's own picture menu and never ours, and on an item's card the phone's magnifier stood over the gem.
