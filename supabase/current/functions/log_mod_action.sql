@@ -1,5 +1,5 @@
--- Last changed by 20270122000000_take_a_game_down.sql
--- Before that: 20270101000000_mod_team.sql, 20270112000000_sheets.sql
+-- Last changed by 20270128000000_serious_reports.sql
+-- Before that: 20270101000000_mod_team.sql, 20270112000000_sheets.sql, 20270122000000_take_a_game_down.sql
 CREATE OR REPLACE FUNCTION public.log_mod_action()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -33,7 +33,11 @@ begin
         return null;
       end if;
       if whom = me then return null; end if;
-      if (o ->> 'removed_at' is null) <> (n ->> 'removed_at' is null) then
+      if o ->> 'held_at' is distinct from n ->> 'held_at' then
+        if n ->> 'held_at' is null and n ->> 'removed_at' is not null and n ->> 'removed_by' = me::text and o ->> 'removed_by' is null then
+          perform public.mod_note('message_hidden', g, whom, (r ->> 'id')::bigint);
+        end if;
+      elsif (o ->> 'removed_at' is null) <> (n ->> 'removed_at' is null) then
         perform public.mod_note(case when n ->> 'removed_at' is null then 'message_restored' else 'message_hidden' end, g, whom, (r ->> 'id')::bigint);
       end if;
       if o ->> 'spoiler' is distinct from n ->> 'spoiler' then
@@ -64,11 +68,12 @@ begin
     when 'flags' then
       if n ->> 'status' = 'open' then return null; end if;
       act := case n ->> 'status' when 'dismissed' then 'report_dismissed' else 'report_handled' end;
-      thing := concat_ws('|', n ->> 'message_id', n ->> 'draft_id', n ->> 'question_id', n ->> 'video_id', n ->> 'tier_placement_id', n ->> 'community_id', n ->> 'sheet_id');
+      thing := concat_ws('|', n ->> 'message_id', n ->> 'draft_id', n ->> 'question_id', n ->> 'video_id', n ->> 'tier_placement_id', n ->> 'community_id', n ->> 'sheet_id', n ->> 'profile_id');
       -- Closing one closes every report on the same thing: one line.
-      if not exists (select 1 from public.mod_log l where l.at = now() and l.actor = me and l.action = act and l.ref = thing) then
+      if not exists (select 1 from public.mod_log l where l.at = now() and l.actor = me and l.action = act and l.ref = thing
+          and l.serious = public.serious_reason(n ->> 'reason')) then
         perform public.mod_note(act, g,
-          coalesce((select s.profile_id from public.player_sheets s where s.id = (n ->> 'sheet_id')::uuid), public.flag_target_author((n ->> 'message_id')::bigint, (n ->> 'draft_id')::uuid, (n ->> 'question_id')::uuid, (n ->> 'video_id')::uuid,
+          coalesce((n ->> 'profile_id')::uuid, (select s.profile_id from public.player_sheets s where s.id = (n ->> 'sheet_id')::uuid), public.flag_target_author((n ->> 'message_id')::bigint, (n ->> 'draft_id')::uuid, (n ->> 'question_id')::uuid, (n ->> 'video_id')::uuid,
             (n ->> 'tier_placement_id')::uuid, (n ->> 'community_id')::uuid)),
           (n ->> 'message_id')::bigint, (n ->> 'draft_id')::uuid, (n ->> 'id')::bigint, thing, n ->> 'reason', n ->> 'handled_note');
       end if;

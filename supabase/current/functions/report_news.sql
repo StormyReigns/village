@@ -1,5 +1,5 @@
--- Last changed by 20270101000000_mod_team.sql
--- Before that: 20261227000000_reports_reach_staff.sql
+-- Last changed by 20270128000000_serious_reports.sql
+-- Before that: 20261227000000_reports_reach_staff.sql, 20270101000000_mod_team.sql
 CREATE OR REPLACE FUNCTION public.report_news()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -27,7 +27,7 @@ begin
       insert into public.inbox (profile_id, game_id, type, payload) values (new.reporter_id, new.game_id, 'report_sent', jsonb_build_object(
         'flag', new.id, 'reason', new.reason, 'where', place, 'title', 'Your report was sent',
         'body', 'Your report of ''' || case new.reason when 'spam' then 'Spam' when 'rude' then 'Rude or hurtful' when 'spoiler' then 'Unmarked spoiler'
-          when 'wrong' then 'Wrong or made up' else 'Something else' end || ''' on ' || place
+          when 'wrong' then case when new.profile_id is not null then 'Pretends to be someone else' else 'Wrong or made up' end when 'threat' then 'Threat or harassment' when 'self_harm' then 'Someone may hurt themselves' when 'child' then 'A child''s safety' when 'private' then 'Private information' else 'Something else' end || ''' on ' || place
           || ' was sent to the Village Staff. They will review it and follow up when able.'));
     exception when others then
       raise warning 'Message to the reporter of % not sent: %', new.id, sqlerrm;

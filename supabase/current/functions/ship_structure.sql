@@ -1,5 +1,5 @@
--- Last changed by 20270114000000_delete_blocks.sql
--- Before that: 20261122000000_page_block_drafts.sql, 20270113000000_sheets_block.sql
+-- Last changed by 20270129000000_more_maps.sql
+-- Before that: 20261122000000_page_block_drafts.sql, 20270113000000_sheets_block.sql, 20270114000000_delete_blocks.sql
 CREATE OR REPLACE FUNCTION public.ship_structure(d drafts)
  RETURNS void
  LANGUAGE plpgsql
@@ -30,7 +30,8 @@ declare
 begin
   -- The Block: its name, type, symbol and line.
   if char_length(btitle) not between 1 and 60 then raise exception 'The Block needs a name of 60 characters or fewer.'; end if;
-  if btype is null or btype not in ('characters', 'items', 'classes', 'guide', 'tierlist', 'planner', 'checklist', 'timeline') then
+  if btype is null or (btype not in ('characters', 'items', 'classes', 'guide', 'tierlist', 'planner', 'checklist', 'timeline')
+     and not (btype = 'collection' and coalesce(b ->> 'look', '') = 'map')) then
     raise exception 'That Block type can''t be added here.';
   end if;
   if bicon !~ '^[A-Za-z0-9]{1,40}$' then raise exception 'That symbol isn''t one of ours.'; end if;
@@ -101,12 +102,12 @@ begin
     n := n + 1; bkey := base || '-' || n;
   end loop;
 
-  insert into public.game_blocks (game_id, block_key, title, position, page_key, type, icon, intro, filters, by_route, tier_setup, plan_setup)
+  insert into public.game_blocks (game_id, block_key, title, position, page_key, type, icon, intro, filters, by_route, tier_setup, plan_setup, look)
   values (d.game_id, bkey, btitle,
           coalesce((select max(position) + 1 from public.game_blocks where game_id = d.game_id), 0),
           pkey, btype, bicon, bintro, filt,
           coalesce(b ->> 'byRoute' = 'true', false) and btype not in ('guide', 'tierlist'),
-          tiers, plan);
+          tiers, plan, case when btype = 'collection' then 'map' end);
 
   update public.drafts
   set status = 'stable', block_key = bkey, decided_by = auth.uid(), decided_at = now(), decline_reason = null

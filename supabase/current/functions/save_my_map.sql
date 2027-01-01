@@ -1,5 +1,5 @@
--- Last changed by 20270108000000_map_overlay.sql
--- Before that: 20270107000000_my_map.sql
+-- Last changed by 20270129000000_more_maps.sql
+-- Before that: 20270107000000_my_map.sql, 20270108000000_map_overlay.sql
 CREATE OR REPLACE FUNCTION public.save_my_map(g text, p jsonb)
  RETURNS timestamp with time zone
  LANGUAGE plpgsql
@@ -65,6 +65,10 @@ begin
     if pin ? 'on' then
       if coalesce(pin ->> 'on', '') !~ '^[a-z0-9-]{2,48}$' then raise exception 'One of those pins isn''t on a map of this game.' using errcode = 'P0001'; end if;
       one := one || jsonb_build_object('on', pin ->> 'on');
+      if pin ? 'map' then
+        if coalesce(pin ->> 'map', '') !~ '^[a-z0-9-]{1,40}$' then raise exception 'One of those pins isn''t on a map of this game.' using errcode = 'P0001'; end if;
+        one := one || jsonb_build_object('map', pin ->> 'map');
+      end if;
     end if;
 
     -- A note is its own words: it has no label.

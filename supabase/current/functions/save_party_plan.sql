@@ -1,5 +1,5 @@
--- Last changed by 20261116000000_planner_builds.sql
--- Before that: 20261115000000_planner.sql
+-- Last changed by 20270129000000_more_maps.sql
+-- Before that: 20261115000000_planner.sql, 20261116000000_planner_builds.sql
 CREATE OR REPLACE FUNCTION public.save_party_plan(g text, b text, r text, p jsonb)
  RETURNS timestamp with time zone
  LANGUAGE plpgsql
@@ -16,6 +16,7 @@ declare
   recent int;
   built jsonb := '[]'::jsonb;
   steps jsonb;
+  kept jsonb;
   gear jsonb;
   at timestamptz := now();
   uuid_re constant text := '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$';
@@ -48,6 +49,10 @@ begin
     raise exception 'Someone is in that party twice.' using errcode = 'P0001';
   end if;
 
+  -- The party as the account has it now: the only place gear of a slot that's gone may come from.
+  select plan->'party' into kept from public.party_plans where game_id = g and block_key = b and profile_id = me and route = coalesce(r, '');
+  if jsonb_typeof(kept) is distinct from 'array' then kept := '[]'::jsonb; end if;
+
   -- Each member's build, checked piece by piece and rebuilt, in party order.
   for m in select x from jsonb_array_elements(members) with ordinality t(x, o) order by o loop
     steps := '[]'::jsonb;
@@ -56,8 +61,7 @@ begin
     -- Class steps: only when the planner names a Classes Block; at most 12, one per tier, each a
     -- class of that Block.
     if m ? 'classes' and m->'classes' <> 'null'::jsonb then
-      if jsonb_typeof(m->'classes') is distinct from 'array' or jsonb_array_length(m->'classes') > 12
-         or coalesce(setup->>'classes', '') = '' then
+      if jsonb_typeof(m->'classes') is distinct from 'array' or jsonb_array_length(m->'classes') > 12 then
         raise exception 'That class plan doesn''t fit this planner.' using errcode = 'P0001';
       end if;
       if exists (select 1 from jsonb_array_elements(m->'classes') s
@@ -70,7 +74,7 @@ begin
       -- Each class must be in the planner's Classes Block, and its tier must be one of that class's own
       -- tags on Stable (Tier: Beginner), so the tier stored is the game's text, never the player's.
       if exists (select 1 from jsonb_array_elements(m->'classes') s
-                 left join public.cards c on c.id = (s->>'card')::uuid and c.game_id = g and c.block_key = setup->>'classes'
+                 left join public.cards c on c.id = (s->>'card')::uuid and c.game_id = g and (coalesce(setup->>'classes', '') = '' or c.block_key = setup->>'classes')
                  left join public.card_pointers cp on cp.card_id = c.id and cp.channel = 'stable'
                  left join public.card_revisions cr on cr.id = cp.revision_id
                  where c.id is null
@@ -98,9 +102,12 @@ begin
           where sl->>'key' = s->>'slot' limit 1
         ) slot on true
         where jsonb_typeof(s) is distinct from 'object'
-           or slot.sl is null
+           or (slot.sl is null and not exists (
+                select 1 from jsonb_array_elements(kept) o
+                cross join lateral jsonb_array_elements(case when jsonb_typeof(o->'gear') = 'array' then o->'gear' else '[]'::jsonb end) w
+                where o->>'card' = lower(m->>'card') and w->>'slot' = s->>'slot' and (w->'cards') @> (s->'cards')))
            or jsonb_typeof(s->'cards') is distinct from 'array'
-           or jsonb_array_length(s->'cards') > greatest(least(coalesce(case when jsonb_typeof(slot.sl->'count') = 'number' then (slot.sl->>'count')::numeric end, 1), 10), 0)
+           or jsonb_array_length(s->'cards') > greatest(least(coalesce(case when jsonb_typeof(slot.sl->'count') = 'number' then (slot.sl->>'count')::numeric end, case when slot.sl is null then 10 else 1 end), 10), 0)
            or exists (select 1 from jsonb_array_elements(s->'cards') k
                       where jsonb_typeof(k) is distinct from 'string' or k #>> '{}' !~* uuid_re)
            or (select count(distinct k) from jsonb_array_elements(s->'cards') k) <> jsonb_array_length(s->'cards')
@@ -110,11 +117,11 @@ begin
       -- Only now, with every id's shape checked, are they read as ids: items of the slot's own Block.
       if exists (
         select 1 from jsonb_array_elements(m->'gear') s
-        join lateral (
-          select sl from jsonb_array_elements(setup->'slots') sl where sl->>'key' = s->>'slot' limit 1
+        left join lateral (
+          select sl from jsonb_array_elements(case when jsonb_typeof(setup->'slots') = 'array' then setup->'slots' else '[]'::jsonb end) sl where sl->>'key' = s->>'slot' limit 1
         ) slot on true
         cross join lateral jsonb_array_elements_text(s->'cards') k
-        left join public.cards c on c.id = k::uuid and c.game_id = g and c.block_key = slot.sl->>'from'
+        left join public.cards c on c.id = k::uuid and c.game_id = g and (slot.sl is null or c.block_key = slot.sl->>'from')
         where c.id is null
       ) then
         raise exception 'That gear doesn''t fit this planner.' using errcode = 'P0001';
@@ -132,6 +139,8 @@ begin
       'classes', case when jsonb_array_length(steps) > 0 then steps end,
       'gear', case when jsonb_array_length(gear) > 0 then gear end)));
   end loop;
+
+  if octet_length(built::text) > 300000 then raise exception 'That party is too big to save. Take out some gear or class steps.' using errcode = 'P0001'; end if;
 
   -- Saved as a player goes, so the limit is generous: about one save every 6 seconds for an hour.
   select count(*) into recent from public.party_plan_saves where profile_id = me and saved_at > at - interval '1 hour';

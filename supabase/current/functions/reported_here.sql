@@ -1,4 +1,5 @@
--- Last changed by 20270121000000_who_closes_reports.sql
+-- Last changed by 20270128000000_serious_reports.sql
+-- Before that: 20270121000000_who_closes_reports.sql
 CREATE OR REPLACE FUNCTION public.reported_here(g text)
  RETURNS TABLE(message_id bigint, draft_id uuid, question_id uuid, video_id uuid, tier_placement_id uuid, community_id uuid)
  LANGUAGE sql
@@ -7,7 +8,7 @@ CREATE OR REPLACE FUNCTION public.reported_here(g text)
 AS $function$
   select distinct f.message_id, f.draft_id, f.question_id, f.video_id, f.tier_placement_id, f.community_id
   from public.flags f
-  where f.game_id = g and f.status = 'open' and f.sheet_id is null and public.can_handle_report(g)
+  where f.game_id = g and f.status = 'open' and f.sheet_id is null and not public.serious_reason(f.reason) and public.can_handle_report(g)
     and not public.flag_about_me(f.message_id, f.draft_id, f.question_id, f.video_id, f.tier_placement_id, f.community_id)
     and case
       when f.message_id is not null then exists (select 1 from public.chat_messages m where m.id = f.message_id and m.removed_at is null)

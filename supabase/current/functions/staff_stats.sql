@@ -1,5 +1,5 @@
--- Last changed by 20270122000000_take_a_game_down.sql
--- Before that: 20261205000000_staff_room.sql, 20261227000000_reports_reach_staff.sql
+-- Last changed by 20270128000000_serious_reports.sql
+-- Before that: 20261205000000_staff_room.sql, 20261227000000_reports_reach_staff.sql, 20270122000000_take_a_game_down.sql
 CREATE OR REPLACE FUNCTION public.staff_stats()
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -24,7 +24,7 @@ begin
         'mine', public.is_moderator(g.id),
         'waiting', (select count(*) from public.drafts d where d.game_id = g.id and d.status in ('checking', 'open', 'approved') and d.batch_id is null),
         'flags', (select count(*) from public.flags f where f.game_id = g.id and f.status = 'open'
-                    and not public.flag_about_me(f.message_id, f.draft_id, f.question_id, f.video_id, f.tier_placement_id, f.community_id)),
+                    and public.may_know_flag(f)),
         'notices', (select count(*) from public.reports r where r.game_id = g.id and r.status = 'notice'))
         order by g.title) from public.games g), '[]'::jsonb));
 end $function$;

@@ -1,5 +1,5 @@
--- Last changed by 20270121000000_who_closes_reports.sql
--- Before that: 20261205000000_staff_room.sql, 20261227000000_reports_reach_staff.sql, 20261230000000_moderator_limits.sql
+-- Last changed by 20270128000000_serious_reports.sql
+-- Before that: 20261205000000_staff_room.sql, 20261227000000_reports_reach_staff.sql, 20261230000000_moderator_limits.sql, 20270121000000_who_closes_reports.sql
 CREATE OR REPLACE FUNCTION public.staff_feed(before timestamp with time zone DEFAULT NULL::timestamp with time zone, lim integer DEFAULT 60)
  RETURNS TABLE(at timestamp with time zone, kind text, game_id text, who uuid, who_name text, title text, detail text, draft_id uuid, card_id uuid, block_key text, message_id bigint, ref_id bigint)
  LANGUAGE plpgsql
@@ -36,19 +36,19 @@ begin
     -- Chat messages hidden by a moderator.
     (select c.removed_at, 'chat_hidden', c.game_id, c.removed_by, case when public.can_handle_report(c.game_id) then left(c.body, 140) end, null, null::uuid, null::uuid, c.block_key, c.id, null::bigint
      from public.chat_messages c
-     where c.removed_at is not null and c.removed_at < b and c.removed_by is not null and c.removed_by <> c.author_id
+     where c.removed_at is not null and c.held_at is null and c.removed_at < b and c.removed_by is not null and c.removed_by <> c.author_id
      order by c.removed_at desc limit n)
     union all
     -- Flags: coming in, and handled.
-    (select f.created_at, 'flag', f.game_id, case when public.may_close_report(f.game_id) then f.reporter_id end, f.reason,
-            case when public.may_close_report(f.game_id) then left(f.note, 140) end, f.draft_id, null::uuid, null::text, f.message_id, f.id
+    (select f.created_at, 'flag', f.game_id, case when public.may_close_flag(f) then f.reporter_id end, f.reason,
+            case when public.may_close_flag(f) then left(f.note, 140) end, f.draft_id, null::uuid, null::text, f.message_id, f.id
      from public.flags f where f.created_at < b
-       and not public.flag_about_me(f.message_id, f.draft_id, f.question_id, f.video_id, f.tier_placement_id, f.community_id)
+       and public.may_know_flag(f)
      order by f.created_at desc limit n)
     union all
-    (select f.handled_at, 'report_handled', f.game_id, f.handled_by, f.reason, concat_ws(': ', f.status, case when public.may_close_report(f.game_id) then f.handled_note end), f.draft_id, null::uuid, null::text, f.message_id, f.id
+    (select f.handled_at, 'report_handled', f.game_id, f.handled_by, f.reason, concat_ws(': ', f.status, case when public.may_close_flag(f) then f.handled_note end), f.draft_id, null::uuid, null::text, f.message_id, f.id
      from public.flags f where f.handled_at is not null and f.handled_at < b
-       and not public.flag_about_me(f.message_id, f.draft_id, f.question_id, f.video_id, f.tier_placement_id, f.community_id)
+       and public.may_know_flag(f)
      order by f.handled_at desc limit n)
     union all
     -- "Was this right?" reports from the app (signed-out ones have no reporter).
