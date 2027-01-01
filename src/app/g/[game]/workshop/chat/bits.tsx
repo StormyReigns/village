@@ -112,7 +112,8 @@ export function SmallButton({ onClick, icon, children, tone = 'plain', disabled 
   );
 }
 
-/** "Report" for villagers: pick a reason, add a note if you like. Goes to the moderators. */
+/** "Report" for villagers: pick a reason, add a note if you like. Goes to the moderators. Once sent it says so for a few seconds,
+ *  then goes by itself: whoever shows it keeps it until `onDone`, though the thing counts as reported from the moment it's sent. */
 export function ReportForm({ target, live, onDone }: { target: Target; live: ThreadData; onDone: () => void }) {
   const [reason, setReason] = useState<ReportReason | null>(null);
   const [note, setNote] = useState('');
@@ -124,7 +125,7 @@ export function ReportForm({ target, live, onDone }: { target: Target; live: Thr
   if (sent) return <p role="status" className="mt-2 rounded-2xl bg-leaf-soft px-3 py-2 text-sm text-leaf">Thanks. It went to the Village Staff, and there’s a message in your inbox.</p>;
   return (
     <form ref={form} className="mt-2 grid gap-2 rounded-2xl bg-card-2 p-3 ring-1 ring-line"
-      onSubmit={async (e) => { e.preventDefault(); if (reason && await run(() => live.report(target, reason, note))) { setSent(true); setTimeout(onDone, 2500); } }}>
+      onSubmit={async (e) => { e.preventDefault(); if (reason && await run(() => live.report(target, reason, note))) { setSent(true); setTimeout(onDone, 6000); } }}>
       <p className="text-sm font-bold">What&apos;s wrong with it?</p>
       <div role="radiogroup" aria-label="Reason" className="flex flex-wrap gap-1.5">
         {REASONS.map((r) => (

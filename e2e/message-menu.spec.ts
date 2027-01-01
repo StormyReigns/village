@@ -158,6 +158,16 @@ test('Report on theirs; Edit and Remove on your own', async ({ page }) => {
   await page.getByRole('radiogroup', { name: 'Reason' }).getByRole('radio').first().click();
   await page.getByRole('button', { name: 'Send report' }).click();
   await expect.poll(() => w.report.length).toBe(1);
+  // It says so, in view, long enough to read, then goes by itself.
+  const thanks = page.getByText('Thanks. It went to the Village Staff');
+  await expect(thanks).toBeInViewport();
+  await page.waitForTimeout(3000);
+  await expect(thanks).toBeVisible();
+  await shoot(page, 'report-sent');
+  await expect(thanks).toHaveCount(0);
+  await openMenu(page, THEIRS);
+  await expect(page.getByText('You reported this')).toBeVisible();
+  await page.keyboard.press('Escape');
 
   await row(page, MINE).scrollIntoViewIfNeeded();
   await page.waitForTimeout(400);

@@ -1292,7 +1292,7 @@ function DraftCard({ draft, place, routes, me, chatCount, onChat, live, startOpe
       </div>
       {(practiceVote || draft.practiceVote) && <p className="mt-2 text-xs text-muted">Your own Draft: votes here are practice. They&apos;re saved on this device, show in every view, and only you see them.</p>}
       {error && <p role="status" className="mt-2 text-sm text-berry">{error}</p>}
-      {reporting && !reported && <ReportForm target={{ draftId: draft.id }} live={live} onDone={() => setReporting(false)} />}
+      {reporting && <ReportForm target={{ draftId: draft.id }} live={live} onDone={() => setReporting(false)} />}
       {live.mod && <DraftModTools draft={draft} live={live} inApp={Boolean(stable)} clashes={clashes}
         versions={stable && draft.cardId ? <EarlierVersions gameId={gameId} card={draft.cardId} block={block} routes={routes} /> : undefined} />}
     </li>
@@ -1364,7 +1364,7 @@ function ProposalCard({ draft, me, chatCount, onChat, live, startOpen, piece, ba
         </span>
       </div>
       {error && <p role="status" className="mt-2 text-sm text-berry">{error}</p>}
-      {reporting && !reported && <ReportForm target={{ draftId: draft.id }} live={live} onDone={() => setReporting(false)} />}
+      {reporting && <ReportForm target={{ draftId: draft.id }} live={live} onDone={() => setReporting(false)} />}
       {live.mod && <DraftModTools draft={draft} live={live} inApp={inApp} />}
     </li>
   );

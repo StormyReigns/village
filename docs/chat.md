@@ -99,7 +99,8 @@ Kept for the record; "Step 1: threads" below says what changed.
 
 - **Report** (any signed-in villager, on anyone else's message or Draft): in a message's menu
   ("Feedback or report", Step 7), or the flag on a Draft. Pick a reason (Spam, Rude or hurtful, Unmarked spoiler,
-  Wrong or made up, Something else), add a note if you like. Then "You reported this".
+  Wrong or made up, Something else), add a note if you like. Once sent, "Thanks. It went to the Village Staff…" stands in
+  the form's place for 6 seconds, and the menu says "You reported this" from then on.
   One report per person per thing; 20 reports an hour at most.
 - **Moderators** see a "…" on every message: Mark as spoiler (or unmark), and Remove (or
   Restore). Removed messages vanish for everyone else, live; moderators still see them

@@ -704,7 +704,7 @@ export function Message({ m, me, live, compact = false, grouped = false, timed =
         {opinion && <Agree votes={opinion} id={m.id} me={me} />}
         {error && <p role="status" className="mt-1 text-sm text-berry">{error}</p>}
         {banning && <div className="mt-2"><MuteControl id={m.author.id} name={m.author.name} gameId={place.scope === 'game' ? place.game : null} onClose={() => setBanning(false)} /></div>}
-        {reporting && !reported && <ReportForm target={{ messageId: m.id }} live={live} onDone={() => setReporting(false)} />}
+        {reporting && <ReportForm target={{ messageId: m.id }} live={live} onDone={() => setReporting(false)} />}
       </div>
       {peek && <Peek />}
       <div data-message-tools className={'absolute right-2 top-1 flex items-center gap-0.5 rounded-lg bg-card p-0.5 shadow-soft ring-1 ring-line '
