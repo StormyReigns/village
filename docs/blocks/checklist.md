@@ -36,7 +36,7 @@ have a bunch of numbers, dots and lists, multiple clicks to get what I need." He
 
 - **A grid of tiles**, two across on a phone. Each says it all without opening: the picture with the number on its corner (the entry's piece when
   it has no picture), the name, what it needs (up to 4, then "+2 more") and what it gives (up to 3). How to make it is on the card only.
-- **Each small piece is the real entry**: a tap opens its card, a hold marks it "I have it" (docs/blocks/my-play.md). A thing that isn't an entry is plain words.
+- **Each small piece is the real entry**: a tap opens its card, a hold offers what holding that entry on its own Page does: "I have it", "In my party", "Use with…" (docs/blocks/my-play.md). A thing that isn't an entry is plain words.
 - **"You have 3 of 4"** shows once something it needs is marked; with nothing marked, nothing is said. A mark says "I have it", never how many. So
   when every kind is marked it's "You have it all" only if no amount is asked for, else "You have some of each". It goes once the recipe is ticked.
 - **The tick** is on the picture's corner (28 px drawn, 44 px to tap) and on the card, in the Block's own word ("Built"; "Made" unless Set up says).
@@ -74,7 +74,7 @@ starting-over settings aren't offered then. No entry and no tick changes, either
 (`ship_structure`), so for anyone else it says to send a Checklist and pick "A recipe" in its Set up. Offering it to everyone needs that function to save `fields`: a database change, not written.
 
 **Long lists**: a tile off the screen isn't laid out or painted (`.recipe-tile`), pictures load as they come near, one tick redraws one tile, and all the
-pieces share one listener. Not measured yet.
+pieces share one listener. Measured with 275 tiles without pictures on the slowed phone (`scripts/perf-items-scroll.mjs`, 2026-12-31): about 8 dropped frames a second, as on the Items Page, no task over 76 ms (Items 117), nothing shifts.
 
 ## The board (long collections)
 

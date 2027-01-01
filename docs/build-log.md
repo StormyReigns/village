@@ -7,11 +7,13 @@ earlier builds are in git and in each spec.
 
 - **A Checklist can show as recipes**: a picture grid where each tile says its number, name, what it needs and what it gives. The card adds the large picture and how to make it.
 - **"What does #12 need?"** is 0 taps by scrolling and 1 by search, which finds a number first (before: 1 tap and a hunt, or 2).
-- **Each small piece** opens its own card, and can be held to mark it. "You have 3 of 4" shows only once something is marked, and never calls an amount enough.
+- **Each small piece** opens its own card, and holding it offers the same as holding that entry itself: "I have it", "In my party", "Use with…". "You have 3 of 4" shows only once something is marked, and never calls an amount enough.
 - **Gone on this look**: the dots, folding groups, "Next up", the totals line, and the filters "With what I have" and "Brings someone new". Other lists and boards are as they were.
 - **Set up** has "Each entry looks like: a line to tick, or a recipe", which fills in which field is which. **Add Block** offers "Recipes" to moderators.
 - **Areas**: new `Recipes.tsx`, `recipes.ts`, `RecipeSetup.tsx`; shared: `Blocks.tsx`, `EntryPanel.tsx`, `EntryLinks.tsx`, `MyPlay.tsx`, `Peek.tsx`, `PageSearch.tsx`, `PageView.tsx`, `Items.tsx`, `ListFields.tsx`, `FieldSetup.tsx`, `AddBlock.tsx`, `ChangeType.tsx`, `globals.css`, `fields.ts`, `collect.ts`, `entry-links.ts`, `page-search.ts`, `block-types.ts`, `setup-draft.ts`, `sample-game.ts`, `types.ts`; tests: `recipes.test.ts`, `recipes.spec.ts`, `test-games.mjs` (one more made-up Page). **Migrations**: none. **Specs**: docs/blocks/checklist.md, "Recipes".
-- **Open**: the build, the browser tests and the speed with 275 tiles haven't been run. A suggested "Recipes" Block needs a database change. Habitats is unchanged until a builder switches it, and has no pictures or how-to lines yet.
+- **Checked** on main `7066941`: `npm test`, the build and the full browser suite, where one map test (`maps.spec.ts:229`, a phone swipe; backlog 51) failed. Alone it passed 31 of 32 here, and 23 of 24 on main without this build, failing the same way.
+- **Speed**, 275 tiles without pictures on a phone slowed 4 times: about 8 dropped frames a second while flicking, the same as the Items Page; longest task 76 ms (Items 117), 6 redraws (Items 73), nothing shifts.
+- **Open**: tiles with real pictures, and a real iPhone, haven't been measured. A suggested "Recipes" Block needs a database change. Habitats is unchanged until a builder switches it, and has no pictures or how-to lines yet.
 
 ## 2026-12-31: Putting an entry back, and undoing a sheet
 
