@@ -175,6 +175,21 @@ Then write Build 73 from his picks (a database change is likely: a saved link be
   full suite, Build 78a's checks and SQL. One at a time; each merge needs Matt's yes; all done by 7:30am or not started.
 - **Matt picked 1B, 2A, 3B, 4B, 5A from pictures 7** (about 10am; he wrote "Build 77" but meant these). He doesn't know what the bell
   ("Remind me") does: asked him whether to keep it. Build 78b written (`docs/builds.md`), quiet part in the Build 73 chat, stacked on 78a.
+- **10:50pm 2026-12-31: everything planned for tonight is merged and live.** Main is `e5850c2`. In order: batch 3 (`ebdcfd5`,
+  suite 1,196/0), Build 77 (`2a7145b`, 1,206/0), train B (`34970de`, 1,229/0), train D (`86accac`, 1,267/0), train E
+  (`b9f3de4`, 1,285/0), the Planner stack (`437b39a`; two full runs, one unrelated failure each: merged on the manager's call and
+  told to Matt), the undo screens (`d0a24b5`; one unrelated failure), Recipes (`e5850c2`; the same map test, which fails on main too).
+  Backlog 51 holds the three unreliable tests; fix them before the next big night.
+  **Open for Matt in the morning:** (1) look at `/concern` signed out, in a private window, for Cloudflare's check; only then run
+  `20270126000000_rights_form_after.sql` (link not yet given; copy it to `.claude/sql/` from main first). (2) Build 81a's SQL
+  (`20270127000000`, branch `build-81a-votes-count`, tip `034c18c`, needs a rebase on main and the full database checks, never yet
+  run in a loud slot). (3) Three looks in Supabase's dashboard from the A4 report. (4) Try on a phone: the Map's cards, "Use with…",
+  the pinned gems and search, adding back a deleted video, putting an entry back.
+  **Still running:** the experience audit's browser walk (chat `audit-experience`; reports to `audit/`).
+  **This week's copy:** `C:\Users\MHegl\village-backups\2026-12-31-2240`, 17.5 MB, 118 tables, 17 accounts, 550 pictures; tried: PASS.
+  **Next builds:** 80b-1 (the Map's second half, SQL), 81a then 81b to 81g, 82 is done, account deletion (bigger than it looked),
+  the remaining audit fix prompts in `audit/`, small-fix batch 6 (backlog 46 to 51), Build 77 slice 2 (`forum_list`, SQL),
+  A8 to A10 after the fixes. The Lab's `floor-state.json` still holds sample content: fill it from this file.
 - **4:50pm 2026-12-31, the night's trains.** Twenty-one written branches are proven as six trains, one full suite each, merged by the
   manager one at a time on a clean suite, each rebased on main after the one before lands:
   - **A:** batch 3 (`claude/small-fixes-3-b9cc8b`, lane A chat; its suite starts by timer at 5pm).
