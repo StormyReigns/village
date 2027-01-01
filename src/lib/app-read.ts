@@ -1,17 +1,17 @@
 import 'server-only';
 import { cacheLife, cacheTag } from 'next/cache';
-import { createClient } from '@supabase/supabase-js';
 import type { Page } from '@/data/pages';
 import { pagesFromRows, type Row } from './app-rows';
 import { appTag } from './cache-tags';
 import { pack } from './pack';
 import { allPages, type Result } from './review-load';
-import { SUPABASE_ANON_KEY, SUPABASE_URL, supabaseConfigured } from './supabase/config';
+import { supabaseConfigured } from './supabase/config';
+import { reader } from './supabase/reader';
 
 /** A whole game, read from the database. */
 export async function readPages(gameId: string): Promise<Page[]> {
   if (!supabaseConfigured) return [];
-  const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false } });
+  const db = reader();
   const [p, b, e] = await Promise.all([
     db.from('app_pages').select('page_key, title, short, icon, tint, blurb').eq('game_id', gameId).order('position'),
     db.from('game_blocks').select('*')

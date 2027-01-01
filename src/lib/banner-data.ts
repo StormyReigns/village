@@ -1,7 +1,7 @@
 import 'server-only';
 import { cacheLife, cacheTag } from 'next/cache';
-import { createClient } from '@supabase/supabase-js';
-import { SUPABASE_ANON_KEY, SUPABASE_URL, supabaseConfigured } from './supabase/config';
+import { supabaseConfigured } from './supabase/config';
+import { reader } from './supabase/reader';
 import { appTag } from './cache-tags';
 import { FALLBACK_DRAFTS, inWindow, type BannerRow } from './banner';
 import type { EntryContent } from '@/data/pages/types';
@@ -11,7 +11,7 @@ import type { EntryContent } from '@/data/pages/types';
 // like the apps and refreshed when a moderator publishes. Everything here was already public (drafts, revisions,
 // draft_scores, profiles), so no SQL.
 
-const db = () => createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false } });
+const db = reader;
 
 /** Read at most this many from the burst: the banner shows 8, picked at random from these. */
 const POOL = 40;

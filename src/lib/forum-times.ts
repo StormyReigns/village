@@ -1,9 +1,9 @@
 import 'server-only';
 import { cacheLife } from 'next/cache';
-import { createClient } from '@supabase/supabase-js';
 import { listed } from '@/data/games';
 import { getGames } from './games-data';
-import { SUPABASE_ANON_KEY, SUPABASE_URL, supabaseConfigured } from './supabase/config';
+import { supabaseConfigured } from './supabase/config';
+import { reader } from './supabase/reader';
 
 /** When each forum was last spoken in, by placeCode (a game's id, "_site", "_talk"): null for one nobody has. */
 export type ForumTimes = Record<string, string | null>;
@@ -13,7 +13,7 @@ export type ForumTimes = Record<string, string | null>;
 async function readTimes(games: string[]): Promise<ForumTimes> {
   'use cache: remote';
   if (!supabaseConfigured) { cacheLife('hours'); return {}; }
-  const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false } });
+  const db = reader();
   const newest = (scope: string, game?: string) => {
     const q = db.from('chat_messages').select('created_at').eq('scope', scope).eq('kind', 'chat').is('removed_at', null);
     return (game ? q.eq('game_id', game) : q).order('created_at', { ascending: false }).limit(1);

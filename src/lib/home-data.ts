@@ -1,7 +1,7 @@
 import 'server-only';
 import { cacheLife, cacheTag } from 'next/cache';
-import { createClient } from '@supabase/supabase-js';
-import { SUPABASE_ANON_KEY, SUPABASE_URL, supabaseConfigured } from './supabase/config';
+import { supabaseConfigured } from './supabase/config';
+import { reader } from './supabase/reader';
 import { appTag } from './cache-tags';
 import { readBuilds, readVideos, type CreditedVideo, type GameBuiltRow, type Read } from './home-read';
 
@@ -11,7 +11,7 @@ export type { CreditedVideo, GameBuiltRow };
 // "Just built" and its credits) and the latest videos (for the creators' row). Cached like the
 // apps, so the front page still prerenders; a moderator publishing refreshes the builds.
 
-const db = () => createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false } });
+const db = reader;
 
 /** Kept for hours when all of it was read, else for about a minute, as builder credit is (keep in credits-data.ts). */
 function keep<T>({ data, ok }: Read<T>): T {

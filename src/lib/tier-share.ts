@@ -1,9 +1,9 @@
 import 'server-only';
 import { cacheLife, cacheTag } from 'next/cache';
-import { createClient } from '@supabase/supabase-js';
 import type { Block, Entry, Page } from '@/data/pages';
 import { getApp } from './app-data';
-import { SUPABASE_ANON_KEY, SUPABASE_URL, supabaseConfigured } from './supabase/config';
+import { supabaseConfigured } from './supabase/config';
+import { reader } from './supabase/reader';
 import { fromPlacements, inLimits, tiersOf, titleOf, type MyList, type Tier } from './tiers';
 
 // A shared tier list (docs/blocks/tier-lists.md), read for its page and its share picture. Only a
@@ -33,7 +33,7 @@ export async function getSharedList(gameId: string, listId: string): Promise<Sha
   cacheTag(`tier-list:${listId}`);
   cacheLife('minutes');
   if (!supabaseConfigured || !UUID.test(listId) || listId === NO_LIST) return null;
-  const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false } });
+  const db = reader();
   const head = await db.from('tier_lists').select('id, block_key, profile_id, updated_at, title').eq('id', listId).eq('game_id', gameId).maybeSingle();
   if (head.error || !head.data) return null;
   const blockId = head.data.block_key as string;

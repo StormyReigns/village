@@ -1,7 +1,9 @@
 # Starting a game
 
 **Status:** Slice 1 live (2026-11-21); slice 2 live (Matt ran 20261201000000); slice 3 live (Matt ran 20261203000000); slice 4 live (Matt ran 20261204000000). All four slices live · **Chat:** started from the Builder-readiness chat ·
-**Code:** `src/lib/games-data.ts` (`getGames`, `findGame`, cached), `src/lib/game-row.ts` (a row as a game, tested), `src/components/GamesProvider.tsx` (`useGames`, `useGame` in the browser), `src/data/games.ts` (the `Game` type and the starter games, the fallback)
+**Code:** `src/lib/games-data.ts` (`getGames`, `findGame`, cached), `src/lib/game-row.ts` (a row as a game, tested), `src/components/GamesProvider.tsx` (`useGames`, `useGame` in the browser), `src/data/games.ts` (the `Game` type and the starter games, which fill what a row leaves out)
+
+**When the list can't be read** (2027-01-01): each server keeps the last good one and shows it, asking again after a minute. A server that has never had one says "That didn't load" (`src/app/global-error.tsx`). Never a shorter list. A build that can't read it stops, so the site that's up stays.
 
 From Matt's Ocarina early-Builder review, item 1: Builders can't start a game. A game's title, release date,
 cover, routes and genre shade live in code. The goal is that Builders can build a game without Matt.

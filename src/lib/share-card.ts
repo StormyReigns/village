@@ -1,6 +1,5 @@
 import 'server-only';
 import { cacheLife, cacheTag } from 'next/cache';
-import { createClient } from '@supabase/supabase-js';
 import type { Block, Entry, Page } from '@/data/pages';
 import type { Game } from '@/data/games';
 import { findGame } from './games-data';
@@ -10,7 +9,8 @@ import { blockFacts, countWords, factsText, shareFacts, tierFacts, type ShareFac
 
 export { countWords };
 import { shadeHex } from './shades';
-import { SUPABASE_ANON_KEY, SUPABASE_URL, supabaseConfigured } from './supabase/config';
+import { supabaseConfigured } from './supabase/config';
+import { reader } from './supabase/reader';
 import { communityTier, countsByCard, inLimits, tiersOf, type Tier } from './tiers';
 import { blockVersion, clipBytes, entryVersion, newest, shortDate, shownEntries, tierLine, tierVersion } from './share-version';
 
@@ -34,7 +34,7 @@ export async function getTierData(gameId: string, blockKey: string): Promise<Tie
   cacheTag(`tiers:${gameId}:${blockKey}`);
   cacheLife('minutes');
   if (!supabaseConfigured) return { rows: [], total: 0, stamp: null, ok: false };
-  const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false } });
+  const db = reader();
   const [t, n, s] = await Promise.all([
     db.rpc('tier_tallies', { g: gameId, b: blockKey }),
     db.rpc('tier_list_count', { g: gameId, b: blockKey }),

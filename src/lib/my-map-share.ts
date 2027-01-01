@@ -1,11 +1,11 @@
 import 'server-only';
 import { cache } from 'react';
 import { connection } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
 import { getApp } from './app-data';
 import { findGame } from './games-data';
 import { keepsPins, readMap, shelvesOf, thingsByKey, type MapThing, type MyPin, type SharedAnswer } from './my-map';
-import { SUPABASE_ANON_KEY, SUPABASE_URL, supabaseConfigured } from './supabase/config';
+import { supabaseConfigured } from './supabase/config';
+import { reader } from './supabase/reader';
 
 // A shared map (docs/blocks/world.md, "My map"), read for its page. Asked of the database at every visit, never kept: once its maker
 // makes it private, the link stops working at once. public.shared_map answers nothing for a private one, and never the labels or notes.
@@ -21,7 +21,7 @@ export const getSharedMap = cache(async (gameId: string, id: string): Promise<Sh
   const [game, pages] = await Promise.all([findGame(gameId), getApp(gameId)]);
   if (!keepsPins(game, pages)) return null;
   await connection();
-  const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false } });
+  const db = reader();
   const { data, error } = await db.rpc('shared_map', { p_map: id });
   if (error) { console.error(`shared_map: ${error.message}`); return null; }
   const got = data as SharedAnswer | null;
