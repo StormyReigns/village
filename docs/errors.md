@@ -29,7 +29,9 @@ the code's own word ("reading 'name'"). A name an error says without quotes woul
 
 - The same error once in 10 minutes, whatever page it's on and whatever numbers are in it.
 - 30 an hour in all. A browser can use 20 of them, so made-up ones never keep the server's own out.
-- From one page load 3; from one visitor 10 in 10 minutes. Only our own pages may send, and only those five short fields.
+- From one page load 3; from one visitor 10 in 10 minutes. The way in takes only those five short fields, and turns away other sites' pages.
+- **A script can pretend to be one of our pages.** The worst it can do is use up the browser's share (20 an hour) with short text, shown in a code box where
+  nothing is a link or a mention. So a message marked "In a browser" may be made up. The server's share is kept apart.
 - Discord says "slow down", or the channel is gone: quiet for 10 minutes.
 - **The counts are each server's own.** Vercel runs more than one copy when it's busy, so a bad hour could bring 30 from each. One count for all would need a small table.
 

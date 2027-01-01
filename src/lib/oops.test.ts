@@ -18,13 +18,16 @@ test("a page's path says where, never who or what was asked", () => {
 });
 test("an error's line keeps the code's words and loses a person's", () => {
   assert.equal(tidyLine("Cannot read properties of undefined (reading 'name')"), "Cannot read properties of undefined (reading 'name')");
-  assert.equal(tidyLine(`Unexpected token 'h', "hey it's me"... is not valid JSON`), 'Unexpected token "…", "…"... is not valid JSON');
+  assert.equal(tidyLine(`Unexpected token 'h', "hey it's me"... is not valid JSON`), 'Unexpected token "…" is not valid JSON');
+  assert.equal(tidyLine('Unexpected token x, "{"said":"see you there" x}" is not valid JSON'), 'Unexpected token x, "…" is not valid JSON');
   assert.equal(tidyLine('duplicate key value violates unique constraint "profiles_username_key"'), "duplicate key value violates unique constraint 'profiles_username_key'");
   assert.equal(tidyLine('Key (username)=(juniper) already exists'), 'Key (username)=(…) already exists');
   assert.equal(tidyLine('no mail to someone+a@example.com today'), 'no mail to [email] today');
   assert.equal(tidyLine('Minified React error #418; visit https://react.dev/errors/418?args[]=hello for more'), 'Minified React error #418; visit [link] for more');
   assert.equal(tidyLine("Hydration failed\n+ what somebody wrote"), 'Hydration failed');
   assert.equal(tidyLine("It couldn't load the games' list"), "It couldn't load the games' list");
+  assert.equal(tidyLine('Unexpected "the boys\' room" here'), 'Unexpected "…" here', 'only its own kind closes a quote');
+  assert.equal(tidyLine("got 'say \"hi\" now' and `it's \"x\" ok` and “a 'b' c” and ‘d \"e\" f’ too"), 'got "…" and "…" and "…" and "…" too');
   assert.equal(tidyLine('never closed: "what they typed'), 'never closed: "…"');
   assert.equal(tidyLine('reading "two words"'), 'reading "…"', 'words after "reading" are not the code\'s');
 });
@@ -32,6 +35,13 @@ test('the stack is its top, without addresses or folders', () => {
   assert.equal(tidyStack('TypeError: secret\n    at Row (https://village.example/_next/static/chunks/a1.js?dpl=x:1:20)\n    at C:\\Users\\someone\\src\\lib\\b.ts:3:4\n    at new Promise (<anonymous>)'), 'Row chunks/a1.js:1:20\nlib/b.ts:3:4');
   assert.equal(tidyStack('go@https://village.example/_next/static/chunks/a1.js:1:20\n@https://v.example/x/b.js:2:3'), 'go chunks/a1.js:1:20\nx/b.js:2:3');
   assert.equal(tidyStack('at a (/x/y.js:1:1)\n'.repeat(20)).split('\n').length, 4);
+});
+test('a very long error is read only so far, and quickly', () => {
+  for (const long of ['a'.repeat(100_000), 'a.'.repeat(50_000), '"'.repeat(100_000), 'ab:/'.repeat(25_000)]) {
+    const from = performance.now(), o = oopsOf({ name: 'Error', message: long, stack: `at ${long}` }, '/', '')!;
+    assert.ok(performance.now() - from < 200, `${Math.round(performance.now() - from)} ms`);
+    assert.ok(o.line.length <= OOPS_MAX.line && o.stack.length <= OOPS_MAX.stack);
+  }
 });
 test("what isn't ours to mend is nothing", () => {
   const err = (name: string, message: string, stack = '') => oopsOf({ name, message, stack }, '/', '');

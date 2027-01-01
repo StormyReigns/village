@@ -10,6 +10,11 @@ const THEIRS = /\/(u|plans|tiers|sheets|my-map|discord-invite)\/[^/]+/g;
 /** Words of the code's own, not a person's, when quoted after one of these. */
 const OURS = /(?:reading|setting|property|constraint|relation|column|function|table|type) $/;
 
+/** Quoted words: each mark is closed by its own kind (an apostrophe inside a word opens and closes nothing), or hides the rest of the line. */
+const QUOTED = new RegExp(`(?<![\\w’])(?:${['""', "''", '``', '“”', '‘’'].map(([open, close]) => `${open}(.*?)(?:${close}(?!\\w)|$)`).join('|')})`, 'g');
+/** As much of an error as is looked at: a few of the patterns here take far longer on a very long one. */
+const READ = { message: 2000, stack: 8000 } as const;
+
 const cut = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
 
 export const tidyPath = (path: string) => cut(path.replace(/[?#][\s\S]*$/, '').replace(THEIRS, '/$1/…').replace(ID, '…').replace(/[^\w\-./…[\]()]/g, ''), OOPS_MAX.path) || '/';
@@ -20,8 +25,13 @@ export function tidyLine(message: string): string {
     .replace(/[^\s@"'<>()]+@[^\s@"'<>()]+/g, '[email]')
     .replace(/=\([^)]*\)?/g, '=(…)')
     .replace(ID, '…')
-    // Quoted: often what was being read, so what somebody typed. An apostrophe inside a word opens nothing; a quote never closed hides the rest.
-    .replace(/(?<![\w’])(["'`“‘])(.*?)(?:["'`”’](?!\w)|$)/g, (all: string, _q, words: string, at: number, whole: string) => (OURS.test(whole.slice(0, at)) && /^[\w$.]{1,40}$/.test(words) ? `'${words}'` : '"…"'));
+    // What couldn't be read as JSON is given as it was, quotes and all.
+    .replace(/["'`].*(?= is not valid JSON)/, '"…"')
+    // Quoted: often what was being read, so what somebody typed.
+    .replace(QUOTED, (all: string, ...m: unknown[]) => {
+      const words = all.slice(1, -1), whole = m.at(-1) as string, at = m.at(-2) as number;
+      return OURS.test(whole.slice(0, at)) && /^[\w$.]{1,40}$/.test(words) && /\W$/.test(all) ? `'${words}'` : '"…"';
+    });
   return cut(line, OOPS_MAX.line);
 }
 
@@ -41,7 +51,7 @@ const has = (e: unknown): e is { name?: unknown; message?: unknown; stack?: unkn
 export function oopsOf(error: unknown, path: string, build: string): Oops | null {
   // Thrown, but no error: its words could be anything, so only that it happened is said.
   const e = has(error) ? error : {}, name = typeof e.name === 'string' && /^[A-Za-z][\w$]*$/.test(e.name) ? e.name.slice(0, OOPS_MAX.name) : 'Error';
-  const message = typeof e.message === 'string' ? e.message : '', stack = typeof e.stack === 'string' ? e.stack : '';
+  const message = typeof e.message === 'string' ? e.message.slice(0, READ.message) : '', stack = typeof e.stack === 'string' ? e.stack.slice(0, READ.stack) : '';
   if (name === 'AbortError' || name === 'ResponseAborted' || /^(Script error\.?|ResizeObserver loop.*|Failed to fetch.*|Load failed|NetworkError when attempting.*|The (operation|user|render|request|connection) .*(aborted|closed).*|aborted)$/i.test(message.trim())) return null;
   if (/\b(chrome|moz|safari-web|safari)-extension:\/\//.test(stack)) return null;
   return { name, line: tidyLine(message) || 'It said nothing', stack: tidyStack(stack), path: tidyPath(path), build: /^[0-9a-f]{7,40}$/.test(build) ? build.slice(0, 7) : '' };
