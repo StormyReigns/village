@@ -24,8 +24,10 @@ const NONE: CanvasPin[] = [];
 const MINE = 'mine:';
 const keep = (n: number) => Math.round(Math.min(100, Math.max(0, n)) * 10) / 10;
 
-export function useOwnPins({ block, ctx, on, onPlace }: {
+export function useOwnPins({ block, mapId, ctx, on, onPlace }: {
   block: Block; ctx: BlockContext;
+  /** Which of the Block's maps is showing (world-map.ts). */
+  mapId: string;
   /** False for a sample map. */
   on: boolean;
   /** Opens one of this map's own places as its pin does. False when it isn't one. */
@@ -43,7 +45,7 @@ export function useOwnPins({ block, ctx, on, onPlace }: {
   const [at, setAt] = useState<{ x: number; y: number } | null>(null);
   const [listed, setListed] = useState(false);
   const [shown, setShown, shownMeta] = useViewSetting(`${gameId}:${block.id}:my-pins`, true);
-  const pins = useMemo(() => pinsOver(map?.pins ?? [], block.id), [map, block.id]);
+  const pins = useMemo(() => pinsOver(map?.pins ?? [], block.id, mapId), [map, block.id, mapId]);
   // The names of the game's things are asked for only once they're needed.
   const shelves = useShelves(gameId, active && (placing || at !== null || pins.some((p) => p.thing)));
   const things = useMemo(() => thingsByKey(gameId, Array.isArray(shelves) ? shelves : []), [gameId, shelves]);
@@ -65,7 +67,7 @@ export function useOwnPins({ block, ctx, on, onPlace }: {
     setPlacing(true);
   };
   const put = (what: Pick<MyPin, 'thing' | 'note'>) => {
-    if (at) tools.put({ id: newPinId(), ...at, ...what, on: block.id });
+    if (at) tools.put({ id: newPinId(), ...at, ...what, on: block.id, ...(mapId ? { map: mapId } : {}) });
     setAt(null);
   };
   /** A note opens in the bar; anything else is its card, or its Page. */

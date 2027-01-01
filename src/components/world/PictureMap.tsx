@@ -1,6 +1,7 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { flushSync } from 'react-dom';
 import Link from 'next/link';
 import { Check, ExternalLink, Filter, MapPin, X } from 'lucide-react';
 import type { Block, BlockMap, Entry } from '@/data/pages';
@@ -9,12 +10,14 @@ import { initials, useOpenEntry, useTicks } from '@/components/app/entries';
 import { symbolFor } from '@/components/app/symbols';
 import type { BlockContext } from '@/components/app/blockParts';
 import { browserClient } from '@/lib/supabase/browser';
-import { GROUP, MAP_PICTURES, basePicture, groupSymbol, groupsOf, inGroups, inZone, mapColor, spotOf } from '@/lib/world-map';
+import { FIRST_MAP, GROUP, MAP_PICTURES, basePicture, groupSymbol, groupsOf, inGroups, inZone, mapColor, mapIdOf, spotOf as pinSpot, type NamedMap } from '@/lib/world-map';
 import { useViewSetting } from '@/components/useViewSetting';
 import { ResetChip } from '@/components/ViewSelect';
 import { EntryLink } from '@/components/app/Peek';
+import { FIND } from '@/components/app/find-entry';
 import { PlaceCards, type PlaceGroups } from './PlaceCards';
 import { MapCanvas, PLAYER_LAYERS, type CanvasPin } from './MapCanvas';
+import { MapNames } from './MapNames';
 import { useOwnPins } from './useOwnPins';
 import { ScrollRow } from '@/components/ScrollRow';
 
@@ -44,18 +47,61 @@ export const FIND_HOME = 'scroll-mt-[calc(var(--header-h)+var(--chips-h,0px)+0.5
 
 export const clearKey = (block: Block, e: Entry) => `cleared:${block.id}.${e.id}`;
 
-export function PictureMap({ block, ctx, map, places, groups: order, onOpenPlace, src: sample, order: picker }: {
+interface Props {
+  /** The Block's maps (mapsOf), the first first. */
+  maps: NamedMap[];
   /** What changes the order of the row of cards. */
   order?: React.ReactNode;
   /** The places as they stand in the row, by region. None given: as they come. */
   groups?: PlaceGroups;
-  block: Block; ctx: BlockContext; map: BlockMap;
+  block: Block; ctx: BlockContext;
   /** The places the player can see (on their route, spoilers only when shown). */
   places: Entry[];
   onOpenPlace: (e: Entry) => void;
   /** The sample page only (/lab/map): a picture of our own, not one from the bucket. */
   src?: string;
-}) {
+}
+
+/** The Block's maps, one at a time: with several, their names stand in a row over the map (docs/blocks/world.md, "Several maps"). The cards,
+ *  the groups and the zones are the chosen map's own; a place with no pin yet waits on the first. Every visit starts there. */
+export function PictureMap({ maps, places, groups, ...rest }: Props) {
+  const { block, ctx } = rest;
+  const [at, setAt, atMeta] = useViewSetting(`${ctx.gameId}:${block.id}:map`, FIRST_MAP);
+  const turn = atMeta.change;
+  const map = maps.find((m) => m.id === at) ?? maps[0];
+  const home = (e: Entry) => mapIdOf(maps, e) ?? FIRST_MAP;
+  // A card opened from a link, a search or another card: its map comes with it.
+  const { open } = useOpenEntry();
+  const [openBlock, openId] = open?.split('.') ?? [];
+  const opened = openBlock === block.id ? openId : undefined;
+  const [followed, setFollowed] = useState<string | undefined>(undefined);
+  if (opened !== followed) {
+    setFollowed(opened);
+    const e = places.find((x) => x.id === opened);
+    if (e && home(e) !== map.id) turn(() => home(e));
+  }
+  // The Page's search found a place on another map: that one shows at once, so the search can land on its card.
+  useEffect(() => {
+    if (maps.length < 2) return;
+    const onFind = (ev: Event) => {
+      const e = places.find((x) => `${block.id}.${x.id}` === (ev as CustomEvent<string>).detail);
+      if (e) flushSync(() => turn(() => mapIdOf(maps, e) ?? FIRST_MAP));
+    };
+    window.addEventListener(FIND, onFind);
+    return () => window.removeEventListener(FIND, onFind);
+  }, [maps, places, block.id, turn]);
+  const mine = (es: Entry[]) => (maps.length > 1 ? es.filter((e) => home(e) === map.id) : es);
+  return (
+    <>
+      <MapNames maps={maps} at={map.id} onPick={setAt} />
+      <OneMap key={map.id} {...rest} map={map} places={mine(places)} groups={groups?.map(([name, es]): PlaceGroups[number] => [name, mine(es)]).filter(([, es]) => es.length)} />
+    </>
+  );
+}
+
+function OneMap({ block, ctx, map, places, groups: order, onOpenPlace, src: sample, order: picker }: Omit<Props, 'maps'> & { map: NamedMap }) {
+  // A pin on a map that's gone isn't on this one.
+  const spotOf = (e: Entry) => (mapIdOf([map], e) === null ? null : pinSpot(e));
   const [ticks] = useTicks(ctx.gameId);
   const { open } = useOpenEntry();
   const [picked, setPicked] = useState<string | null>(null);
@@ -130,7 +176,7 @@ export function PictureMap({ block, ctx, map, places, groups: order, onOpenPlace
   const inRow = new Set(showing.map((e) => e.id));
   const row = (order ?? [['', places]] as PlaceGroups).map(([name, es]): PlaceGroups[number] => [name, es.filter((e) => inRow.has(e.id))]).filter(([, es]) => es.length);
 
-  const own = useOwnPins({ block, ctx, on: !sample, onPlace: (card) => {
+  const own = useOwnPins({ block, mapId: map.id, ctx, on: !sample, onPlace: (card) => {
     const e = places.find((x) => x.ref?.card === card);
     if (!e) return false;
     // Opened from a pin, like the place's own: the map stays where it is.
@@ -193,7 +239,7 @@ export function PictureMap({ block, ctx, map, places, groups: order, onOpenPlace
         </ScrollRow>
       )}
       <div data-find-home className={FIND_HOME}>
-      <MapCanvas cards src={src} pic={map} alt={`Map of ${block.title}`} pins={own.pins.length ? [...pins, ...own.pins] : pins} selected={own.placing ? null : hovered ?? own.picked ?? picked} tint={ctx.tint}
+      <MapCanvas cards src={src} pic={map} alt={`Map of ${map.name}`} pins={own.pins.length ? [...pins, ...own.pins] : pins} selected={own.placing ? null : hovered ?? own.picked ?? picked} tint={ctx.tint}
         onPin={own.placing ? undefined : (id) => { if (own.tap(id)) setZonePick(null); else { own.done(); tapPin(id); } }} focus={focus} overlay={own.banner ?? overlay} credit={map.credit}
         labels={map.labels} zones={zones} layers={layers} onLayers={setLayers} pickedZone={zonePick} bar={own.bar ?? zoneCard} {...own.canvas}
         onZone={zones.length || own.picked ? tapZone : undefined} />

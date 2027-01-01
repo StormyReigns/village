@@ -28,11 +28,15 @@ export function showRow(el: HTMLElement, light = true) {
 
 /** Told to an entry's card as a search finds it: one in a row that slides sideways comes into view there (PlaceCards.tsx). */
 export const FOUND = 'village:found';
+/** Asked of the page before a search gives up on finding an entry drawn: a Block showing one of several maps turns to the entry's own (PictureMap.tsx). */
+export const FIND = 'village:find';
 
 /** Scrolls to an entry and rings it. One in a `data-find-home` (a map with its row of places) brings that to the top, not itself, so
  *  the map isn't scrolled away. `open`: how its Block opens one that isn't on the page as it stands. */
 export function showEntry(blockId: string, entryId: string, open: (key: string) => void) {
-  const key = `${blockId}.${entryId}`, el = drawn(key);
+  const key = `${blockId}.${entryId}`;
+  let el = drawn(key);
+  if (!el) { window.dispatchEvent(new CustomEvent(FIND, { detail: key })); el = drawn(key); }
   if (el) {
     landOn(el.closest<HTMLElement>('[data-find-home]') ?? el, { hold: 900 });
     el.dispatchEvent(new CustomEvent(FOUND, { bubbles: true }));

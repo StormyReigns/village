@@ -24,7 +24,9 @@ export interface SetupPart {
   fields?: FieldDef[] | null;
   stats?: StatDef[] | null;
   plan?: PlanSetup | null;
+  /** One of its maps: its first, or the one `mapId` names (20270129000000_more_maps.sql). Null with a `mapId` takes that map out. */
   map?: BlockMap | null;
+  mapId?: string;
   /** A new type for a Block with nothing in it yet (20261129000000), sent on its own. */
   type?: BlockType | null;
   /** The view the Block opens in (src/lib/block-views.ts): only there when it changes, null for "the Block picks". */
@@ -37,12 +39,17 @@ export const setupTitle = (blockTitle: string, kind: SetupKind, type?: BlockType
   kind === 'type' && type ? `${blockTitle} as ${typeName(type)} Block` : `New ${kind === 'map' ? 'map' : 'setup'} for ${blockTitle}`;
 
 /** A setup Draft's content, with the Block's setup as it is now (exactly as the database has it). */
-export function setupContent(block: Pick<Block, 'title' | 'fields' | 'stats' | 'planSetup' | 'map'> & Partial<Pick<Block, 'type' | 'defaultView'>>, setup: SetupPart): SetupContent {
+export function setupContent(block: Pick<Block, 'title' | 'fields' | 'stats' | 'planSetup' | 'map'> & Partial<Pick<Block, 'type' | 'defaultView' | 'maps'>>, setup: SetupPart): SetupContent {
   const kind = kindOf(setup);
   const before: SetupPart = kind === 'fields' ? { fields: block.fields ?? null, stats: block.stats ?? null, ...(setup.view !== undefined ? { view: block.defaultView ?? null } : {}) }
-    : kind === 'plan' ? { plan: block.planSetup ?? null } : kind === 'type' ? { type: block.type ?? null } : { map: block.map ?? null };
-  return { name: setupTitle(block.title, kind, setup.type), sections: [], categories: {}, setup, before };
+    : kind === 'plan' ? { plan: block.planSetup ?? null } : kind === 'type' ? { type: block.type ?? null } : { map: storedMap(block, setup.mapId) };
+  const called = setup.map?.name ?? before.map?.name;
+  return { name: setup.mapId && called ? (setup.map ? `New map for ${block.title}: ${called}` : `${block.title} without ${called}`) : setupTitle(block.title, kind, setup.type), sections: [], categories: {}, setup, before };
 }
+
+/** One of a Block's maps exactly as the database has it, or null when it isn't there. */
+export const storedMap = (block: Partial<Pick<Block, 'map' | 'maps'>>, id?: string): BlockMap | null =>
+  (id ? (Array.isArray(block.maps) ? block.maps : []).find((m) => m?.id === id) : block.map) ?? null;
 
 export const kindOf = (s: SetupPart): SetupKind => (s.type !== undefined ? 'type' : s.map !== undefined ? 'map' : s.plan !== undefined ? 'plan' : 'fields');
 
@@ -51,7 +58,7 @@ export function setupOf(content: unknown): SetupContent | null {
   const c = content as Partial<SetupContent> | null;
   if (!c || typeof c !== 'object' || !c.setup || typeof c.setup !== 'object') return null;
   const s = c.setup;
-  if (!Array.isArray(s.fields) && !(s.plan && typeof s.plan === 'object') && !(s.map && typeof s.map === 'object') && typeof s.type !== 'string') return null;
+  if (!Array.isArray(s.fields) && !(s.plan && typeof s.plan === 'object') && !(s.map && typeof s.map === 'object') && !(s.map === null && typeof s.mapId === 'string') && typeof s.type !== 'string') return null;
   return { ...(c as SetupContent), before: c.before && typeof c.before === 'object' ? c.before : {} };
 }
 
@@ -147,8 +154,14 @@ export function setupChanges(block: Pick<Block, 'type' | 'fields' | 'stats' | 'p
     }
     for (const [k, w] of was) if (!now.has(k)) out.push(`Removes the gear slot ${w.label}`);
   }
+  if (setup.map === null && setup.mapId) out.push(`Takes out the map “${block.map?.name ?? 'that was there'}”`);
   if (setup.map) {
-    if (block.map?.picture !== setup.map.picture) out.push(block.map ? 'A new map picture' : 'Adds a map picture');
+    const [old, called] = [block.map?.name, setup.map.name];
+    if (setup.mapId && !block.map) out.push(`Adds the map “${called}” beside the ones it has`);
+    else {
+      if ((old ?? '') !== (called ?? '')) out.push(!called ? `The map “${old}” goes back to its Block's name` : old ? `Renames the map “${old}” to “${called}”` : `Names this map “${called}”`);
+      if (block.map?.picture !== setup.map.picture) out.push(block.map ? 'A new map picture' : 'Adds a map picture');
+    }
     // Straightening: by its corners (a new flat copy of the same corners is the same straightening).
     const corners = (m?: BlockMap | null) => JSON.stringify(m?.straight ? [m.straight.corners, Math.round((m.straight.w / m.straight.h) * 100)] : null);
     if (corners(block.map) !== corners(setup.map)) out.push(!setup.map.straight ? 'No longer straightened' : block.map?.straight ? 'Straightens the map differently' : 'Straightens the map');

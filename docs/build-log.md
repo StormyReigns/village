@@ -3,6 +3,17 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2027-01-01: Several maps in one Block, and Map in Add Block (Build 80b-1)
+
+- **A Block can have up to 8 maps**, with a row of their names over the map: the town, the cave under it. Pins, groups, zones and cards follow the map showing. Search, and a link to a place, turn to its map by themselves. With one map nothing changed.
+- **The Workshop's Map** adds, names and takes out maps, and moves a place from one to another. A map with places on it can't be taken out.
+- **Add Block offers Map**, so a game can have several map Blocks.
+- **A player's own pins** stay on the map they were put on.
+- **Parties lose nothing** when a builder removes a gear slot or unticks a Block: the account keeps what it already had that the Planner can’t show, and holding a unit no longer fails with "Couldn't save that" (backlog 37).
+- **Gone**: nothing. The row of names shows only with two maps or more, so no screen gained a row by default.
+- **Areas**: World's map, its editor, the entry form, Add Block, your own pins, shared maps, the Planner; shared: `find-entry.ts`, `Talk.tsx`, `EntryForm.tsx`, `Workshop.tsx`, `block-types.ts`, `sample-game.ts`, `setup-draft.ts`, `banner.ts`, `data/pages/types.ts`, `app-rows.ts`, `package.json`, `scripts/test-mymap.mjs`. **Migrations**: `20270129000000_more_maps.sql`, waits for Matt; run it before the deploy. **Spec**: docs/blocks/world.md, "Several maps".
+- **Open**: 80b-2 (a second set of zones). Gear a device kept and the account never had stays on that device. Not tried on a real iPhone.
+
 ## 2027-01-01: Page colors you can read, in every shade and skin
 
 - **Small words in a Page's color read at 4.5 to 1 or better** on a card, a box inside it, the Page's tint and a tag. Pokopia in Pixel was the worst (3.1 to 4.0). Each Page color has a word color beside it: the same hue, darkened only as far as it needs. Gems, tiles and backgrounds didn't change; nor did Fantasy.

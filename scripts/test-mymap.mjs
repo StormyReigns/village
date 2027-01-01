@@ -5,11 +5,12 @@
 //   made-up-map     a community map with a picture and places, spots and folk to pin, one of them a spoiler
 //   made-up-bare    a World Page with nothing on it yet, as Pokopia's starts
 //   made-up-over    My map off, as in most games: the community map has a picture, so players' pins go over it
+//   made-up-maps    as made-up-over, with a second map in the same Block, a place on it, and one not on any map yet (e2e/more-maps.spec.ts)
 import { randomUUID } from 'node:crypto';
 import { draw, picturePath, SIZES } from './test-gallery.mjs';
 
-export const MAPPED = 'made-up-map', BARE = 'made-up-bare', OVER = 'made-up-over';
-const OURS = [MAPPED, BARE, OVER], at = '2026-12-01T12:00:00Z';
+export const MAPPED = 'made-up-map', BARE = 'made-up-bare', OVER = 'made-up-over', MAPS = 'made-up-maps', CAVE = 'm-cave';
+const OURS = [MAPPED, BARE, OVER, MAPS], at = '2026-12-01T12:00:00Z';
 
 /** How many spots there are to pin, for the speed check. */
 export const SPOTS = 60;
@@ -20,7 +21,8 @@ const block = (game_id, block_key, page_key, title, type, position, icon, more =
 const blocks = (id) => [
   block(id, 'spots', 'spots', 'Habitats', 'checklist', 0, 'Trees', { filters: ['Group'], symbols: { Fields: 'Trees', Shore: 'Waves' } }),
   block(id, 'folk', 'folk', 'Folk', 'characters', 1, 'Users'),
-  block(id, 'places', 'world', 'Places', 'collection', 2, 'MapPin', { look: 'map', filters: ['Region', 'Group'], ...(id !== BARE ? { map: { picture: picturePath(1), w: SIZES[1][0], h: SIZES[1][1] } } : {}) }),
+  block(id, 'places', 'world', 'Places', 'collection', 2, 'MapPin', { look: 'map', filters: ['Region', 'Group'], ...(id !== BARE ? { map: { picture: picturePath(1), w: SIZES[1][0], h: SIZES[1][1] } } : {}),
+    ...(id === MAPS ? { maps: [{ id: CAVE, name: 'The cave', picture: picturePath(2), w: SIZES[2][0], h: SIZES[2][1] }] } : {}) }),
 ];
 let rows = 0;
 const entry = (game_id, block_key, id, name, position, content) => ({ updated_at: at, card: { id, game_id, block_key, slug: name.toLowerCase().replaceAll(' ', '-'), position },
@@ -28,12 +30,13 @@ const entry = (game_id, block_key, id, name, position, content) => ({ updated_at
 const n4 = (k, n) => `00000000-0000-4000-8000-0000000${k}${String(n).padStart(4, '0')}`;
 // The games have the same things under different ids, as real games would.
 const cards = (id) => {
-  const own = (card) => (id === MAPPED ? card : card.replace('-8000-', id === OVER ? '-8002-' : '-8001-'));
+  const own = (card) => (id === MAPPED ? card : card.replace('-8000-', id === MAPS ? '-8003-' : id === OVER ? '-8002-' : '-8001-'));
   return [
     ...Array.from({ length: SPOTS }, (_, i) => entry(id, 'spots', own(spotCard(i + 1)), ['Tall Grass', 'Campfire', 'Windmill'][i] ?? `Garden ${i + 1}`, i, { categories: { Group: i % 2 ? 'Shore' : 'Fields' } })),
     ...['Moss', 'Ember', 'Gale'].map((name, i) => entry(id, 'folk', own(n4('c', i + 1)), name, i, {})),
     entry(id, 'folk', own(n4('c', 9)), 'The Traitor', 3, { spoiler: true }),
     ...(id !== BARE ? [['Harbor', 20, 30], ['Old Mill', 70, 60]].map(([name, x, y], i) => entry(id, 'places', own(n4('d', i + 1)), name, i, { spot: { x, y }, categories: { Region: 'Coast', Group: 'Town' } })) : []),
+    ...(id === MAPS ? [['Crystal Hall', { x: 40, y: 40, map: CAVE }], ['Lost Shrine', undefined]].map(([name, spot], i) => entry(id, 'places', own(n4('d', i + 5)), name, i + 2, { ...(spot ? { spot } : {}), categories: { Region: 'Below', Group: 'Dungeon' } })) : []),
   ];
 };
 const content = Object.fromEntries(OURS.map((id) => [id, cards(id)]));
@@ -45,7 +48,7 @@ export function myMaps(game) {
   const maps = new Map(); // "<game>|<player>" -> its row
   const refuse = (message) => ({ status: 400, body: { code: 'P0001', message } });
   return {
-    games: () => OURS.map((id) => ({ ...game(id), title: 'The Made-up Isles', short_title: 'Isles', my_map: id !== OVER })),
+    games: () => OURS.map((id) => ({ ...game(id), title: 'The Made-up Isles', short_title: 'Isles', my_map: id !== OVER && id !== MAPS })),
     answer(method, path, q, args, authorization) {
       if (method === 'GET' && path.startsWith('/storage/v1/object/public/map-pictures/')) { const file = draw(path); if (file) return { file, type: 'image/webp' }; }
       const me = who(authorization), is = (key) => (q.get(key)?.startsWith('eq.') ? q.get(key).slice(3) : null);

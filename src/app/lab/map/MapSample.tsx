@@ -132,7 +132,7 @@ export function MapSample() {
           <section className="app-block rounded-2xl bg-card p-3 ring-1 ring-line" data-lab-app>
             <h2 className="font-bold">Places <span className="text-sm font-normal text-muted">(as players see it)</span></h2>
             {map ? (
-              <PictureMap block={block} ctx={ctx} map={map} places={shown} onOpenPlace={(e) => setOpened(e.name)} src={src} />
+              <PictureMap block={block} ctx={ctx} maps={[{ ...map, id: '', name: 'Places' }]} places={shown} onOpenPlace={(e) => setOpened(e.name)} src={src} />
             ) : <div className="mt-4 grid h-60 place-items-center rounded-2xl bg-card-2 text-sm text-muted" aria-busy="true">{progress != null ? `Straightening… ${Math.round(progress * 100)}%` : 'Loading…'}</div>}
             <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
               {opened ? <span>Opened: <b>{opened}</b>.</span> : null}

@@ -52,7 +52,7 @@ import { MapSetup } from './MapSetup';
 import { PlannerSetup } from './PlannerSetup';
 import { DeleteBlock, DeleteDraftCard, deletionOf } from './DeleteBlock';
 import { AddBlock, StructurePreview, addTypeOf, structureOf, type StructureContent } from './AddBlock';
-import { kindOf, setupChanges, setupOf, type SetupContent } from '@/lib/setup-draft';
+import { kindOf, setupChanges, setupOf, storedMap, type SetupContent } from '@/lib/setup-draft';
 import { ChangeType } from './ChangeType';
 import { GameSettingsEditor } from './GameSettings';
 import { gameSettingsOf, settingsChanges, type GameSettingsContent } from '@/lib/game-settings';
@@ -1427,13 +1427,13 @@ function SetupDraftCard({ setup, place, ...props }: ProposalProps & { setup: Set
   const part = (b: { fields?: unknown; stats?: unknown; view?: unknown; plan?: unknown; map?: unknown; type?: unknown }) =>
     JSON.stringify(kind === 'fields' ? [b.fields ?? null, b.stats ?? null, setup.setup.view === undefined ? null : b.view ?? null] : kind === 'plan' ? b.plan ?? null : kind === 'type' ? b.type ?? null : b.map ?? null);
   const stale = Boolean(place) && (draft.status === 'open' || draft.status === 'checking')
-    && part({ fields: place?.fields, stats: place?.stats, view: place?.defaultView, plan: place?.planSetup, map: place?.map, type: place?.type }) !== part(setup.before);
+    && part({ fields: place?.fields, stats: place?.stats, view: place?.defaultView, plan: place?.planSetup, map: place && storedMap(place, setup.setup.mapId), type: place?.type }) !== part(setup.before);
   const tint = place?.page.tint ?? 'slate';
   return (
     <ProposalCard {...props} sub={place ? (place.page.title === place.title ? place.title : `${place.page.title} · ${place.title}`) : 'A Block that\'s no longer in the app'}
       piece={<Piece size={40} color={`var(--${tint})`}><BlockIcon name={place?.icon ?? 'SlidersHorizontal'} size={15} strokeWidth={2.4} /></Piece>}
       badge={kind === 'map' ? 'map' : kind === 'type' ? 'type' : 'setup'}
-      badgeTip={kind === 'map' ? 'Suggests a map picture for this Block' : kind === 'type' ? 'Suggests another type for this Block, while nothing is in it' : 'Suggests how this Block is set up: its fields, or what it picks from'}>
+      badgeTip={kind === 'map' ? setup.setup.map ? 'Suggests a map picture for this Block' : 'Suggests taking a map out of this Block' : kind === 'type' ? 'Suggests another type for this Block, while nothing is in it' : 'Suggests how this Block is set up: its fields, or what it picks from'}>
       {changes.length ? (
         <ul className="grid gap-1 text-sm">
           {changes.map((c, i) => <li key={i} className="flex gap-2"><span aria-hidden="true" className="mt-2 size-1.5 shrink-0 rounded-full" style={{ background: `var(--${tint})` }} />{c}</li>)}

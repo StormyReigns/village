@@ -6,7 +6,7 @@ import { MessageCircle, Pencil, Plus, Share2 } from 'lucide-react';
 import { ConcernItems } from '@/components/concern/ConcernItems';
 import { useGame } from '@/components/GamesProvider';
 import { entryThings } from '@/lib/concerns';
-import { basePicture } from '@/lib/world-map';
+import { basePicture, mapsOf } from '@/lib/world-map';
 import type { Block, Entry } from '@/data/pages';
 import type { RouteName } from '@/lib/changes';
 import type { Ghost } from '@/lib/ghost';
@@ -208,7 +208,7 @@ export function Talk({ gameId, block, entry, routes, host, ghost, ghosts = NO_GH
   // What a concern here could be about: an entry's pictures, or its words; a Block's map.
   const gameName = useGame(gameId)?.shortTitle ?? gameId;
   const about = () => (entry ? entryThings(entry, `${entry.name}, in ${gameName}`)
-    : block.map ? [{ ref: `map-pictures/${basePicture(block.map).picture}`, where: `The map of ${block.title}, in ${gameName}` }] : []);
+    : mapsOf(block).map((m) => ({ ref: `map-pictures/${basePicture(m).picture}`, where: `The map of ${m.name}, in ${gameName}`, label: `The map ${m.name}` })));
   const Sheet = TalkSheet, name = entry ? 'Discussion' : `${block.title} discussion`;
   // On its way to the bubble: the sheet's code, for one nobody has spoken in, which isn't fetched ahead.
   const near = () => { if (!TalkSheet) loadTalk().then(() => loaded(), () => {}); };

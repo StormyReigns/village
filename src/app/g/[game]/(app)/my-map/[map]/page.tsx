@@ -6,7 +6,7 @@ import { getApp } from '@/lib/app-data';
 import { findGame, getGames } from '@/lib/games-data';
 import { keepsPins, mapTitle, pinCount, pinsOver } from '@/lib/my-map';
 import { getSharedMap, NO_MAP } from '@/lib/my-map-share';
-import { mapOf } from '@/lib/world-map';
+import { mapOf, mapsOf } from '@/lib/world-map';
 import { pageCard } from '@/lib/page-cards';
 import { pageMeta, privateMeta } from '@/lib/page-meta';
 import { SharedMapView, type PinnedMap } from '@/components/world/SharedMap';
@@ -39,7 +39,7 @@ async function Loaded({ params }: { params: Params }) {
   const game = await findGame(gameId);
   if (!game) notFound();
   const [shared, pages] = await Promise.all([getSharedMap(gameId, map), getApp(gameId)]);
-  const maps = pages.flatMap((p) => p.blocks).flatMap((b) => { const map = b.look === 'map' ? mapOf(b) : null; return map ? [{ block: b.id, title: b.title, map }] : []; });
+  const maps = pages.flatMap((p) => p.blocks).flatMap((b) => (b.look === 'map' ? mapsOf(b).map((map) => ({ block: b.id, id: map.id, title: map.name, map })) : []));
   const world = keepsPins(game, pages) ? pages.find((p) => p.blocks.some((b) => b.look === 'map' && (game.myMap || mapOf(b)))) : undefined;
   const own = world && <Link href={`/g/${gameId}/${world.id}`} className="btn-primary inline-flex items-center rounded-full px-4 py-2 text-sm font-bold">{game.myMap ? 'Make your own map' : 'Add your own pins'}</Link>;
   if (!shared) {
@@ -52,7 +52,7 @@ async function Loaded({ params }: { params: Params }) {
     );
   }
   // Their own grid, then each of the community's maps they have pins over.
-  const grid = pinsOver(shared.pins), over = maps.flatMap((m): PinnedMap[] => { const pins = pinsOver(shared.pins, m.block); return pins.length ? [{ pins, under: m, over: true }] : []; });
+  const grid = pinsOver(shared.pins), over = maps.flatMap((m): PinnedMap[] => { const pins = pinsOver(shared.pins, m.block, m.id); return pins.length ? [{ pins, under: m, over: true }] : []; });
   const drawn: PinnedMap[] = [...(grid.length || !over.length ? [{ pins: grid, under: maps.find((m) => m.block === shared.base) }] : []), ...over];
   const tint = world?.tint ?? 'slate';
   return (

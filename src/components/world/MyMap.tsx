@@ -20,7 +20,7 @@ import { useMyMap } from './useMyMap';
 // is dragged to move it and held to remove it; a tap opens the entry's full card, as on the community's map.
 
 /** A map picture the community has, to lay pins out over. */
-export interface Under { block: string; title: string; map: BlockMap }
+export interface Under { block: string; title: string; map: BlockMap; /** Which of its Block's maps, when not the first. */ id?: string }
 export const underOf = (blocks: Pick<Block, 'id' | 'title' | 'look' | 'map'>[]): Under[] =>
   blocks.flatMap((b) => { const map = b.look === 'map' ? mapOf(b) : null; return map ? [{ block: b.id, title: b.title, map }] : []; });
 
