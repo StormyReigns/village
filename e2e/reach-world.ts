@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { ask, dress, ME, message, stand, world, type Row, type World } from './forum-world';
+import { ask, author, ME, message, stand, tagsOf, TOPICS, world, type Row, type World } from './forum-world';
 import { fakeSignIn, json, supabaseUrl } from './helpers';
 
 // Read marks, follows and mentions over the forums' stand-in database (chat-reach.spec.ts, reading.spec.ts). The real
@@ -44,11 +44,24 @@ export async function reach(page: Page): Promise<Reach> {
     const ids = new Set([...w.marks.filter(following).flatMap((m) => fresh(w, m).map((r) => r.id)), ...w.mentions.filter((m) => !m.read_at).map((m) => m.message_id)]);
     return [{ threads: 0, mentions: 0, total: ids.size }];
   });
-  await rpc('my_chats', () => w.marks.filter((m) => following(m) || (m.posted && m.follow !== 'off')).map((m) => {
-    const last = rowsOf(w, m).sort((a, b) => a.id - b.id).at(-1);
-    return { ...m, unread: fresh(w, m).length, last_id: last?.id ?? null, last_at: last?.created_at ?? null };
-  }).sort((a, b) => String(b.last_at).localeCompare(String(a.last_at))));
-  await rpc('chat_thread_rows', (a) => rowsOf(w, { scope: a.p_scope, game_id: a.p_game, thread_key: a.p_key }).sort((x, y) => y.id - x.id).slice(0, 1).map((r) => dress(r)));
+  /** What a chat's line says: a post, the one real entry, or (anything else) left for the app to ask. */
+  const line = (m: Pick<Mark, 'scope' | 'game_id' | 'thread_key'>, told = 0) => {
+    const last = rowsOf(w, m).filter((r) => !r.removed_at).sort((a, b) => a.id - b.id).at(-1), root = w.rows.find((r) => m.thread_key === `post:${r.id}` && !r.removed_at), entry = m.thread_key === `card:${w.card}`;
+    const mine = w.mentions.filter((x) => same(x, m)), unread = mine.filter((x) => !x.read_at), by = last && author(last.author_id), topic = TOPICS.find((t) => t.id === root?.topic_id);
+    return {
+      last_id: last?.id ?? (told || null), last_at: last?.created_at ?? null, fresh: unread.length, tagged: unread.some((x) => x.why === 'tag'), fresh_from: unread.length ? Math.min(...unread.map((x) => x.message_id)) : null,
+      looked: entry, home: entry ? m.thread_key : null, title: entry ? 'Eshmel' : null, page: entry ? 'Units' : null,
+      root: root ? { body: root.body, topic: topic ? { key: topic.key, name: topic.name } : null } : null,
+      last: last ? { body: last.body, spoiler: last.spoiler, kind: last.kind, by: by!.display_name, pictures: (last.attachments as unknown[]).length } : null,
+      names: last && !last.spoiler ? tagsOf(w, last.body) : null,
+    };
+  };
+  await rpc('my_chats', () => [
+    ...w.marks.filter((m) => following(m) || (m.posted && m.follow !== 'off')).map((m) => ({ ...m, unread: fresh(w, m).length, ...line(m) })),
+    // The ones you're only tagged in, or that answer you and you haven't read.
+    ...w.mentions.filter((x, n) => w.mentions.findIndex((y) => same(x, y)) === n && !w.marks.some((m) => same(m, x) && (following(m) || (m.posted && m.follow !== 'off'))) && w.mentions.some((y) => same(x, y) && (!y.read_at || y.why === 'tag')))
+      .map(({ scope, game_id, thread_key, message_id }) => ({ scope, game_id, thread_key, follow: null, posted: false, last_read_id: 0, unread: 0, ...line({ scope, game_id, thread_key }, message_id) })),
+  ].sort((a, b) => String(b.last_at).localeCompare(String(a.last_at))));
   const markOf = (a: Record<string, never>) => {
     const at = { scope: a.p_scope as string, game_id: a.p_game as string | null, thread_key: a.p_thread as string | null };
     let m = w.marks.find((x) => same(x, at));

@@ -3,6 +3,16 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2027-01-01: A forum opens in fewer trips (Build 77, slice 2)
+
+- **A forum's list** and **"Yours"** on the forum home are one question each, where each took several. A game's forum asks the database 20 things, was 28; the forum home 14, was 21. On a slowed phone a game's list shows about 0.4 s sooner.
+- **Reply counts are whole**: a long or old thread on the forum home used to count only its recent replies.
+- **Less asked for nothing**: a forum's list no longer reads reports, saves, or reactions and poll votes on their own.
+- **Areas**: `usePosts.ts`, `early-chat.ts`, `your-chats.ts`, `my-chats.ts`, `linked.ts`, `work.ts`, the two forums and the forum home; shared: `chat-data.ts`, `useWorkshop.ts`, `Chat.tsx`, `people.ts`; the tests' stand-in databases. **Spec**: docs/forums.md, "Fewer trips".
+- **Migration**: `20270130000000_forum_list.sql`. Matt hasn't run it. **It has to run before this code goes live**: without it every forum list says it can't reach the village.
+- **Checked**: `npm test`, the build, and the browser tests for forums, chats, the Workshop and the header. The full suite hasn't run.
+- **Open**: the targets were under 20 and 3 rounds for a game's forum. It's 19 before any line about something the page doesn't have, and the 4th round is the reading ahead.
+
 ## 2027-01-01: Page colors you can read, in every shade and skin
 
 - **Small words in a Page's color read at 4.5 to 1 or better** on a card, a box inside it, the Page's tint and a tag. Pokopia in Pixel was the worst (3.1 to 4.0). Each Page color has a word color beside it: the same hue, darkened only as far as it needs. Gems, tiles and backgrounds didn't change; nor did Fantasy.

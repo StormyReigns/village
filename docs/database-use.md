@@ -67,8 +67,9 @@ One run of the quick tests on the live site: about 48 requests from its browsers
 the forum's newest message (one row, on entry and every 2 minutes while the tab shows). No live lines.
 
 **Build 77**: the hammer's news and the bubble's reports are one question as a page opens (`src/components/inbox/unread.ts`; each still asks anew after something you do). Whether
-you build the game, and what's there to vote on, are asked together on a device that knew you did, one after the other for everyone else. On a game's own forum nobody asks when it was last
-spoken in: the forum tells the tab from the chats it just read. The bell's list stays its own question: it wants the newest of every kind, read or not.
+you build the game, and what's there to vote on, are asked together on a device that knew you did (from slice 2 a yes holds for a day), one after the other for everyone else. On a game's own forum nobody asks when it was last
+spoken in: the forum tells the tab from the chats it just read. The bell's list stays its own question: it wants the newest of every kind, read or not. Slice 2: a forum's list and "Yours" are one question each (`forum_list`, `my_chats`). If `profiles` ever gets
+its `picture` column (`supabase/not-run`), `forum_list` must name it too.
 
 ## Checking it on the live site
 

@@ -329,7 +329,8 @@ Nothing on screen changed; this is what Builds 26 to 33 read and write (from `au
 - **Mentions** (`chat_mentions`): one per person tagged with `<@id>`, and one when someone replies to your message,
   each with its own "read". Reading a chat up to a message reads the mentions in it.
 - **Counts**: `my_chat_counts()` (unread in chats you follow, unread mentions, both counted once, for the header's
-  badge) and `my_chats()` (chats you follow or posted in, newest first, with unread counts).
+  badge) and `my_chats()` (chats you follow, posted in or are tagged in, newest first, with unread counts and, from 20270130000000,
+  everything a line of "Yours" says: what it's about, its latest words and the names in them).
 - Not here yet: any screen, the bell (the inbox's own mention news isn't built: `supabase/not-run/README.md`).
 
 ## Step 7: press and hold (built 2026-12-22, Build 30)

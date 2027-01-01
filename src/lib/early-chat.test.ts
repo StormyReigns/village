@@ -13,8 +13,8 @@ function run(path: string, search: string) {
 }
 
 test("the page's script asks exactly what earlyReads says", () => {
-  for (const [path, search, n] of [['/forum', '?chat=post:225&msg=232', 1], ['/talk', '?chat=post:9', 1], ['/g/fortunes-weave/forum', '?chat=post:7', 1], ['/g/fortunes-weave/forum', '', 2],
-    ['/forum', '?topic=general', 2], ['/talk', '', 2], ['/forum', '?msg=4', 0], ['/g/fortunes-weave/forum', '?chat=card:abc', 0], ['/g/fortunes-weave/units', '', 0], ['/forum', '?chat=post:1);drop', 0]] as const) {
+  for (const [path, search, n] of [['/forum', '?chat=post:225&msg=232', 1], ['/talk', '?chat=post:9', 1], ['/g/fortunes-weave/forum', '?chat=post:7', 1], ['/g/fortunes-weave/forum', '', 1],
+    ['/forum', '?topic=general', 1], ['/talk', '', 1], ['/forum', '?msg=4', 0], ['/g/fortunes-weave/forum', '?chat=card:abc', 0], ['/g/fortunes-weave/units', '', 0], ['/forum', '?chat=post:1);drop', 0]] as const) {
     const { asked } = run(path, search);
     assert.deepEqual(asked.map(readName), earlyReads(BASE, path, search).map(readName), path + search);
     assert.equal(asked.length, n, path + search);

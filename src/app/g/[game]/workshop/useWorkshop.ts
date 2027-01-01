@@ -292,6 +292,14 @@ function groupVotes(rows: Row[]): Map<number, PollVote[]> {
 const REACTIONS = 'message_id, emoji, profile_id, created_at, profile:profiles!chat_reactions_profile_id_fkey(username, display_name)';
 const VOTES = `message_id, choice, profile_id, voted_at, profile:profiles!chat_poll_votes_profile_id_fkey(${PROFILE})`;
 
+/** A game's messages with their reactions and poll votes in the same answer (Build 77). */
+const WITH_EXTRAS = `${MESSAGE},reactions:chat_reactions(${REACTIONS}),votes:chat_poll_votes(${VOTES})`;
+/** Those, by message, in the order they came. */
+function extrasOf(rows: Row[]) {
+  const all = (of: 'reactions' | 'votes', at: string) => rows.flatMap((m) => (m[of] as Row[] | undefined) ?? []).sort((a, b) => String(a[at]).localeCompare(String(b[at])));
+  return { reactions: groupReactions(all('reactions', 'created_at')), votes: groupVotes(all('votes', 'voted_at')) };
+}
+
 /**
  * Reads forum posts' chats before they're opened (the ones in a list, or the one under the pointer), all in one go, so a
  * tap has them already. Ones already kept with nothing new in them are left alone.
@@ -306,12 +314,11 @@ export async function warmPosts(posts: { thread: string; place: Place; lastAt: s
   todo.forEach((p) => warming.add(p.thread));
   try {
     // Their reactions and poll votes with them (Build 77), put in the order they came.
-    const { data, error } = await db.from('chat_messages').select(`${MESSAGE},reactions:chat_reactions(${REACTIONS}),votes:chat_poll_votes(${VOTES})`).in('thread_key', todo.map((p) => p.thread)).is('removed_at', null).order('id', { ascending: false }).limit(THREAD_MAX);
+    const { data, error } = await db.from('chat_messages').select(WITH_EXTRAS).in('thread_key', todo.map((p) => p.thread)).is('removed_at', null).order('id', { ascending: false }).limit(THREAD_MAX);
     if (error) return;
     const rows = ((data ?? []) as unknown as Row[]).reverse();
     if (!rows.length) return;
-    const all = (of: 'reactions' | 'votes', at: string) => rows.flatMap((m) => (m[of] as Row[] | undefined) ?? []).sort((a, b) => String(a[at]).localeCompare(String(b[at])));
-    const reactions = groupReactions(all('reactions', 'created_at')), votes = groupVotes(all('votes', 'voted_at'));
+    const { reactions, votes } = extrasOf(rows);
     for (const p of todo) {
       const messages = rows.filter((m) => m.thread_key === p.thread).map((m) => toMessage(m, toAuthor(m.author as Row, m.author_id as string)));
       // Past the cap the oldest are missing: a post without its first message isn't worth showing.
@@ -449,9 +456,10 @@ export const uploadChatImage = (folder: string, meId: string, file: File) => upl
  * `want` is a Draft a link asked to open (?draft=…). If it's older than the newest 200 Drafts,
  * it's read on its own so the link still opens it (a profile links to every Draft of yours).
  */
-export function useWorkshop(gameId: string, me: Villager | null | undefined, want?: string | null, scope?: ThreadScope | null) {
+export function useWorkshop(gameId: string, me: Villager | null | undefined, want?: string | null, scope?: ThreadScope | null, reading = true) {
   // One thread only (a Draft's talk over the app, docs/blocks/ghosts.md): its messages, its Drafts, and the reactions
   // and poll votes on those messages. No moderator reports. Kept as text so a new object each render changes nothing.
+  // `reading`: a chat is open, so who reported what shows. A forum's list shows none of that and doesn't ask (Build 77).
   const scopeKey = scope ? JSON.stringify(scope) : '';
   const scoped: ThreadScope | null = useMemo(() => (scopeKey ? JSON.parse(scopeKey) : null), [scopeKey]);
   /** Messages in the thread, for its reactions and poll votes. */
@@ -518,6 +526,14 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
     return { ...d, ups: d.ups + (v === 1 ? 1 : 0), downs: d.downs + (v === -1 ? 1 : 0), myVote: practicing ? v : d.myVote, practiceVote: v };
   }), [drafts, practice, practicing]);
 
+  /** What came along with these messages is how they stand now. */
+  const learnExtras = useCallback((rows: Row[]) => {
+    const { reactions: r, votes: v } = extrasOf(rows), ids = rows.map((m) => m.id as number);
+    const put = <T,>(of: Map<number, T[]>) => (had: Map<number, T[]>) => { const next = new Map(had); for (const id of ids) { const l = of.get(id); if (l) next.set(id, l); else next.delete(id); } return next; };
+    setReactions(put(r));
+    setPollVotes(put(v));
+  }, []);
+
   const loadMessages = useCallback(async () => {
     const db = browserClient();
     if (!db) return;
@@ -529,8 +545,9 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
       if (!mod) q = q.is('removed_at', null);
       return q;
     };
-    const { data, error } = await read(MESSAGE);
+    const { data, error } = await read(scoped ? MESSAGE : WITH_EXTRAS);
     if (error) throw error;
+    if (!scoped) learnExtras((data ?? []) as unknown as Row[]);
     if (scoped) threadIds.current = ((data ?? []) as unknown as Row[]).map((r) => r.id as number);
     const list = ((data ?? []) as unknown as Row[]).reverse().map((r) => {
       const a = toAuthor(r.author as Row, r.author_id as string);
@@ -546,7 +563,7 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
       const first = list[0]?.id ?? Infinity;
       return [...old.filter((m) => m.id < first && !ids.has(m.id)), ...list];
     });
-  }, [gameId, mod, scoped]);
+  }, [gameId, mod, scoped, learnExtras]);
 
   /**
    * A thread's whole history, beyond the newest 300 messages of the game: messages with its
@@ -564,8 +581,9 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
       if (!mod) q = q.is('removed_at', null);
       return q;
     };
-    const { data, error } = await read(MESSAGE);
+    const { data, error } = await read(scoped ? MESSAGE : WITH_EXTRAS);
     if (error) return;
+    if (!scoped) learnExtras((data ?? []) as unknown as Row[]);
     const found = ((data ?? []) as unknown as Row[]).map((r) => {
       const a = toAuthor(r.author as Row, r.author_id as string);
       authors.current.set(a.id, a);
@@ -576,24 +594,24 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
       const more = found.filter((m) => !ids.has(m.id));
       return more.length ? [...list, ...more].sort((a, b) => a.id - b.id) : list;
     });
-  }, [gameId, mod, scoped]);
+  }, [gameId, mod, scoped, learnExtras]);
 
-  /** Every Draft's votes, and which way yours went. */
-  const readTotals = useCallback(async () => {
+  /** Every Draft's votes, and which way yours went. `mine`: yours aren't known yet (the Drafts themselves bring them). */
+  const readTotals = useCallback(async (mine = true) => {
     const db = browserClient()!;
     const [s, v] = await Promise.all([
       // Page by page, or a game with over 1000 Drafts would show some of them without their votes.
       allPages<Row>((from, to) => db.from('draft_scores').select('draft_id, ups, downs, viewers, counted_ups, counted_downs').eq('game_id', gameId).order('draft_id').range(from, to) as unknown as PromiseLike<Result<Row>>),
-      meId ? allPages<Row>((from, to) => db.from('draft_votes').select('draft_id, value').eq('voter_id', meId).order('draft_id').range(from, to) as unknown as PromiseLike<Result<Row>>) : Promise.resolve({ data: [] as Row[], error: null }),
+      meId && mine ? allPages<Row>((from, to) => db.from('draft_votes').select('draft_id, value').eq('voter_id', meId).order('draft_id').range(from, to) as unknown as PromiseLike<Result<Row>>) : Promise.resolve({ data: [] as Row[], error: null }),
     ]);
     const scores = new Map((s.data ?? []).map((r: Row) => [r.draft_id as string, r]));
-    const mine = new Map((v.data ?? []).map((r: Row) => [r.draft_id as string, r.value as number]));
+    const way = new Map((v.data ?? []).map((r: Row) => [r.draft_id as string, r.value as number]));
     return {
       ok: !s.error && !v.error,
       of: (id: string) => {
         const sc = scores.get(id);
         return { ups: Number(sc?.ups ?? 0), downs: Number(sc?.downs ?? 0), viewers: Number(sc?.viewers ?? 0),
-          countedUps: Number(sc?.counted_ups ?? 0), countedDowns: Number(sc?.counted_downs ?? 0), myVote: (mine.get(id) ?? 0) as 0 | 1 | -1 };
+          countedUps: Number(sc?.counted_ups ?? 0), countedDowns: Number(sc?.counted_downs ?? 0), myVote: (way.get(id) ?? 0) as 0 | 1 | -1 };
       },
     };
   }, [gameId, meId]);
@@ -611,9 +629,11 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
     if (!db || (scoped && !scoped.cardId && !scoped.block && !scoped.draftIds.length)) return;
     // Rows of a pasted batch show inside their batch's card (useBatches), not one by one here.
     let batches = true;
+    // Which way you voted comes with each Draft (Build 77): only ever your own.
+    const mineToo = meId ? ', mine:draft_votes(value)' : '', withMine = <Q extends { eq(c: string, v: string): Q }>(q: Q): Q => (meId ? q.eq('mine.voter_id', meId) : q);
     // Every open Draft, whatever its age, and the newest 200 decided ones (review-load.ts).
     const drafts = (columns: string) => reviewDrafts<Row>(() => {
-      let q = db.from('drafts').select(columns).eq('game_id', gameId);
+      let q = withMine(db.from('drafts').select(columns + mineToo).eq('game_id', gameId));
       if (scoped) q = q.or([
         ...(scoped.cardId ? [`card_id.eq.${scoped.cardId}`] : []),
         ...(scoped.block ? [`and(block_key.eq.${scoped.block},action.in.(setup,add_block,add_page))`] : []),
@@ -632,13 +652,13 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
       if (first.error && /batch_id/.test(first.error.message)) { batches = false; first = await drafts(DRAFT_COLUMNS + extra); }
       return first.error && /question_id|reply/.test(first.error.message) ? drafts(DRAFT_COLUMNS) : first;
     };
-    const [d, totals] = await Promise.all([read(), readTotals()]);
+    const [d, totals] = await Promise.all([read(), readTotals(false)]);
     if (d.error) throw d.error;
     let rows = d.data ?? [];
     const w = wantRef.current;
     if (w && !rows.some((r) => r.id === w)) {
       // A row of a pasted batch shows inside its batch, so it's left out here too.
-      const byId = (columns: string) => db.from('drafts').select(columns).eq('id', w).eq('game_id', gameId);
+      const byId = (columns: string) => withMine(db.from('drafts').select(columns + mineToo).eq('id', w).eq('game_id', gameId));
       let one = await byId(DRAFT_COLUMNS + ', question_id, reply, action, batch_id');
       if (one.error) one = await byId(DRAFT_COLUMNS);
       if (!one.error) rows = [...rows, ...((one.data ?? []) as unknown as Row[]).filter((r) => !r.batch_id && (mod || r.status !== 'removed'))];
@@ -652,10 +672,10 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
         theory: Boolean(r.theory), status: r.status as string, declineReason: (r.decline_reason as string) ?? null,
         questionId: (r.question_id as string) ?? null, reply: (r.reply as string) ?? null,
         createdAt: r.created_at as string, author: toAuthor(r.author as Row, r.author_id as string),
-        ...totals.of(r.id as string),
+        ...totals.of(r.id as string), myVote: ((r.mine as Row[] | undefined)?.[0]?.value ?? 0) as 0 | 1 | -1,
       };
     }));
-  }, [gameId, mod, scoped, readTotals]);
+  }, [gameId, meId, mod, scoped, readTotals]);
 
   // A newly linked Draft that isn't loaded yet: load it (once per link).
   const tried = useRef<string | null>(null);
@@ -702,39 +722,31 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
     setReports(groupsOf((data ?? []) as unknown as Row[]));
   }, [gameId, meId, mod, closes, scoped]);
 
-  /** Everyone's reactions in this game. Before the reactions SQL is run there are none. */
-  /** Everyone's poll votes in this game. Before the polls SQL is run there are none. */
+  const readingNow = useRef(reading);
+  const reportsNow = useCallback(async () => { if (readingNow.current) await loadReports(); }, [loadReports]);
+
+  // One thread's poll votes and reactions, once its messages are known (a game's come with its messages).
   const loadPollVotes = useCallback(async () => {
     const db = browserClient();
     if (!db) return;
-    // The newest 5000, so a big game drops its oldest votes, not its newest (review-load.ts).
-    const { data, error } = await newestRows<Row>(() => {
-      const q = db.from('chat_poll_votes')
-        .select(VOTES);
-      return (scoped ? q.in('message_id', threadIds.current) : q.eq('game_id', gameId)) as unknown as Query<Row>;
-    }, 'voted_at', ['message_id', 'profile_id']);
+    const { data, error } = await newestRows<Row>(() => db.from('chat_poll_votes').select(VOTES).in('message_id', threadIds.current) as unknown as Query<Row>, 'voted_at', ['message_id', 'profile_id']);
     if (error) return;
     setPollVotes(groupVotes((data ?? []) as Row[]));
-  }, [gameId, scoped]);
+  }, []);
 
   const loadReactions = useCallback(async () => {
     const db = browserClient();
     if (!db) return;
-    // The newest 5000, so a big game drops its oldest reactions, not its newest (review-load.ts).
-    const { data, error } = await newestRows<Row>(() => {
-      const q = db.from('chat_reactions')
-        .select(REACTIONS);
-      return (scoped ? q.in('message_id', threadIds.current) : q.eq('game_id', gameId)) as unknown as Query<Row>;
-    }, 'created_at', ['message_id', 'profile_id', 'emoji']);
+    const { data, error } = await newestRows<Row>(() => db.from('chat_reactions').select(REACTIONS).in('message_id', threadIds.current) as unknown as Query<Row>, 'created_at', ['message_id', 'profile_id', 'emoji']);
     if (error) return;
     setReactions(groupReactions((data ?? []) as Row[]));
-  }, [gameId, scoped]);
+  }, []);
 
   const reloadAll = useCallback(async () => {
     // One thread: its messages first, so only their reactions and poll votes are read.
-    if (scoped) { await Promise.all([loadMessages(), loadDrafts(), loadReports()]); await Promise.all([loadReactions(), loadPollVotes()]); return; }
-    await Promise.all([loadMessages(), loadDrafts(), loadReports(), loadReactions(), loadPollVotes()]);
-  }, [loadMessages, loadDrafts, loadReports, loadReactions, loadPollVotes, scoped]);
+    await Promise.all([loadMessages(), loadDrafts(), reportsNow()]);
+    if (scoped) await Promise.all([loadReactions(), loadPollVotes()]);
+  }, [loadMessages, loadDrafts, reportsNow, loadReactions, loadPollVotes, scoped]);
 
   const authorFor = useCallback(async (id: string): Promise<Author> => {
     const known = authors.current.get(id);
@@ -757,17 +769,21 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
     const db = browserClient();
     if (!db) return null;
     const read = (columns: string) => db.from('chat_messages').select(columns).eq('game_id', gameId).eq('id', id).maybeSingle();
-    const { data, error } = await read(MESSAGE);
+    const { data, error } = await read(scoped ? MESSAGE : WITH_EXTRAS);
     if (error || !data) return null;
     const r = data as unknown as Row;
+    if (!scoped) learnExtras([r]);
     const m = toMessage(r, toAuthor(r.author as Row, r.author_id as string));
     if (!isPostThread(m.threadKey)) addMessage(m);
     return m;
-  }, [gameId, addMessage]);
+  }, [gameId, addMessage, scoped, learnExtras]);
 
 
   // Reading before this device has said who's signed in meant reading it all twice, half of a chat's bytes (2026-12-27).
   const looked = useAccountLooked();
+  // Reports fill in once a chat is open.
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- signed out, there are none
+  useEffect(() => { readingNow.current = reading; if (looked && reading) loadReports().catch(() => {}); }, [looked, reading, loadReports]);
   /** The chat now open and the loads still wanted for it. */
   const opened = useRef<{ kept: string; runs: Set<object> } | null>(null);
   // First load, then stay live.
@@ -789,10 +805,8 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
     const still = () => opened.current === chat && chat.runs.size > 0;
     const words = Promise.all([loadMessages(), loadDrafts()]);
     words.then(() => { if (still()) setState('ready'); }, () => { if (still()) setState((s) => (s === 'ready' ? s : 'offline')); });
-    loadReports().catch(() => {});
     // One thread: only its messages' reactions and votes, so once those are known.
-    const extras = () => Promise.all([loadReactions(), loadPollVotes()]);
-    (scoped ? words.then(extras) : extras()).then(() => { if (still()) setWhole(true); }, () => {});
+    words.then(() => (scoped ? Promise.all([loadReactions(), loadPollVotes()]) : null)).then(() => { if (still()) setWhole(true); }, () => {});
 
     let timer: ReturnType<typeof setTimeout> | undefined;
     const soon = (fn: () => Promise<void>) => () => { clearTimeout(timer); timer = setTimeout(() => { fn().catch(() => {}); }, 300); };
@@ -816,7 +830,7 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
       .on('postgres_changes', { event: '*', schema: 'public', table: 'drafts', ...inGame }, soon(loadDrafts))
       // Votes don't come from the database (they're private, so it could only say your own): others' Workshops say when a
       // total moved (below), and your own vote reads them again itself.
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'flags', ...inGame }, soon(loadReports))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'flags', ...inGame }, soon(reportsNow))
       // Reactions arrive and leave one at a time.
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_reactions', ...inGame }, async ({ new: r }) => {
         const a = await authorFor(r.profile_id as string);
@@ -856,7 +870,7 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
     typing.connect(navigator.webdriver ? null : (note) => { if (signals.state === 'joined') signals.send({ type: 'broadcast', event: 'typing', payload: note }).catch(() => {}); });
 
     return () => { chat.runs.delete(mine); clearTimeout(timer); again.stop(); totals.stop(); left = true; channel.current = null; typing.connect(null); db.removeChannel(ch); db.removeChannel(signals); };
-  }, [looked, gameId, meId, typing, mod, scoped, kept, reloadAll, loadMessages, loadDrafts, loadTotals, loadReports, loadReactions, loadPollVotes, authorFor, addMessage]);
+  }, [looked, gameId, meId, typing, mod, scoped, kept, reloadAll, loadMessages, loadDrafts, loadTotals, reportsNow, loadReactions, loadPollVotes, authorFor, addMessage]);
 
   const nudge = useCallback(() => {
     const line = channel.current;

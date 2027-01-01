@@ -1,17 +1,17 @@
 'use client';
 
 import { browserClient } from '@/lib/supabase/browser';
-import { isPostThread, myChats, placeArgs, placeOf, type ChatRef } from '@/lib/chat-data';
+import { isPostThread, myChats, placeOf, type ChatRef, type ChatSays, type MyChat } from '@/lib/chat-data';
 import { forumHref, forumPath, MAIN_CHAT, splitPost, whereSaid } from '@/lib/forum';
-import { joinSame, listChats, type ListedChat } from '@/lib/my-chats';
-import { findCards, findThing, firstLine, nameRefs, type Thing } from '@/components/forum/linked';
+import { joinSame, listChats, refId, type ListedChat } from '@/lib/my-chats';
+import { findCards, findThing, firstLine, learnNames, nameRefs, type Thing } from '@/components/forum/linked';
 import type { ThreadKey } from '@/lib/threads';
 import { mentionsIn } from '@/lib/refs';
-import { knownName, lookUp } from './people';
+import { knownName, learn, lookUp, toPerson } from './people';
 import { readMentions } from './useReading';
 
-// Reads "Yours" on the forum home (forum/ForumsHome.tsx): the list, then in a few questions for all of them at once, what each is called and
-// its latest words.
+// Reads "Yours" on the forum home (forum/ForumsHome.tsx): the list with what each is called and its latest words, in one
+// question (my_chats, 20270130000000_forum_list.sql), and the messages that tag you or that you saved.
 
 export interface ChatRow extends ListedChat {
   title: string;
@@ -46,47 +46,36 @@ async function thingsOf(refs: ChatRef[]): Promise<Map<string, Thing | null>> {
 export async function loadYourChats(me: string): Promise<ChatRow[]> {
   const db = browserClient();
   if (!db) throw new Error('offline');
-  const [mine, mentions] = await Promise.all([myChats(db, MAX), readMentions(true)]);
+  // One question for everything a line says: what each chat is about, its latest words, and the names those tag.
+  const mine = await myChats(db, MAX);
   if (!mine.ok) throw new Error(mine.error);
-  const known = new Set(mine.data.map((c) => c.ref.thread));
-  const listed = listChats(mine.data, mentions).slice(0, MAX);
-
-  // All at once (Build 77): what each is about, their latest words, and the posts' own first messages for their titles.
-  const words = new Map<number, Row>(), ids = new Set<number>();
-  for (const c of listed) { if (c.lastId) ids.add(c.lastId); if (isPostThread(c.ref.thread)) ids.add(Number(c.ref.thread.slice(5))); }
-  const [things, said] = await Promise.all([
-    thingsOf(listed.map((c) => c.ref)),
-    ids.size ? db.from('chat_messages').select(LINE).in('id', [...ids]).is('removed_at', null) : null,
-    // A chat you're only tagged in: its newest message, as my_chats gives for the others.
-    ...listed.filter((c) => !known.has(c.ref.thread)).slice(0, 10).map(async (c) => {
-      const { p_scope, p_game } = placeArgs(c.ref.place);
-      const { data } = await db.rpc('chat_thread_rows', { p_scope, p_game, p_key: c.ref.thread }).select(LINE).is('removed_at', null).order('id', { ascending: false }).limit(1);
-      const newest = (data as unknown as Row[] | null)?.[0];
-      if (newest) { c.lastId = Number(newest.id); c.lastAt = newest.created_at as string; words.set(c.lastId, newest); }
-    }),
-  ]);
-  if (said?.error) throw new Error(said.error.message);
-  for (const r of (said?.data ?? []) as unknown as Row[]) words.set(Number(r.id), r);
-  const thingOf = (r: ChatRef) => (r.place.scope === 'game' && r.thread ? things.get(thingName(r.place.game, r.thread)) ?? null : null);
-  const list = joinSame(listed, (r) => { const t = thingOf(r); return t && t.key !== r.thread ? { ...r, thread: t.key } : r; });
-  // Under the name its chat has now, too.
-  for (const t of [...things.values()]) if (t) things.set(thingName(t.game, t.key), t);
-
-  // Whoever and whatever those words tag, by name.
-  const latest = list.flatMap((c) => { const w = c.lastId ? words.get(c.lastId) : undefined; return w && !w.spoiler ? [w.body as string] : []; });
-  await Promise.all([nameRefs(latest), lookUp(list.flatMap((c) => mentionsIn((c.lastId && (words.get(c.lastId)?.body as string)) || '')).filter((id) => id !== me))]);
+  const asked = (c: MyChat) => c.says.looked || !c.ref.thread || isPostThread(c.ref.thread);
+  learnNames(mine.data.flatMap((c) => c.says.names?.cards ?? []));
+  learn(mine.data.flatMap((c) => c.says.names?.people ?? []).map(toPerson));
+  const open = mine.data.flatMap(({ says: { last } }) => (last && !last.spoiler ? [last.body] : []));
+  // Nearly always there's nothing left to ask: only a chat about a shared map or a sheet, or a tag of something other than an entry.
+  const [things] = await Promise.all([thingsOf(mine.data.filter((c) => !asked(c)).map((c) => c.ref)), nameRefs(open), lookUp(open.flatMap(mentionsIn).filter((id) => id !== me))]);
   const person = (id: string) => (id === me ? 'you' : knownName(id) ?? 'someone');
 
-  return list.map((c) => {
-    const { place, thread } = c.ref, thing = thingOf(c.ref);
-    const root = isPostThread(thread) ? words.get(Number(thread.slice(5))) : undefined;
-    const last = c.lastId ? words.get(c.lastId) : undefined, by = last?.author as Row | null | undefined;
-    const line = last ? firstLine({ body: last.body as string, spoiler: Boolean(last.spoiler), pictures: Array.isArray(last.attachments) ? last.attachments.length : 0 }, person) : '';
+  // By the chat each is in now, and its newest message: two that turn out to be the same chat become one.
+  const about = new Map<string, { title: string | null; page: string | null }>(), root = new Map<string, ChatSays['root']>(), last = new Map<number, ChatSays['last']>();
+  const home = new Map<string, ChatRef>();
+  for (const c of mine.data) {
+    const thing = asked(c) ? null : things.get(thingName((c.ref.place as { game: string }).game, c.ref.thread!)) ?? null;
+    const ref = { ...c.ref, thread: (asked(c) ? c.says.home : thing?.key) ?? c.ref.thread }, id = refId(ref);
+    home.set(refId(c.ref), ref);
+    about.set(id, asked(c) ? c.says : { title: thing?.title ?? null, page: thing?.page?.title ?? null });
+    root.set(id, c.says.root);
+    if (c.lastId) last.set(c.lastId, c.says.last);
+  }
+  return joinSame(listChats(mine.data), (r) => home.get(refId(r))!).map((c) => {
+    const { place, thread } = c.ref, is = about.get(refId(c.ref)), post = root.get(refId(c.ref)), said = c.lastId ? last.get(c.lastId) : null;
+    const line = said ? firstLine(said, person) : '';
     return {
       ...c,
-      title: !thread ? (place.scope === 'game' ? 'Workshop chat' : 'Main chat') : isPostThread(thread) ? (root ? splitPost(root.body as string).title : 'A removed post') : thing?.title ?? 'Something no longer here',
-      path: (gameName) => [...whereSaid(place, place.scope === 'game' ? gameName(place.game) : null, root?.topic as { key: string; name: string } | null), ...(thing?.page ? [thing.page.title] : [])],
-      line: last?.kind === 'system' ? line || 'An update changed' : line && by ? `${(by.display_name as string) || (by.username as string)}: ${line}` : line,
+      title: !thread ? (place.scope === 'game' ? 'Workshop chat' : 'Main chat') : isPostThread(thread) ? (post ? splitPost(post.body).title : 'A removed post') : is?.title ?? 'Something no longer here',
+      path: (gameName) => [...whereSaid(place, place.scope === 'game' ? gameName(place.game) : null, post?.topic ?? null), ...(is?.page ? [is.page] : [])],
+      line: said?.kind === 'system' ? line || 'An update changed' : line && said?.by ? `${said.by}: ${line}` : line,
       href: thread || place.scope === 'game' ? forumHref(place, { chat: thread ?? MAIN_CHAT }) : forumPath(place),
     };
   });

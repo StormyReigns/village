@@ -47,8 +47,8 @@ chat, in place of the bubble's sheet (Build 36). **Code:** `src/components/forum
   keeps its place until you come anew.
 - **What it reads**: your chats, the last 14 days' posts in one read, and your games. When each forum was last spoken in is one
   answer for everyone, kept 5 minutes (docs/database-use.md). Pins only when nothing is busy. It listens to at most 8 forums for who's there.
-- **Yours comes in three steps** (Build 77; five before): your chats and the messages that tag you; then what each is about, its latest words and its post's title, together; then
-  whoever and whatever those words name.
+- **Yours is one question** (Build 77, slice 2; three steps before): `my_chats` says which chats, what's new and aimed at you, what each is about, its latest words and the names in
+  them. Only a chat about a shared map or a sheet, or a tag of something other than an entry, is asked about after. Your saved chats are read when you open Saved.
 - **When Yours is read again** (Build 77): when the bubble's number moves, a live line says something was said in a chat you follow or about you, you read something here, or
   you come back to the tab; and every 5 minutes besides. Not when the number is merely counted: that read the list twice on opening and again each minute. So a chat you
   posted in but don't follow, which no line carries, can show new words up to 5 minutes late while you watch the list (1 before).
@@ -332,10 +332,10 @@ on the first tap), `ThingCard` and `ThingWord` in `LinkCards.tsx`, `ThingTag` in
 - **Kept as last seen** (`src/lib/chat-kept.ts`): a chat or list seen before is on screen in the first frame, and the
   database's answer brings it up to date. For the page, and on the device for a week (24 at most). Never removed messages, never
   your own votes. A message removed since can show for the moment until the answer is in.
-- **Read ahead** (`warmPosts`): the ten posts at the top of a list, in one read (their reactions and poll votes come with them, Build 77) once the page is quiet, and any post the
+- **Read ahead** (`warmPosts`): the ten posts at the top of a list, in one read (their reactions and poll votes come with them, Build 77) once the list is in and the page is quiet, and any post the
   pointer is on. Not with the phone's data saver on.
-- **Asked early** (`src/lib/early-chat.ts`): on a page load the HTML itself asks for the open post's messages, or the list's
-  posts, while the code is still on its way. It's an async module script, first in the shell: a plain one waits for the
+- **Asked early** (`src/lib/early-chat.ts`): on a page load the HTML itself asks for the open post's messages, or the forum's
+  list (`forum_list`), while the code is still on its way. It's an async module script, first in the shell: a plain one waits for the
   stylesheets (about 140 ms on the live site, 2026-12-24). The script and the app must ask the same question: `early-chat.test.ts`. Change
   what a chat reads there, not in `useWorkshop`.
 - **Asked once** (`src/lib/supabase/shared-fetch.ts`): the same read twice within 100 ms is one.
@@ -353,15 +353,19 @@ on the first tap), `ThingCard` and `ThingWord` in `LinkCards.tsx`, `ThingTag` in
 ## Fewer trips (Build 77, 2026-12-31)
 
 Signed in, a forum asked the database many small things one after the other, and the last had to come before the page was still. Each is asked once now, together with whatever
-else is wanted at that moment. **Code:** `src/lib/asked-user.ts`, `gather.ts`, `page-offer.ts`, `src/components/inbox/unread.ts` and what's named below · **SQL:** none · **Tests:**
-`e2e/database-use.spec.ts` (under 30 questions for a game's forum, 22 at most for the forum home, "who am I" once, none twice), a unit test beside each · **Count them:**
+else is wanted at that moment. **Code:** `src/lib/asked-user.ts`, `gather.ts`, `page-offer.ts`, `src/components/inbox/unread.ts` and what's named below · **SQL:** `20270130000000_forum_list.sql` (slice 2; `supabase/tests/forum-list-check.mjs`) · **Tests:**
+`e2e/database-use.spec.ts` (under 20 questions for a game's forum and under 15 for the forum home, and what may add to that, "who am I" once, none twice), a unit test beside each · **Count them:**
 `node scripts/perf-forum-trips.mjs` against a built copy.
 
 - **Who you are** is asked once; wins, the header and the page share the answer ("Wins").
 - **A line's card, its people and its names** come from the page itself when it has them, else in one question of each kind ("Links are live cards").
-- **Yours** is read once on opening, in three steps ("The forum home").
+- **A forum's list is one question** (slice 2): `forum_list`, with each post's topic, replies, last speaker, reactions, pin and best answer, the forum's topics, and the names of
+  entries it tags. The same for everyone who may read the forum, so it holds nothing about you. Reply counts are whole now: the old reads counted only the replies they had loaded.
+- **Yours** is one question too ("The forum home").
 - **A new device's first page** reads the Workshop's chats once (docs/database-use.md, rule 5). A moderator's reads them twice: only the database says they are one.
-- **A post in a list** brings its reactions and its best answer with it. Votes are still a second question: they're private, so only `chat_vote_counts` may count them.
+- **Votes on posts** are a second question: they're private, so only `chat_vote_counts` may count them. They're asked for as soon as the list is in, beside the reading ahead.
+- **The Workshop's chats** bring their reactions and poll votes, and its Drafts bring your own vote (slice 2). A forum's list shows no reports and no Saved marks, so neither is asked for until a chat opens.
+- **Whether you build the game** is remembered on the device for a day once it's yes (`src/components/work.ts`).
 - **Busy elsewhere** is read when it's near ("Quiet forums").
 - **Live lines** are as they were, but for one fewer under a quiet forum.
 
@@ -374,8 +378,18 @@ else is wanted at that moment. **Code:** `src/lib/asked-user.ts`, `gather.ts`, `
 | The forum home | 28 → 22 | 5 → 4 | 1.07 → 0.90 s | 1.23 → 1.06 s | 3 |
 | The same, a new device | 28 → 22 | 6 → 4 | 1.45 → 1.26 s | 1.59 → 1.42 s | 3 |
 
-The forum home isn't under the 20 hoped for: 22 is accepted for slice 1, and the test holds it there till slice 2 (a wider `my_chats`) brings it under. Of its 22, nine belong to every page's header, four to the list (posts, their answers, votes, and the older first messages) and nine to Yours, saved
-chats and pins. A forum so short that "Busy elsewhere" is on screen at once asks 4 more.
+**Slice 2** (2027-01-01, the same way, measured again before and after):
+
+| | Questions | Rounds | First list | Last answer | Read |
+|---|---|---|---|---|---|
+| A game's forum | 28 → 20 | 5 → 4 | 1.35 → 0.93 s | 1.68 → 1.42 s | 62 → 41 KB |
+| The same, a new device | 28 → 20 | 7 → 6 | 1.50 → 1.29 s | 1.82 → 1.80 s | 76 → 41 KB |
+| The forum home | 21 → 14 | 4 → 4 | 0.84 → 0.70 s | 0.90 → 0.92 s | 40 → 22 KB |
+| The same, a new device | 21 → 14 | 4 → 4 | 1.12 → 1.03 s | 1.15 → 1.26 s | 40 → 22 KB |
+
+A game's forum asks 19 by itself. The 20th here is a line about an entry that was removed since, which the page can't know: each line about something the page doesn't have (that, or a
+comment on a post) may ask one more. The last round on both pages is the reading ahead, which waits for a quiet moment on purpose and nobody waits for. A home with nothing busy asks one more,
+for its starters, and a forum so short that "Busy elsewhere" is on screen at once 2 more.
 
 ## Always in reach (Build 29)
 

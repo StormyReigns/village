@@ -1,5 +1,5 @@
-// "Yours" on the forum home (Build 29, 62; docs/forums.md). The database gives the chats you follow
-// or posted in (my_chats) and the messages that tag you or answer yours (chat_mentions); this puts the two together.
+// "Yours" on the forum home (Build 29, 62; docs/forums.md). The database gives the chats you follow,
+// posted in or are tagged in, with what in them is new and what's aimed at you (my_chats); this turns that into the list.
 
 import { placeOf, type ChatRef, type MyChat } from './chat-data.ts';
 
@@ -34,31 +34,15 @@ export function toMention(r: Record<string, unknown>): Mention | null {
 }
 
 /** Your chats, newest talk first. One you're only tagged in is here too: its number is on the bubble. */
-export function listChats(chats: MyChat[], mentions: Mention[]): ListedChat[] {
-  const by = new Map<string, Mention[]>();
-  for (const m of mentions) by.set(refId(m.ref), [...(by.get(refId(m.ref)) ?? []), m]);
-  const out: ListedChat[] = chats.map((c) => {
-    const mine = by.get(refId(c.ref)) ?? [], fresh = mine.filter((m) => !m.read);
-    by.delete(refId(c.ref));
-    const unread = Math.max(c.unread, fresh.length);
+export function listChats(chats: MyChat[]): ListedChat[] {
+  return chats.map((c): ListedChat => {
+    const unread = Math.max(c.unread, c.fresh);
     return {
-      ref: c.ref, following: c.following, unread, aimed: c.following ? unread : fresh.length,
-      lastId: c.lastId, lastAt: c.lastAt ?? '', tagged: byTag(fresh), openAt: unread ? c.lastReadId || oldest(fresh) : null,
+      ref: c.ref, following: c.following, unread, aimed: c.following ? unread : c.fresh,
+      lastId: c.lastId, lastAt: c.lastAt ?? '', tagged: c.tagged, openAt: unread ? c.lastReadId || c.freshFrom : null,
     };
-  });
-  for (const mine of by.values()) {
-    const fresh = mine.filter((m) => !m.read), last = mine.reduce((a, b) => (b.messageId > a.messageId ? b : a));
-    // Unfollowed or never joined: only what's aimed at you brings it here.
-    if (!fresh.length && !mine.some((m) => m.why === 'tag')) continue;
-    out.push({
-      ref: last.ref, following: false, unread: fresh.length, aimed: fresh.length,
-      lastId: last.messageId, lastAt: last.at, tagged: byTag(fresh), openAt: oldest(fresh),
-    });
-  }
-  return out.sort(newestFirst);
+  }).sort(newestFirst);
 }
-const oldest = (m: Mention[]) => (m.length ? Math.min(...m.map((x) => x.messageId)) : null);
-const byTag = (fresh: Mention[]) => fresh.some((m) => m.why === 'tag');
 const newestFirst = (a: ListedChat, b: ListedChat) => b.lastAt.localeCompare(a.lastAt);
 
 /** A Block's setup used to have chats of its own, one per update, now all in the Block's (docs/forums.md): rows whose

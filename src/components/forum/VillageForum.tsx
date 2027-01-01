@@ -17,7 +17,7 @@ import { useChatStop } from './useChatStop';
 import { listId } from '@/lib/chat-trail';
 import { GoneNote, PostChat, useMessageHome } from './PostChat';
 import { AddButton, EmptyTopic, ListLoading, ListOffline, NewPost, PostCard, StartOne } from './parts';
-import { usePosts, useTopics } from './usePosts';
+import { usePosts } from './usePosts';
 import { useYourGames } from './useYourGames';
 
 const STEP = 30;
@@ -34,8 +34,7 @@ export function VillageForum({ scope }: { scope: 'site' | 'talk' }) {
   const words = WORDS[scope];
   const params = useSearchParams();
   const router = useRouter();
-  const { posts, state, reload } = usePosts(place);
-  const topics = useTopics(place);
+  const { posts, topics, state, reload } = usePosts(place);
   const [started, setStarted] = useState(false);
   const [max, setMax] = useState(STEP);
   const chat = params.get('chat');

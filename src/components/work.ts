@@ -24,18 +24,19 @@ const listeners = new Set<() => void>();
 const tell = () => listeners.forEach((fn) => fn());
 const subscribe = (fn: () => void) => { listeners.add(fn); return () => { listeners.delete(fn); }; };
 
-/** Who built what, as this device last knew: only a guess, so the votes are asked for along with the answer, not after it. */
-const GUESS = 'village:builds';
-const guesses = (): string[] => { try { const v: unknown = JSON.parse(localStorage.getItem(GUESS) ?? '[]'); return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []; } catch { return []; } };
+/** Who built what, as this device last knew, and when it was told. Within a day that's the answer (an update of yours stays yours); older, it's
+ *  only a guess, so the votes are asked for along with the answer, not after it. */
+const GUESS = 'village:builds', SURE_MS = 24 * 60 * 60_000;
+const guesses = (): [string, number][] => { try { const v: unknown = JSON.parse(localStorage.getItem(GUESS) ?? '[]'); return Array.isArray(v) ? v.flatMap((x): [string, number][] => (typeof x === 'string' ? [[x, 0]] : Array.isArray(x) && typeof x[0] === 'string' ? [[x[0], Number(x[1]) || 0]] : [])) : []; } catch { return []; } };
+const guessed = (key: string) => guesses().find(([k]) => k === key) ?? null;
 function guess(key: string, yes: boolean) {
-  const had = guesses();
-  if (had.includes(key) === yes) return;
-  try { localStorage.setItem(GUESS, JSON.stringify(yes ? [...had, key].slice(-50) : had.filter((k) => k !== key))); } catch { /* asked one after the other */ }
+  const others = guesses().filter(([k]) => k !== key);
+  try { localStorage.setItem(GUESS, JSON.stringify(yes ? [...others, [key, Date.now()]].slice(-50) : others)); } catch { /* asked one after the other */ }
 }
 
 /** Whether they build this game: they look after it, or an update of theirs is in it or waiting. True at once when that's certain. */
 function buildsGame(db: NonNullable<ReturnType<typeof browserClient>>, me: Villager, game: string): true | Promise<boolean> {
-  return canModerate(me, game) || builds.get(`${me.id}|${game}`) ? true : askBuilds(db, me, game);
+  return canModerate(me, game) || builds.get(`${me.id}|${game}`) || Date.now() - (guessed(`${me.id}|${game}`)?.[1] ?? 0) < SURE_MS ? true : askBuilds(db, me, game);
 }
 async function askBuilds(db: NonNullable<ReturnType<typeof browserClient>>, me: Villager, game: string): Promise<boolean> {
   const key = `${me.id}|${game}`;
@@ -51,7 +52,7 @@ async function count(me: Villager, game: string, fresh: boolean): Promise<WorkWa
   if (!db) return null;
   const votes = async () => {
     const build = buildsGame(db, me, game);
-    if (!guesses().includes(`${me.id}|${game}`) && !(await build)) return 0;
+    if (!guessed(`${me.id}|${game}`) && !(await build)) return 0;
     const [yes, drafts, batches] = await Promise.all([
       build,
       db.from('drafts').select('id, mine:draft_votes(voter_id)').eq('mine.voter_id', me.id).eq('game_id', game).in('status', ['open', 'checking']).is('batch_id', null).neq('author_id', me.id).limit(MOST),
