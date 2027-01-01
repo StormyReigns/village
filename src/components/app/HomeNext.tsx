@@ -6,7 +6,8 @@ import { Check, ChevronDown, ChevronRight, Hourglass, Repeat, Signpost, X } from
 import type { Page, Route } from '@/data/pages';
 import { BlockIcon } from '@/components/Icon';
 import { Piece } from '@/components/Piece';
-import { PartySteps } from '@/components/planner/PartyHome';
+import { PartyPlace, PartySteps } from '@/components/planner/PartyHome';
+import type { ComesUp } from '@/lib/first-draw';
 import { byDeadline, canMiss, deadlineText } from '@/lib/deadline';
 import { inUse, nextText, startsOver, tickKey } from '@/lib/starts-over';
 import { usePeriods } from './usePeriod';
@@ -27,13 +28,13 @@ import { inText, routeFilter } from '@/lib/kept';
  * good with the X; the home also stops showing it once someone has opened a few cards, picked a route or ticked
  * something (AppHome).
  */
-export function NewHere({ gameId, shortTitle, pages, spoilers, onHide }: {
-  gameId: string; shortTitle: string; pages: Page[]; spoilers: boolean; onHide: () => void;
+export function NewHere({ gameId, shortTitle, pages, spoilers, early, onHide }: {
+  gameId: string; /** In the page's own HTML, where someone who's been here isn't shown it. */ early: boolean; shortTitle: string; pages: Page[]; spoilers: boolean; onHide: () => void;
 }) {
   const guides = pages.flatMap((p) => p.blocks.filter((b) => b.type === 'guide')
     .flatMap((b) => b.entries.filter((e) => !e.header && (spoilers || !e.spoiler)).map((e) => ({ p, b, e })))).slice(0, 3);
   return (
-    <section aria-labelledby="new-here" className="surface rounded-2xl p-3 sm:p-4">
+    <section aria-labelledby="new-here" className={'surface rounded-2xl p-3 sm:p-4' + (early ? ' group-data-back/home:hidden' : '')}>
       <div className="flex items-start gap-2 pl-2">
         <div className="min-w-0 flex-1 pt-1">
           <h2 id="new-here" className="font-display text-lg leading-tight">New to {shortTitle}?</h2>
@@ -74,14 +75,14 @@ export function NewHere({ gameId, shortTitle, pages, spoilers, onHide }: {
  * hasn't chosen yet, so "Not chosen yet" is a fine answer, and `when` (the builders' "You choose in Chapter 8")
  * says they can wait (newcomer review, 2026-11-28).
  */
-export function RouteLine({ noun, question, when, routes, route, onPick }: {
-  noun: string; question?: string; when?: string; routes: RouteOption[]; route: Route | 'all'; onPick: (r: Route | 'all') => void;
+export function RouteLine({ noun, question, when, routes, route, early, onPick }: {
+  noun: string; /** In the page's own HTML: nothing to pick with yet, and not shown with a route picked. */ early?: boolean; question?: string; when?: string; routes: RouteOption[]; route: Route | 'all'; onPick: (r: Route | 'all') => void;
 }) {
   const picked = routeFilter(route, routes, noun, () => onPick('all'));
   const wait = when ? `${when.trim().replace(/[.!]+$/, '')}. Until you pick, you'll see every ${inText(noun)}.`
     : `Pick one for your deadlines and party. Until then, you'll see every ${inText(noun)}.`;
   return (
-    <div className="relative flex min-h-12 items-center gap-2.5 rounded-2xl bg-card px-4 py-2 ring-1 ring-line hover:ring-ink focus-within:ring-2 focus-within:ring-sky">
+    <div className={'relative flex min-h-12 items-center gap-2.5 rounded-2xl bg-card px-4 py-2 ring-1 ring-line hover:ring-ink focus-within:ring-2 focus-within:ring-sky' + (early ? ' group-data-picked/home:hidden' : '')}>
       <Signpost size={18} className="shrink-0 text-muted" aria-hidden="true" />
       <span className="min-w-0 flex-1 leading-tight">
         {picked ? (
@@ -95,11 +96,25 @@ export function RouteLine({ noun, question, when, routes, route, onPick }: {
       <span className={'inline-flex shrink-0 items-center gap-1 text-sm font-bold' + (picked ? '' : ' rounded-full px-3 py-1.5 ring-1 ring-line')}>
         {picked ? 'Change' : 'Pick'}<ChevronDown size={14} aria-hidden="true" />
       </span>
-      <select value={route} onChange={(e) => onPick(e.target.value as Route | 'all')} aria-label={question ?? noun}
+      <select value={route} disabled={early} onChange={(e) => onPick(e.target.value as Route | 'all')} aria-label={question ?? noun}
         className="absolute inset-0 w-full cursor-pointer opacity-0">
         <option value="all">Not chosen yet</option>
         {routes.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}
       </select>
+    </div>
+  );
+}
+
+/** The place of "Coming up" till it's known what is: as tall as a last chance, and the way to a party. For someone who's been here only. */
+export function ComingUpPlace({ next }: { next: ComesUp }) {
+  if (!next.chance && !next.party) return null;
+  return (
+    <div aria-hidden="true" className="surface hidden rounded-2xl p-3 sm:p-4 group-data-back/home:block">
+      <p className="px-2 text-xs font-bold uppercase tracking-wide text-muted">Coming up</p>
+      <ul className="mt-1.5 grid grid-cols-1 gap-0.5">
+        {next.chance && <li className="h-[5.75rem] px-2 py-1.5 sm:h-[4.375rem]"><div className="shimmer h-full rounded-xl" /></li>}
+        {next.party && <PartyPlace className={next.party === 'picked' ? ' hidden group-data-picked/home:block' : ''} />}
+      </ul>
     </div>
   );
 }

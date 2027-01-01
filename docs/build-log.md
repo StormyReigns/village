@@ -3,6 +3,15 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2027-01-01: Pages stay put as they fill in (no-jump-1)
+
+- **A game's home and the forum home** hold every place from the first draw. Shift at phone width, slowed 4x, on a dev server: a game's home 0.31 to 0.00, the forum home 0.26 to 0.01 signed out, 0.12 to 0.03 signed in (the worst of any visitor is 0.06; under 0.1 is good). To be measured again on a built copy.
+- **A first visit** reads "New to …?" and the route question at once: they're in the page's own HTML now.
+- **Gone**: the gray bar in place of the route question, and the signed-out flash of an empty "Yours".
+- **Areas**: new `first-draw.ts`, `scripts/perf-shift.mjs`, `e2e/no-jump.spec.ts`; `HomeNext.tsx`, `JustBuilt.tsx`, `ForumsHome.tsx`, `PartyHome.tsx`; shared: `PageView.tsx`, `BuilderName.tsx`, `useStored.ts`, `entries.ts`, `play-store.ts`, `shelf.ts`. **Migrations**: none. **Spec**: docs/app-design.md, "Nothing moves once it's drawn".
+- **Checked**: types, unit tests, and the specs of the home, credit, the planner and the forum home on a dev server. The full suite waits for its turn.
+- **Open**: Items and an entry's own address (audit A9-1) aren't looked at yet.
+
 ## 2027-01-01: Page colors you can read, in every shade and skin
 
 - **Small words in a Page's color read at 4.5 to 1 or better** on a card, a box inside it, the Page's tint and a tag. Pokopia in Pixel was the worst (3.1 to 4.0). Each Page color has a word color beside it: the same hue, darkened only as far as it needs. Gems, tiles and backgrounds didn't change; nor did Fantasy.

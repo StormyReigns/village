@@ -24,9 +24,10 @@ import type { Kin } from '@/lib/class-fit';
 import type { BlockLinks } from '@/lib/entry-links';
 import { LinksProvider } from './EntryLinks';
 import { EntryLink, PeekProvider } from './Peek';
-import { NewHere, NextForYou, RouteLine } from './HomeNext';
+import { ComingUpPlace, NewHere, NextForYou, RouteLine } from './HomeNext';
 import { landOn, landOnHash } from '@/lib/land';
 import { useStored } from '@/components/useStored';
+import { BEEN_HERE, homeScript, type ComesUp } from '@/lib/first-draw';
 import { HelpBuild, Welcome } from './HomeHooks';
 import { JustBuilt } from './JustBuilt';
 import { GLOSSARY, IN_GAME_DATES } from '@/data/glossary';
@@ -400,7 +401,7 @@ function homePage(game: AppGame): Page {
  * The app's front page, built around looking something up (docs/app-design.md, slice 1): one big search,
  * what you opened lately, your route, the next thing to do, then every Page as a small tile.
  */
-export function AppHome({ game, pages, builders = 0 }: { game: AppGame; pages: Page[]; builders?: number }) {
+export function AppHome({ game, pages, next, builders = 0 }: { game: AppGame; pages: Page[]; next: ComesUp; builders?: number }) {
   const [prefs, setPrefs, ready] = usePlayerPrefs(game.id);
   const recent = useRecent(game.id);
   const noun = routeNoun(game.routeQuestion);
@@ -411,7 +412,7 @@ export function AppHome({ game, pages, builders = 0 }: { game: AppGame; pages: P
   const [newHereHidden, hideNewHere] = useStored(`village:${game.id}:new-here-hidden`, false);
   // A first visit (newcomer review, 2026-11-28): nothing much opened, no route, nothing ticked. "New to …?" shows
   // instead of "Coming up", whose first last chance is often chapters away for someone just starting.
-  const newcomer = ready && !newHereHidden && recent.length < 3 && prefs.route === 'all' && ticks.size === 0;
+  const newcomer = !newHereHidden && recent.length < BEEN_HERE && prefs.route === 'all' && ticks.size === 0;
 
   // How filled in the game is: the Workshop's "78 of 148 filled in" (src/lib/completeness.ts).
   const filled = useMemo(() => pages.flatMap((p) => p.blocks).map(completeness)
@@ -421,20 +422,24 @@ export function AppHome({ game, pages, builders = 0 }: { game: AppGame; pages: P
 
   return (
     <RouteKeptProvider value={kept}><MyPlayProvider gameId={game.id} page={stand} places={parties} route={prefs.route} routes={game.routes} noun={noun}><PeekProvider gameId={game.id} page={stand} pages={pages} route={prefs.route} routes={game.routes} spoilers={prefs.spoilers}>
-    <div className="mt-3 grid grid-cols-1 gap-4 lg:mt-0">
+    <div className="group/home mt-3 grid grid-cols-1 gap-4 lg:mt-0" suppressHydrationWarning>
+      {/* Till its code runs it's a newcomer's home, with the marks of someone who isn't one (src/lib/first-draw.ts). */}
+      {!ready && <script dangerouslySetInnerHTML={{ __html: homeScript(game.id) }} />}
       {/* The top bar already names the game; the title stays for screen readers and the tab. */}
       <h1 className="sr-only">{game.title}</h1>
 
       <div className="grid grid-cols-1 gap-2.5">
         {/* The same search as every Page's, on the whole game (Build 63). Every route is searched: one from another route says so. */}
         <PageSearch big gameId={game.id} gameName={game.shortTitle} pages={pages} askPages={askPages} route={ready ? prefs.route : 'all'} routes={game.routes} noun={noun} />
+        {!ready && <span aria-hidden="true" className="hidden h-[2.3125rem] px-1 sm:h-7 group-data-recent/home:block"><span className="shimmer block h-7 rounded-full" /></span>}
         {recent.length > 0 && (
           // Scrolls like "Just built": a mouse wheel moves it sideways, and the arrows and the "how far along" bar show on
           // phones too (Matt, 2026-11-29: Recent couldn't be scrolled). The label stays put while the chips move.
           <div className="flex items-start gap-1.5 px-1">
             <span className="flex h-7 shrink-0 items-center gap-1 text-xs font-bold text-muted"><Clock size={13} aria-hidden="true" /> Recent</span>
-            {/* ml-3: room for the left arrow, which sits just outside the row, so it doesn't cover the label. */}
-            <div className="ml-3 min-w-0 flex-1">
+            {/* ml-3: room for the left arrow, which sits just outside the row, so it doesn't cover the label. On a phone this many run over,
+                so the bar under them has its place from the start. */}
+            <div className={'ml-3 min-w-0 flex-1' + (recent.length >= BEEN_HERE ? ' min-h-[2.3125rem] sm:min-h-0' : '')}>
               <ScrollRow label="Recent" className="flex items-center gap-1.5 py-0.5 pr-1">
                 {recent.slice(0, 6).map((r) => (
                   <EntryLink key={r.href} href={r.href} title={r.where}
@@ -454,11 +459,12 @@ export function AppHome({ game, pages, builders = 0 }: { game: AppGame; pages: P
         )}
       </div>
 
-      {newcomer && <NewHere gameId={game.id} shortTitle={game.shortTitle} pages={pages} spoilers={prefs.spoilers} onHide={() => hideNewHere(true)} />}
+      {newcomer && <NewHere early={!ready} gameId={game.id} shortTitle={game.shortTitle} pages={pages} spoilers={prefs.spoilers} onHide={() => hideNewHere(true)} />}
 
-      {game.routes.length > 0 && (ready
-        ? <RouteLine noun={noun} question={game.routeQuestion} when={game.routeWhen} routes={game.routes} route={prefs.route} onPick={(r) => setPrefs({ route: r })} />
-        : <span className="block h-12 animate-pulse rounded-2xl bg-card ring-1 ring-line" aria-hidden="true" />)}
+      {game.routes.length > 0 && <>
+        {!ready && <span className="shimmer hidden h-12 rounded-2xl group-data-picked/home:block" aria-hidden="true" />}
+        <RouteLine early={!ready} noun={noun} question={game.routeQuestion} when={game.routeWhen} routes={game.routes} route={prefs.route} onPick={(r) => setPrefs({ route: r })} />
+      </>}
 
       {/* Not launched yet: the votes that launch it (docs/games.md, slice 3). */}
       {game.building && <LaunchCard gameId={game.id} shortTitle={game.shortTitle} createdBy={game.createdBy} />}
@@ -475,10 +481,11 @@ export function AppHome({ game, pages, builders = 0 }: { game: AppGame; pages: P
         </Link>
       )}
 
+      {!ready && <ComingUpPlace next={next} />}
       {ready && !newcomer && <NextForYou gameId={game.id} pages={pages} route={prefs.route} spoilers={prefs.spoilers} hasRoutes={game.routes.length > 0} noun={noun} />}
 
       {/* What reached the app lately, as pieces; new since your last visit snaps solid (slice 1d). */}
-      <JustBuilt gameId={game.id} pages={pages} spoilers={prefs.spoilers} />
+      <JustBuilt gameId={game.id} pages={pages} built={builders > 0} spoilers={prefs.spoilers} />
 
       {/* No Page tiles (Matt, 2026-11-29): the bottom bar and the computer's sidebar already list every Page. */}
 

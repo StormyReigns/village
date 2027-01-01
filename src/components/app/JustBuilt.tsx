@@ -51,7 +51,17 @@ function BuiltPiece({ entry, block, color, delay }: { entry: Entry; block: Block
   );
 }
 
-export function JustBuilt({ gameId, pages, spoilers }: { gameId: string; pages: Page[]; spoilers: boolean }) {
+const HEAD = <><Hammer size={13} aria-hidden="true" /> Just built</>;
+/** The shelf's place, as tall as it comes out: its line of words, then pieces with their names. */
+const ShelfPlace = () => (
+  <div aria-hidden="true" className="surface rounded-2xl p-3 sm:p-4">
+    <p className="flex items-center gap-1.5 px-2 text-xs font-bold uppercase tracking-wide text-muted">{HEAD}</p>
+    <div className="mt-1 px-2"><div className="shimmer h-[3.75rem] rounded-xl sm:h-10" /></div>
+    <div className="mt-3 h-[8.3125rem] px-2"><div className="shimmer h-full rounded-xl" /></div>
+  </div>
+);
+
+export function JustBuilt({ gameId, pages, built, spoilers }: { gameId: string; pages: Page[]; /** Something has been, so its place is held till it's read. */ built: boolean; spoilers: boolean }) {
   const [rows, setRows] = useState<BuiltRow[] | null>(null);
   const [seen, setSeen] = useState<string | null | undefined>(undefined);
   const ranks = useBuilderRanks();
@@ -70,10 +80,10 @@ export function JustBuilt({ gameId, pages, spoilers }: { gameId: string; pages: 
     const db = browserClient();
     if (!db) return;
     let live = true;
-    // Asked once more if it fails; without it the shelf stays away, as it does before it's read.
+    // Asked once more if it fails; without it the shelf stays away.
     twice(() => db.from('drafts').select('id, action, block_key, decided_at, base_revision_id, card:cards(slug), author:profiles!drafts_author_id_fkey(display_name, username)')
       .eq('game_id', gameId).eq('status', 'stable').order('decided_at', { ascending: false }).limit(60))
-      .then(({ data, error }) => { if (live && !error) setRows((data ?? []) as unknown as BuiltRow[]); });
+      .then(({ data, error }) => { if (live) setRows((error ? [] : data ?? []) as unknown as BuiltRow[]); });
     return () => { live = false; };
   }, [gameId]);
 
@@ -95,7 +105,8 @@ export function JustBuilt({ gameId, pages, spoilers }: { gameId: string; pages: 
   // Each piece's card gets ready as the piece comes into view (on screen, not just scrolled to along the row): its
   // picture is fetched and its Page's links worked out while the page is idle, so a tap opens it at once. Only
   // what's seen, so a long shelf doesn't slow the home down.
-  const showing = Boolean(drops.length) && seen !== undefined;
+  // With its builders' titles, which would push the pieces down if they came after.
+  const waiting = !rows || !ranks || (drops.length > 0 && seen === undefined), showing = !waiting && drops.length > 0;
   useEffect(() => {
     const root = shelf.current;
     if (!showing || !root || !prefetch || !('IntersectionObserver' in window)) return;
@@ -111,8 +122,9 @@ export function JustBuilt({ gameId, pages, spoilers }: { gameId: string; pages: 
     return () => io.disconnect();
   }, [showing, prefetch, drops]);
 
+  if (waiting && built) return <ShelfPlace />;
   if (!showing) return null;
-  const fresh = newSince(drops, seen);
+  const fresh = newSince(drops, seen ?? null);
   // Snap from the front, where the eye is: the newest first, then along the shelf (some may be off-screen).
   const order = drops.flatMap((d) => d.items).filter((i) => fresh.has(i.key));
   const words = dropWords(drops[0].items, (b) => where.get(b)?.page.title);
@@ -122,7 +134,7 @@ export function JustBuilt({ gameId, pages, spoilers }: { gameId: string; pages: 
     <section ref={shelf} aria-labelledby="just-built" className="surface rounded-2xl p-3 sm:p-4">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-2">
         <h2 id="just-built" className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-muted">
-          <Hammer size={13} aria-hidden="true" /> Just built
+          {HEAD}
         </h2>
         {fresh.size > 0 && (
           <span className="text-xs font-bold" style={{ color: wordColor(GLITCH.violet) }}>{fresh.size} {fresh.size === 1 ? 'change' : 'changes'} since your last visit</span>

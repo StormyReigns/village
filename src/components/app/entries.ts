@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { stopGlide } from '@/lib/scroll-lock';
 import { useAddress } from '@/components/useAddress';
 
@@ -100,7 +100,8 @@ export function useRecentNow(gameId: string): Recent[] {
 
 export function useRecent(gameId: string) {
   const [recent, setRecent] = useState<Recent[]>([]);
-  useEffect(() => {
+  // Before the screen is drawn, so the home doesn't show a newcomer's for a moment first.
+  useLayoutEffect(() => {
     try {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- reading device storage after hydration
       setRecent(JSON.parse(localStorage.getItem(`village:${gameId}:recent`) ?? '[]'));

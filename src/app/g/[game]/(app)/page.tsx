@@ -6,6 +6,7 @@ import { getApp } from '@/lib/app-data';
 import { gameBuilderCredit } from '@/lib/credits-data';
 import { buildersOf } from '@/lib/live-credit';
 import { pageMeta } from '@/lib/page-meta';
+import { comesUp } from '@/lib/first-draw';
 import { AppHome } from '@/components/app/PageView';
 
 export async function generateStaticParams() {
@@ -36,6 +37,6 @@ async function Home({ params }: { params: PageProps<'/g/[game]'>['params'] }) {
   const routes = game.paths?.options.map((o) => ({ key: o.key, label: o.label })) ?? [];
   return (
     <AppHome game={{ id: game.id, shortTitle: game.shortTitle, title: game.title, routes, routeQuestion: game.paths?.question, routeWhen: game.paths?.when, building: game.status === 'building', createdBy: game.createdBy, madeBy: game.madeBy }}
-      pages={pages} builders={buildersOf(builders).length} />
+      pages={pages} next={comesUp(pages)} builders={buildersOf(builders).length} />
   );
 }
