@@ -206,6 +206,7 @@ test('a serious report says who reads it and what happens; the writer’s name c
   await expect(page.getByRole('radio')).toHaveCount(10);
   await reason('Private information').click();
   await expect(form).toContainText('Only the people who run the village see this one, and it comes first. The message may be hidden until they’ve read it.');
+  await shoot(page, 'report-may-be-hidden');
   await reason('Spam').click();
   await expect(form).not.toContainText('Only the people who run');
   await reason('Someone may hurt themselves').click();
