@@ -88,9 +88,10 @@ export function BuilderHeadline({ profileId, name, title, stars, badges, founder
   const { rows, failed, again } = useBuilderCredit(profileId);
   const card = useRef<HTMLDivElement>(null);
   const all = rows ? addUp(rows) : NONE;
-  const total = builtWords(all);
-  const perGame = (rows ?? []).filter((r) => r.entries + r.fixes > 0);
   const gameOf = (id: string) => games.find((g) => g.id === id);
+  // Live means in a game that's here: one that's been taken down isn't counted, named or linked. Credit from others stays.
+  const here = (rows ?? []).filter((r) => gameOf(r.game)), perGame = here.filter((r) => r.entries + r.fixes > 0);
+  const total = builtWords(here.length ? addUp(here) : NONE);
 
   return (
     <section aria-label="What they built" data-builder-headline>
@@ -119,7 +120,7 @@ export function BuilderHeadline({ profileId, name, title, stars, badges, founder
             <p data-headline className="mt-4 font-display text-xl leading-snug text-signal">{total}</p>
             <ul className="mt-1.5 grid gap-0.5 text-sm text-white/80">
               {perGame.map((r) => (
-                <li key={r.game}>{builtWords(r)} in <span className="font-bold text-white">{gameOf(r.game)?.shortTitle ?? r.game}</span></li>
+                <li key={r.game}>{builtWords(r)} in <span className="font-bold text-white">{gameOf(r.game)!.shortTitle}</span></li>
               ))}
             </ul>
           </>
@@ -149,7 +150,7 @@ export function BuilderHeadline({ profileId, name, title, stars, badges, founder
       )}
       {perGame.length > 0 && (
         <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs font-bold text-muted">
-          {perGame.map((r) => <Link key={r.game} href={`/g/${r.game}/credits`} className="hover:text-ink hover:underline">{gameOf(r.game)?.shortTitle ?? r.game} builders ›</Link>)}
+          {perGame.map((r) => <Link key={r.game} href={`/g/${r.game}/credits`} className="hover:text-ink hover:underline">{gameOf(r.game)!.shortTitle} builders ›</Link>)}
         </p>
       )}
       {you && total && <ShareCard card={card} name={name} />}

@@ -102,6 +102,21 @@ A saved page is written the first time it's opened after a deploy, and Vercel co
 - **`await connection()`** there keeps Next from sending the page's data twice.
 - **Pages are saved**, as before: Fortune's Weave's Items is 284 pieces with its links (152 before), all its Pages together about 1,300. The sitemap lists them, not the entries.
 - **Discord and the like** were never given the saved copy: for readers on its list Next draws the page each time.
+- **The home, the forum and the Workshop are saved without the game's entries** (Build 84): only the Pages and Blocks, and a version made from the entries
+  (`src/lib/whole-game.ts`). The browser gets the entries once, from `/api/entries/<game>?v=<version>`, and keeps them (`useWholeGame`). Posts and the home don't
+  wait for them; the home's guides, "Coming up" and search do, as do the forum's Workshop chats and the whole Workshop. If they can't be had, the page says so and offers "Try again". A test keeps them out.
+  The page asks for them before its scripts run (`preload`); asked for later, the forum's list filled in steps and jumped.
+- **A page isn't drawn again on a clock the first day** (Build 84): the two reads a build keeps (`app-data.ts`, `games-data.ts`) last a day, where Next's own default was 15 minutes. The
+  first redraw after a deploy saves a page whole, changed or not: 6,600 pieces if every page is opened, 3,470 now. A publish still refreshes at once; once it has, a page looks again each hour, which writes
+  nothing while nothing changed. A game's home and Builders page look each hour (credit), the forum homes every 5 minutes.
+- **Measured** on Pokopia's live content, in pieces of 8 KB, before and after Build 84: one field edit 2,386 → 737, a rename 3,480 → 1,039, a visit to the home after a deploy 2,944 → 1,623 on a
+  computer and 2,259 → 1,179 on a phone.
+- **A game or Page newer than the last deploy** is drawn for each visit by a twin address (`src/lib/fresh.ts`), with its share picture from `/og/page-card/g/<game>/app` or `/page/<page>`. Next, going
+  by the games it has seen, asks ahead for such a game's forum the usual way and gets a 404 in the console; the tap opens it all the same. The next deploy ends both.
+- **A Page is saved without the game's names** (Build 84): it links its own entries' names at once, and the rest come from `/api/names/<game>` (`entry-names.ts`). A
+  renamed entry used to change every Page. A guide asks for its related videos once those names are in.
+- **Unknown addresses save nothing** (Build 84, `src/lib/fresh.ts`), and neither do shared maps, plans, sheets and tier lists. A new screen under /g/<game>/ with
+  `generateStaticParams` needs its twin there; a test says so. A game or Page added since the last deploy opens as ever, drawn for each visit till the next one.
 
 ## Left for later
 

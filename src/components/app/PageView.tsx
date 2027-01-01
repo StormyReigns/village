@@ -18,7 +18,8 @@ import { useHold } from '@/components/chat/useHold';
 import { KeptChip, KeptPin, KeptPinsProvider, KeptStrip, RouteKeptProvider, useKeptGone } from '@/components/Kept';
 import { routeFilter, routeNoun } from '@/lib/kept';
 import { BlockView, type BlockContext } from './Blocks';
-import { TextLinksProvider, type TextLinkData } from './TextLinks';
+import { TextLinksProvider } from './TextLinks';
+import { useGameNames } from './entry-names';
 import { KinProvider } from '@/components/classes/kin';
 import type { Kin } from '@/lib/class-fit';
 import type { BlockLinks } from '@/lib/entry-links';
@@ -38,9 +39,10 @@ import { EntryHrefs } from './EntryAnchor';
 import { EarlyHands } from './EarlyHands';
 import { PageSearch } from './PageSearch';
 import { MyPlayProvider } from './MyPlay';
-import { partyPlaces, type PartyPlace } from '@/lib/my-play';
+import type { PartyPlace } from '@/lib/my-play';
+import type { GameOutline } from '@/lib/whole-game';
+import { useWholeGame } from '@/components/useWholeGame';
 import { entriesOf } from '@/lib/fields';
-import { completeness } from '@/lib/completeness';
 import { TINT } from './tint';
 import { AllQuestions, QuestionBar, type QPage } from '@/components/questions/Questions';
 import { CommunitiesCard } from '@/components/communities/Communities';
@@ -229,8 +231,8 @@ function BlockChips({ page, tint, count, counts, children }: { page: Page; tint:
   );
 }
 
-export function PageView({ game, page, openOnLoad, scrollTo, links = [], mentions, pages = [], questionsPage, kin, blockLinks, rosters, parties, sheetBlocks, sheetsHome }: {
-  game: AppGame; page: Page; openOnLoad?: string; scrollTo?: string; links?: TextLinkData['names'];
+export function PageView({ game, page, openOnLoad, scrollTo, mentions, pages = [], questionsPage, kin, blockLinks, rosters, parties, sheetBlocks, sheetsHome }: {
+  game: AppGame; page: Page; openOnLoad?: string; scrollTo?: string;
   mentions?: Record<string, Mention[]>;
   /** Units and classes: what this Page's cards know about the kin Block (src/lib/class-fit.ts). */
   kin?: Kin[];
@@ -248,7 +250,8 @@ export function PageView({ game, page, openOnLoad, scrollTo, links = [], mention
   sheetBlocks?: SheetBlock[];
   sheetsHome?: SheetsHome | null;
 }) {
-  const textLinks = useMemo(() => ({ game: game.id, names: links, terms: GLOSSARY[game.id] ?? {}, gameDates: IN_GAME_DATES.has(game.id) }), [links, game.id]);
+  const { names: links, settled: linksIn } = useGameNames(game.id, page);
+  const textLinks = useMemo(() => ({ game: game.id, names: links, settled: linksIn, terms: GLOSSARY[game.id] ?? {}, gameDates: IN_GAME_DATES.has(game.id) }), [links, linksIn, game.id]);
   // Arriving from a share link: open that entry (or bring that Block into view), then show
   // the usual Page address so the panel's arrows, close and Back work as normal. "resume" is kept: back from signing
   // in, or Resume on unsent work, it reopens the fix sheet on that card (useFixSheet), and the proxy sends ?e= links
@@ -401,12 +404,17 @@ function homePage(game: AppGame): Page {
  * The app's front page, built around looking something up (docs/app-design.md, slice 1): one big search,
  * what you opened lately, your route, the next thing to do, then every Page as a small tile.
  */
-export function AppHome({ game, pages, next, builders = 0 }: { game: AppGame; pages: Page[]; next: ComesUp; builders?: number }) {
+export function AppHome({ game, whole: sent, parties, filled, hint, next, builders = 0 }: {
+  game: AppGame;
+  /** Its Pages; their entries come a moment later (src/lib/whole-game.ts). What's said from them at once is worked out before: the rest here. */
+  whole: GameOutline; parties: PartyPlace[]; filled: { done: number; total: number }; hint: string; next: ComesUp; builders?: number;
+}) {
+  const whole = useWholeGame(game.id, sent), { pages } = whole, full = whole.state === 'ready';
   const [prefs, setPrefs, ready] = usePlayerPrefs(game.id);
   const recent = useRecent(game.id);
   const noun = routeNoun(game.routeQuestion);
   const kept = useMemo(() => routeFilter(prefs.route, game.routes, noun, () => setPrefs({ route: 'all' })), [prefs.route, game.routes, noun, setPrefs]);
-  const stand = useMemo(() => homePage(game), [game]), parties = useMemo(() => partyPlaces(game.id, pages), [game.id, pages]);
+  const stand = useMemo(() => homePage(game), [game]);
   const askPages = useMemo(() => pages.map((p) => ({ id: p.id, title: p.title, short: p.short, tint: p.tint })), [pages]);
   const [ticks] = useTicks(game.id);
   const [newHereHidden, hideNewHere] = useStored(`village:${game.id}:new-here-hidden`, false);
@@ -414,14 +422,11 @@ export function AppHome({ game, pages, next, builders = 0 }: { game: AppGame; pa
   // instead of "Coming up", whose first last chance is often chapters away for someone just starting.
   const newcomer = !newHereHidden && recent.length < BEEN_HERE && prefs.route === 'all' && ticks.size === 0;
 
-  // How filled in the game is: the Workshop's "78 of 148 filled in" (src/lib/completeness.ts).
-  const filled = useMemo(() => pages.flatMap((p) => p.blocks).map(completeness)
-    .reduce((a, c) => ({ done: a.done + c.done, total: a.total + c.total }), { done: 0, total: 0 }), [pages]);
   // A game still being built shows it on its front page, so early Builders see where to help.
   const building = game.building || filled.total < BUILT_COUNT || filled.done / filled.total < BUILT_SHARE;
 
   return (
-    <RouteKeptProvider value={kept}><MyPlayProvider gameId={game.id} page={stand} places={parties} route={prefs.route} routes={game.routes} noun={noun}><PeekProvider gameId={game.id} page={stand} pages={pages} route={prefs.route} routes={game.routes} spoilers={prefs.spoilers}>
+    <RouteKeptProvider value={kept}><MyPlayProvider gameId={game.id} page={stand} places={parties} route={prefs.route} routes={game.routes} noun={noun}><PeekProvider gameId={game.id} page={stand} pages={full ? pages : undefined} route={prefs.route} routes={game.routes} spoilers={prefs.spoilers}>
     <div className="group/home mt-3 grid grid-cols-1 gap-4 lg:mt-0" suppressHydrationWarning>
       {/* Till its code runs it's a newcomer's home, with the marks of someone who isn't one (src/lib/first-draw.ts). */}
       {!ready && <script dangerouslySetInnerHTML={{ __html: homeScript(game.id) }} />}
@@ -430,7 +435,7 @@ export function AppHome({ game, pages, next, builders = 0 }: { game: AppGame; pa
 
       <div className="grid grid-cols-1 gap-2.5">
         {/* The same search as every Page's, on the whole game (Build 63). Every route is searched: one from another route says so. */}
-        <PageSearch big gameId={game.id} gameName={game.shortTitle} pages={pages} askPages={askPages} route={ready ? prefs.route : 'all'} routes={game.routes} noun={noun} />
+        <PageSearch big gameId={game.id} gameName={game.shortTitle} whole={whole} hint={hint} askPages={askPages} route={ready ? prefs.route : 'all'} routes={game.routes} noun={noun} />
         {!ready && <span aria-hidden="true" className="hidden h-[2.3125rem] px-1 sm:h-7 group-data-recent/home:block"><span className="shimmer block h-7 rounded-full" /></span>}
         {recent.length > 0 && (
           // Scrolls like "Just built": a mouse wheel moves it sideways, and the arrows and the "how far along" bar show on
@@ -459,7 +464,7 @@ export function AppHome({ game, pages, next, builders = 0 }: { game: AppGame; pa
         )}
       </div>
 
-      {newcomer && <NewHere early={!ready} gameId={game.id} shortTitle={game.shortTitle} pages={pages} spoilers={prefs.spoilers} onHide={() => hideNewHere(true)} />}
+      {newcomer && <NewHere early={!ready} gameId={game.id} shortTitle={game.shortTitle} pages={pages} loading={whole.state === 'loading'} spoilers={prefs.spoilers} onHide={() => hideNewHere(true)} />}
 
       {game.routes.length > 0 && <>
         {!ready && <span className="shimmer hidden h-12 rounded-2xl group-data-picked/home:block" aria-hidden="true" />}
@@ -481,11 +486,11 @@ export function AppHome({ game, pages, next, builders = 0 }: { game: AppGame; pa
         </Link>
       )}
 
-      {!ready && <ComingUpPlace next={next} />}
-      {ready && !newcomer && <NextForYou gameId={game.id} pages={pages} route={prefs.route} spoilers={prefs.spoilers} hasRoutes={game.routes.length > 0} noun={noun} />}
+      {(!ready || (!full && !newcomer)) && <ComingUpPlace next={next} early={!ready} picked={prefs.route !== 'all'} />}
+      {ready && full && !newcomer && <NextForYou gameId={game.id} pages={pages} route={prefs.route} spoilers={prefs.spoilers} hasRoutes={game.routes.length > 0} noun={noun} />}
 
       {/* What reached the app lately, as pieces; new since your last visit snaps solid (slice 1d). */}
-      <JustBuilt gameId={game.id} pages={pages} built={builders > 0} spoilers={prefs.spoilers} />
+      <JustBuilt gameId={game.id} pages={pages} built={builders > 0} loading={!full} spoilers={prefs.spoilers} />
 
       {/* No Page tiles (Matt, 2026-11-29): the bottom bar and the computer's sidebar already list every Page. */}
 

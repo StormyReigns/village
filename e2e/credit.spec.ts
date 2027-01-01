@@ -234,3 +234,26 @@ test("Just built on a game's home asks once more when its list fails", async ({ 
   await expect(page.locator('#just-built')).toBeVisible();
   expect(asked.n).toBe(2);
 });
+
+// A game that was taken down has no pages to open (2027-01-01): what someone built there keeps its title, and that's all.
+for (const [whose, at] of [['a builder', '/u/newcomer'], ['your own', '/me']]) {
+  test(`${whose} profile never links to a game that was taken down, or names it`, async ({ page }) => {
+    const errors = watch(page);
+    await fakeSignIn(page, 30);
+    await fakeCredit(page, [{ game_id: 'fortunes-weave', entries: 2, fixes: 0, confirmed: 0, answers: 0 }, { game_id: 'gone-game', entries: 5, fixes: 1, confirmed: 3, answers: 0 }]);
+    const draft = (n: number, game_id: string, title: string, status: string) => ({ id: `77777777-7777-4777-8777-77777777777${n}`, game_id, title, status, created_at: new Date(Date.now() - n * 3600_000).toISOString(), card_id: null, action: 'edit' });
+    await page.route(`${supabaseUrl()}/rest/v1/drafts*`, (r) => json(r, [draft(1, 'gone-game', 'Old lantern', 'stable'), draft(2, 'fortunes-weave', 'New lantern', 'stable'), draft(3, 'gone-game', 'Waiting lantern', 'open')]));
+    await page.goto(at);
+    await expect(page.getByRole('link', { name: /New lantern/ })).toBeVisible();
+    await expect(page.getByText('Old lantern')).toBeVisible();
+    await expect(page.getByRole('link', { name: /Old lantern|Waiting lantern/ })).toHaveCount(0);
+    await expect(page.locator('main a[href*="gone-game"]')).toHaveCount(0);
+    await expect(page.locator('main')).not.toContainText('gone-game');
+    // Yours still says what's waiting; on someone else's page it would ask for votes nobody can give.
+    await expect(page.getByText('Waiting lantern')).toHaveCount(at === '/me' ? 1 : 0);
+    await expect(page.locator('[data-headline]')).toHaveText('2 entries live');
+    await expect(page.locator('[data-confirmed]')).toHaveText('Confirmed by others: 3');
+    await shoot(page, `profile-gone-game${at === '/me' ? '-me' : ''}`);
+    expect(errors).toEqual([]);
+  });
+}

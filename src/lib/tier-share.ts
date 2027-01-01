@@ -23,8 +23,6 @@ export interface SharedList {
   updatedAt: string;
 }
 
-/** The made-up list the build uses for the page's shell: never a real list. */
-export const NO_LIST = '00000000-0000-0000-0000-000000000000';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -32,7 +30,7 @@ export async function getSharedList(gameId: string, listId: string): Promise<Sha
   'use cache';
   cacheTag(`tier-list:${listId}`);
   cacheLife('minutes');
-  if (!supabaseConfigured || !UUID.test(listId) || listId === NO_LIST) return null;
+  if (!supabaseConfigured || !UUID.test(listId)) return null;
   const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false } });
   const head = await db.from('tier_lists').select('id, block_key, profile_id, updated_at, title').eq('id', listId).eq('game_id', gameId).maybeSingle();
   if (head.error || !head.data) return null;

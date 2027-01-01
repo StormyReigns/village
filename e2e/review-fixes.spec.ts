@@ -78,7 +78,8 @@ for (const width of [320, 375]) {
     await expect(card).toContainText('suggest fixes');
     await expect(card).not.toContainText('Drafts');
     expect((await discord.boundingBox())!.y).toBeLessThan((await email.boundingBox())!.y);
-    await page.waitForTimeout(500); // the card's rise
+    // The card's rise, however long a busy computer takes over it: measured halfway, it's still a few px low.
+    await card.evaluate(async (el) => { for (let e: Element | null = el; e; e = e.parentElement) await Promise.all(e.getAnimations().map((a) => a.finished.catch(() => {}))); });
     const box = (await card.boundingBox())!;
     expect(box.x).toBeGreaterThanOrEqual(8);
     expect(box.x + box.width).toBeLessThanOrEqual(width - 8);

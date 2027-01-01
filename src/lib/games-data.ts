@@ -1,13 +1,17 @@
 import 'server-only';
 import { cache } from 'react';
-import type { Game } from '@/data/games';
+import { cacheLife } from 'next/cache';
+import { STARTER_GAMES, type Game } from '@/data/games';
 import { building } from './building';
 import { readGames } from './games-read';
 
 /** A build draws over a thousand pages, and each reads the list: each of its workers keeps it. */
 async function readForBuild(): Promise<Game[]> {
   'use cache';
-  return readGames();
+  const games = await readGames();
+  // As long as a game's own Pages (app-data.ts). The list in the code, for when the database couldn't be read, only a minute or so.
+  if (JSON.stringify(games) === JSON.stringify(STARTER_GAMES)) cacheLife('minutes'); else cacheLife('days');
+  return games;
 }
 
 /**

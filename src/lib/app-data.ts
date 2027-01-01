@@ -8,9 +8,14 @@ import { building } from './building';
 import { appTag } from './cache-tags';
 import { opener } from './pack';
 
-/** A build draws over a thousand pages from the same few games: each of its workers keeps what it read. */
+/**
+ * A build draws over a thousand pages from the same few games: each of its workers keeps what it read. A page it made is good for a day,
+ * or till something's published (the tag in readApp): left unsaid that's Next's 15 minutes, and the first time a page is drawn again after
+ * a deploy it's saved whole, changed or not (docs/database-use.md, "Pages Vercel saves").
+ */
 async function readForBuild(gameId: string): Promise<string> {
   'use cache';
+  cacheLife('days');
   return readApp(gameId);
 }
 

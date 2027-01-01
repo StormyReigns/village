@@ -28,24 +28,26 @@ import { inText, routeFilter } from '@/lib/kept';
  * good with the X; the home also stops showing it once someone has opened a few cards, picked a route or ticked
  * something (AppHome).
  */
-export function NewHere({ gameId, shortTitle, pages, spoilers, early, onHide }: {
-  gameId: string; /** In the page's own HTML, where someone who's been here isn't shown it. */ early: boolean; shortTitle: string; pages: Page[]; spoilers: boolean; onHide: () => void;
+export function NewHere({ gameId, shortTitle, pages, loading, spoilers, early, onHide }: {
+  gameId: string; /** In the page's own HTML, where someone who's been here isn't shown it. */ early: boolean; shortTitle: string; pages: Page[]; /** Its entries are on their way: the guides' places are held. */ loading: boolean; spoilers: boolean; onHide: () => void;
 }) {
   const guides = pages.flatMap((p) => p.blocks.filter((b) => b.type === 'guide')
     .flatMap((b) => b.entries.filter((e) => !e.header && (spoilers || !e.spoiler)).map((e) => ({ p, b, e })))).slice(0, 3);
+  const coming = loading && pages.some((p) => p.blocks.some((b) => b.type === 'guide'));
   return (
     <section aria-labelledby="new-here" className={'surface rounded-2xl p-3 sm:p-4' + (early ? ' group-data-back/home:hidden' : '')}>
       <div className="flex items-start gap-2 pl-2">
         <div className="min-w-0 flex-1 pt-1">
           <h2 id="new-here" className="font-display text-lg leading-tight">New to {shortTitle}?</h2>
           <p className="mt-1 text-sm text-muted">
-            {`A guide to the game, made by players. Type any name you see in the game into the search above, or ${guides.length ? 'start with these:' : 'open any Page.'}`}
+            {`A guide to the game, made by players. Type any name you see in the game into the search above, or ${guides.length || coming ? 'start with these:' : 'open any Page.'}`}
           </p>
         </div>
         <button onClick={onHide} aria-label="Hide this" className="tap grid size-10 shrink-0 place-items-center rounded-full text-muted hover:bg-card-2 hover:text-ink">
           <X size={18} aria-hidden="true" />
         </button>
       </div>
+      {coming && <div aria-hidden="true" className="mt-2 grid gap-0.5">{[0, 1, 2].map((n) => <div key={n} className="shimmer h-[3.25rem] rounded-xl" />)}</div>}
       {guides.length > 0 && (
         <ul className="mt-2 grid grid-cols-1 gap-0.5">
           {guides.map(({ p, b, e }) => {
@@ -106,14 +108,14 @@ export function RouteLine({ noun, question, when, routes, route, early, onPick }
 }
 
 /** The place of "Coming up" till it's known what is: as tall as a last chance, and the way to a party. For someone who's been here only. */
-export function ComingUpPlace({ next }: { next: ComesUp }) {
+export function ComingUpPlace({ next, early, picked }: { next: ComesUp; /** In the page's own HTML; after it, while the game's entries are on their way. */ early: boolean; picked: boolean }) {
   if (!next.chance && !next.party) return null;
   return (
-    <div aria-hidden="true" className="surface hidden rounded-2xl p-3 sm:p-4 group-data-back/home:block">
+    <div aria-hidden="true" className={'surface rounded-2xl p-3 sm:p-4' + (early ? ' hidden group-data-back/home:block' : '')}>
       <p className="px-2 text-xs font-bold uppercase tracking-wide text-muted">Coming up</p>
       <ul className="mt-1.5 grid grid-cols-1 gap-0.5">
         {next.chance && <li className="h-[5.75rem] px-2 py-1.5 sm:h-[4.375rem]"><div className="shimmer h-full rounded-xl" /></li>}
-        {next.party && <PartyPlace className={next.party === 'picked' ? ' hidden group-data-picked/home:block' : ''} />}
+        {next.party && (early || picked || next.party === 'always') && <PartyPlace className={early && next.party === 'picked' ? ' hidden group-data-picked/home:block' : ''} />}
       </ul>
     </div>
   );

@@ -61,7 +61,7 @@ const ShelfPlace = () => (
   </div>
 );
 
-export function JustBuilt({ gameId, pages, built, spoilers }: { gameId: string; pages: Page[]; /** Something has been, so its place is held till it's read. */ built: boolean; spoilers: boolean }) {
+export function JustBuilt({ gameId, pages, built, loading, spoilers }: { gameId: string; pages: Page[]; /** Something has been, so its place is held till it's read. */ built: boolean; /** The game’s entries are on their way. */ loading: boolean; spoilers: boolean }) {
   const [rows, setRows] = useState<BuiltRow[] | null>(null);
   const [seen, setSeen] = useState<string | null | undefined>(undefined);
   const ranks = useBuilderRanks();
@@ -106,7 +106,7 @@ export function JustBuilt({ gameId, pages, built, spoilers }: { gameId: string; 
   // picture is fetched and its Page's links worked out while the page is idle, so a tap opens it at once. Only
   // what's seen, so a long shelf doesn't slow the home down.
   // With its builders' titles, which would push the pieces down if they came after.
-  const waiting = !rows || !ranks || (drops.length > 0 && seen === undefined), showing = !waiting && drops.length > 0;
+  const waiting = loading || !rows || !ranks || (drops.length > 0 && seen === undefined), showing = !waiting && drops.length > 0;
   useEffect(() => {
     const root = shelf.current;
     if (!showing || !root || !prefetch || !('IntersectionObserver' in window)) return;

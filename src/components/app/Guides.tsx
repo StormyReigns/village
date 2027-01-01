@@ -20,7 +20,7 @@ import type { RouteOption } from './EntryPanel';
 import { symbolFor } from './symbols';
 import { rememberEntry, useOpenHere, useTicks } from './entries';
 import { useCapturing } from '@/components/capture/capturing';
-import { RichText, TextCards, useEntryNames, useTextGame } from './TextLinks';
+import { RichText, TextCards, useEntryNames, useNamesSettled, useTextGame } from './TextLinks';
 import { WalkBar, WalkFrame, WalkSteps, type WalkHere } from './Walkthrough';
 import { EntryAnchor } from './EntryAnchor';
 import { entryMark } from './find-entry';
@@ -265,8 +265,8 @@ export function GuideCard({ entry, block, route, routes, color = 'var(--ink)', s
   const parts = at('body', 'section', 'chart');
   const card = sample ? null : cardIdOf(entry) ?? null;
   // Its own videos, then those on the entries and Blocks it links to (docs/blocks/videos.md, "On a guide").
-  const names = useEntryNames(), { targets } = useBlockLinks();
-  const related = useMemo(() => (card ? relatedTo(entry, block, { names, titles: targets, route, spoilers }) : null), [card, entry, block, names, targets, route, spoilers]);
+  const names = useEntryNames(), settled = useNamesSettled(), { targets } = useBlockLinks();
+  const related = useMemo(() => (!card ? null : settled ? relatedTo(entry, block, { names, titles: targets, route, spoilers }) : 'later'), [card, settled, entry, block, names, targets, route, spoilers]);
   // A walkthrough (Walkthrough.tsx): its sections, and the videos that play in its steps instead of in the list above them.
   const stepsF = parts.find((f) => f.kind === 'steps'), text = stepsF && forRoute(valueOf(entry, stepsF), route);
   const walk = useWalkOf(text);

@@ -9,14 +9,19 @@ import { classKin } from '@/lib/class-fit';
 import { sheetBlocks, sheetsHome } from '@/lib/player-sheets';
 import { PageView } from '@/components/app/PageView';
 import { partyPlaces } from '@/lib/my-play';
-import { entryLinks, findItem, itemParam, mapMentions, resolveItem, sharePath } from '@/data/pages/links';
+import { findItem, itemParam, mapMentions, resolveItem, sharePath } from '@/data/pages/links';
 import { blockLinks, withLinkMentions } from '@/lib/entry-links';
 import { getShareInfo } from '@/lib/share-card';
 import { withVersion } from '@/lib/share-version';
 import { cardPath } from '@/lib/share-embed';
-import { pageMeta } from '@/lib/page-meta';
+import { pageMeta, withCard } from '@/lib/page-meta';
+import { pageCard } from '@/lib/page-cards';
 import { shareFacts } from '@/lib/share-facts';
 import { EntryWords, ListsLater } from '@/components/app/EntryWords';
+import { FRESH } from '@/lib/fresh';
+import AppHomePage, { generateMetadata as homeMeta } from '../../page';
+import BuildersPage, { generateMetadata as buildersMeta } from '../../credits/page';
+import AppPage, { generateMetadata as appPageMeta } from '../page';
 
 // A shared Block or entry: /g/fortunes-weave/items/paradise-fish. It shows the Page with
 // that entry open (or that Block in view), and gives Discord and other apps a proper
@@ -34,8 +39,13 @@ async function find(params: PageProps<'/g/[game]/[page]/[item]'>['params']) {
   return { game, page, hit };
 }
 
-export async function generateMetadata({ params }: PageProps<'/g/[game]/[page]/[item]'>): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: PageProps<'/g/[game]/[page]/[item]'>): Promise<Metadata> {
   const { game: gameId, page: pageId, item } = await params;
+  if (item === FRESH) {
+    if (pageId === 'credits') return buildersMeta({ params, searchParams });
+    return pageId === FRESH ? withCard(await homeMeta({ params, searchParams }), pageCard('g', gameId, 'app').url)
+      : withCard(await appPageMeta({ params, searchParams }), pageCard('g', gameId, 'page', pageId).url);
+  }
   // Everything the preview says comes from one place (src/lib/share-card.ts), shared with the card
   // picture and Discord's embed: spoiler-safe, dated, and under Discord's length limit.
   const info = await getShareInfo(gameId, pageId, item);
@@ -57,17 +67,20 @@ export async function generateMetadata({ params }: PageProps<'/g/[game]/[page]/[
  */
 const TO_STEP = `(function(){var s=new URLSearchParams(location.search).get('step'),n=0;if(!/^[a-z0-9]{6}$/.test(s||''))return;(function go(){var e=document.querySelector('[data-spot="'+s+'"]'),b=document.querySelector('.top-bar');if(e&&e.offsetParent)scrollBy({top:e.getBoundingClientRect().top-(b?b.offsetHeight:0)-56,behavior:'instant'});else if(n++<200)requestAnimationFrame(go)})()})()`;
 
-export default function SharedItem({ params }: PageProps<'/g/[game]/[page]/[item]'>) {
+export default function SharedItem({ params, searchParams }: PageProps<'/g/[game]/[page]/[item]'>) {
   return (
     <Suspense fallback={<div className="mt-3 h-96 animate-pulse rounded-2xl bg-card" />}>
-      <Loaded params={params} />
+      <Loaded params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function Loaded({ params }: { params: PageProps<'/g/[game]/[page]/[item]'>['params'] }) {
+async function Loaded({ params, searchParams }: Pick<PageProps<'/g/[game]/[page]/[item]'>, 'params' | 'searchParams'>) {
   // For this visit only: without it Next sends the page's data a second time, for the browser to keep.
   await connection();
+  // The game's home, its Builders page or a Page, which the site wasn't built with (src/lib/fresh.ts).
+  const { page: at, item: part } = await params;
+  if (part === FRESH) return at === FRESH ? <AppHomePage params={params} searchParams={searchParams} /> : at === 'credits' ? <BuildersPage params={params} searchParams={searchParams} /> : <AppPage params={params} searchParams={searchParams} />;
   const { game, page, hit } = await find(params);
   if (!game) notFound();
   if (!page || !hit) {
@@ -87,7 +100,7 @@ async function Loaded({ params }: { params: PageProps<'/g/[game]/[page]/[item]'>
   // the one guide, in place of the list).
   const panel = hit.block.type === 'collection' || hit.block.type === 'checklist' || hit.block.type === 'characters' || hit.block.type === 'items' || hit.block.type === 'classes' || hit.block.type === 'guide';
   const view = (
-    <PageView game={{ id: game.id, shortTitle: game.shortTitle, title: game.title, routes, routeQuestion: game.paths?.question }} page={page} parties={partyPlaces(game.id, pages)} links={entryLinks(game.id, pages)} mentions={withLinkMentions(mapMentions(game.id, pages, page), linked, page)} kin={classKin(game.id, pages, page)} blockLinks={linked}
+    <PageView game={{ id: game.id, shortTitle: game.shortTitle, title: game.title, routes, routeQuestion: game.paths?.question }} page={page} parties={partyPlaces(game.id, pages)} mentions={withLinkMentions(mapMentions(game.id, pages, page), linked, page)} kin={classKin(game.id, pages, page)} blockLinks={linked}
       sheetBlocks={page.blocks.some(isSheets) ? sheetBlocks(pages) : undefined}
       sheetsHome={sheetsHome(pages)}
       openOnLoad={hit.entry && panel ? `${hit.block.id}.${hit.entry.id}` : undefined}
