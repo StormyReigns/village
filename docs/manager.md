@@ -175,6 +175,13 @@ Then write Build 73 from his picks (a database change is likely: a saved link be
   full suite, Build 78a's checks and SQL. One at a time; each merge needs Matt's yes; all done by 7:30am or not started.
 - **Matt picked 1B, 2A, 3B, 4B, 5A from pictures 7** (about 10am; he wrote "Build 77" but meant these). He doesn't know what the bell
   ("Remind me") does: asked him whether to keep it. Build 78b written (`docs/builds.md`), quiet part in the Build 73 chat, stacked on 78a.
+- **12:15am 2027-01-01: Build 81a is ready for Matt.** Rebased on main, every database check and the full suite passed (1,343/0),
+  tip `ed7cfe2` plus one small app fix to come. Its SQL (560 lines after the first review's fixes) had a second independent review:
+  safe to run, nothing from the 31st's migrations reverted. Copy for Matt: `.claude/sql/20270127000000_votes_that_count.sql`; the
+  readout's first eight columns should be true. **Merge its branch straight after he runs it** (the old launch card can show a wrong
+  count until then). `.claude/sql/20270126000000_rights_form_after.sql` is also ready, for after he has seen the check on `/concern`.
+  The shared local database already has 27, so other branches' launch and vote tests may differ until 81a is merged.
+  `ux-fixes-2` (5 commits, the Build 75 chat) has the suite; `ux-fixes-1` (8 commits, the Build 74 chat) is next.
 - **Pictures 14 are with Matt (about 11:20pm 2026-12-31):** https://claude.ai/artifact/J4YMBVX4BPbvhCgm9V9U79 (`options-14.html`):
   six picks from the experience audit. Its own: 1A a worded "Mark as yours" line on the card, 2B "Looks right" / "Looks wrong"
   under the words that changed, 3A a small "…" on each message with Report for everyone (signed out needs a second kind of form,
