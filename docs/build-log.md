@@ -3,6 +3,14 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2027-01-01: A check that the migrations folder matches live (db-compare)
+
+- **`npm run db:compare`** puts the newest copy of live beside a database built from `supabase/migrations` and lists what differs, in about a minute. With `--with <folder>` it also says whether a branch's new SQL would run on live. Both databases are throwaways on this PC; live is never asked anything.
+- **First run**: one difference, an old function (`share_tier_list` with three parts) that the folder makes and live doesn't have. The site doesn't use it.
+- **Areas**: `scripts/db-compare.mjs`, `scripts/compare/schema.mjs` (new); shared: `package.json` (one command). **Migrations**: none. **Spec**: docs/db-compare.md.
+- **Checked**: its unit tests, the type check, lint, and real runs on the copy of 2026-12-31. No screen changed, so no browser tests.
+- **Open**: a migration that drops the old function, so the answer becomes SAME.
+
 ## 2027-01-01: Page colors you can read, in every shade and skin
 
 - **Small words in a Page's color read at 4.5 to 1 or better** on a card, a box inside it, the Page's tint and a tag. Pokopia in Pixel was the worst (3.1 to 4.0). Each Page color has a word color beside it: the same hue, darkened only as far as it needs. Gems, tiles and backgrounds didn't change; nor did Fantasy.

@@ -60,6 +60,7 @@ site's.
 
 - Nothing is left out: `supabase/migrations` holds only what was run on live, or is next to be. Two files that never were are in
   `supabase/not-run` (its README), which nothing reads.
+- Whether the folder still builds what live has: `npm run db:compare` (docs/db-compare.md).
 - The Supabase command-line tool is never linked to the live project. Live has no list of which migrations ran, so a push from it would
   try them all again. SQL still goes to live by hand, in the SQL Editor.
 - The local gateway is taught one thing the live one does: to take the public key out of an address (`openGate`).
