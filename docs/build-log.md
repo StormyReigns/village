@@ -11,7 +11,7 @@ earlier builds are in git and in each spec.
 - **The form says what's true**: the picture usually blurs at once, unless staff have looked at it before and put it back.
 - **One more thing on the screen**, and why: it's the one form anyone can send without an account. Someone signed in never sees it.
 - **Areas**: `/concern`, `/api/concern`, `src/lib/human-check.ts`; shared: `.env.example`, `scripts/local-db.mjs` (test keys), `package.json`. **Migrations**: `20270125000000_rights_form.sql` (Matt ran it 2026-12-31); `20270126000000_rights_form_after.sql`, only once this is live, **not run yet**: nothing in the site needs it. **Specs**: docs/staff.md, "Concerns".
-- **Open**: the privacy page needs a line about Cloudflare when it's written. The build and the browser tests haven't been run on this yet.
+- **Open**: the privacy page needs a line about Cloudflare when it's written.
 
 ## 2026-12-31: One name each
 
@@ -20,7 +20,6 @@ earlier builds are in git and in each spec.
 - **The team's names** are compared the same way, and beside a staff word too. "Matthew" is fine where the Admin is Matt.
 - **Gone**: seeing your Discord name on your own screens when others see your username.
 - **Areas**: signing up, the profile's name form; shared: `useVillager.ts`, `e2e/helpers.ts`, `package.json`. **Migrations**: `20270124000000_one_name_each.sql` (Matt ran it 2026-12-31). **Specs**: docs/staff.md, "Names".
-- **Open**: the browser tests haven't been run on this yet.
 
 ## 2026-12-31: Putting an entry back, and undoing a sheet: the database part
 
@@ -34,7 +33,6 @@ earlier builds are in git and in each spec.
 - **While it's down** it's off every list, its pages don't open, its chats are closed and search leaves them out. Nothing is deleted, and it comes back as it was.
 - **Gone**: the browser's own "are you sure" box on the launch card, and the site filling in a game from `src/data/games.ts` that the database doesn't list.
 - **Areas**: Staff room, launch card, mod log; shared: `games-read.ts`, `src/app/actions.ts`, `package.json`. **Migrations**: `20270122000000_take_a_game_down.sql` (Matt ran it 2026-12-31). **Specs**: docs/staff.md, "Taking a game down"; docs/games.md.
-- **Open**: the browser tests haven't been run on this yet.
 
 ## 2026-12-31: Who can see and close a report
 
@@ -43,7 +41,6 @@ earlier builds are in git and in each spec.
 - **A report stays open** until one of those staff closes it, whatever happens to the thing it's about.
 - **Gone** for a starter: the number, the reasons, the notes and "It's fine, dismiss".
 - **Areas**: Notice Board and its Communities part, the red outline in chats, Staff room, feed and log; shared: `useVillager.ts` (`chosenIn` replaces `appointed`), `e2e/helpers.ts`, `package.json`. **Migrations**: `20270121000000_who_closes_reports.sql` (Matt ran it 2026-12-31). **Specs**: docs/staff.md, "Reports"; docs/chat.md.
-- **Open**: the browser tests haven't been run on this yet.
 
 ## 2026-12-31: The migrations folder holds only what live has, and what sends "Your fix is live"
 
@@ -62,7 +59,6 @@ earlier builds are in git and in each spec.
 - **"Copy as image" fetches only public pictures from our own storage.** The other sites it draws from are the same.
 - **A comment** in `src/lib/supabase/server.ts` says what keeps someone signed in.
 - **Areas**: `.gitignore`, `src/app/api/picture/route.ts`, `src/lib/picture-proxy.ts`. **Migrations**: none.
-- **Open**: `share-cards.spec.ts` still to be run.
 
 ## 2026-12-31: The front page's gems: names in the box, and a small row that stays on a phone (Build 79)
 
@@ -73,7 +69,7 @@ earlier builds are in git and in each spec.
   "Any game"; the header's search icon on phones.
 - **Areas**: `src/components/home/` (`GameGem`, `HomeTiles`, `HomeFind`, `HomeBar`, new `FindPin`), `forum/useKeyboard.ts` (a `'fit'` mode), `globals.css`, `e2e/home-new.spec.ts`. **Migrations**: none.
   **Specs**: docs/home.md.
-- **Open**: written in quiet hours. The browser tests, layout shift and dropped frames on a slowed phone are still to be run; not tried on a real iPhone.
+- **Open**: layout shift and dropped frames on a slowed phone are still to be measured; not tried on a real iPhone.
 
 ## 2026-12-31: With a keyboard, and with less motion
 
