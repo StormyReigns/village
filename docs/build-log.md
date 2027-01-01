@@ -26,7 +26,7 @@ earlier builds are in git and in each spec.
 - **A card lights its pin**: a swipe or a first tap on a phone, hover on a computer. The lit card opens the place. A pin still opens it in one tap, and its card is in view after.
 - **The Page's search** brings the map to the top, slides the row to the place and lights it.
 - **Gone**: the Map · List switch, the List view of a map and its region chips. "Add my own pin" and "My pins" are under the row.
-- **Areas**: `PlaceCards.tsx`, `place-row.ts`, `scripts/perf-map-cards.mjs` (new), `PictureMap.tsx`, `MapBlock.tsx`; shared: `Blocks.tsx`, `find-entry.ts`. How the map is drawn is unchanged. **Migrations**: none.
+- **Areas**: `PlaceCards.tsx`, `place-row.ts`, `scripts/perf-map-cards.mjs` (new), `PictureMap.tsx`, `MapBlock.tsx`; shared: `Blocks.tsx`, `find-entry.ts`, `MapCanvas.tsx` (on a low computer screen the map is lower, so a whole card shows under it). **Migrations**: none.
   **Specs**: docs/blocks/world.md, docs/app-design.md.
 - **Open**: speed on a phone before and after, and a try on a real iPhone. 80b (more than one map, a map in Add Block) is its own build.
 

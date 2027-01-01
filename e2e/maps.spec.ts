@@ -200,12 +200,14 @@ test('a card lights its pin, then opens the place; closing it leaves both lit', 
   await shoot(page, 'map-card-lit');
   if (phone()) {
     // A second tap in the very same spot would be on the same card: one that shows whole stays under the finger.
-    await point(page, 0);
-    const at = Math.round((await cards(page).first().boundingBox())!.x);
+    // (The first isn't on the map, so it would open at once.)
+    await cards(page).nth(2).scrollIntoViewIfNeeded();
+    await expect(cards(page).nth(2)).toHaveAttribute('data-pin', '');
+    const at = Math.round((await cards(page).nth(2).boundingBox())!.x);
+    await point(page, 2);
     await page.waitForTimeout(500);
-    expect(Math.round((await cards(page).first().boundingBox())!.x)).toBe(at);
-    // Another card takes the light. Back to the first, and a second tap opens it.
-    await point(page, 0);
+    expect(Math.round((await cards(page).nth(2).boundingBox())!.x)).toBe(at);
+    // Another card has taken the light. Back to the first, and a second tap opens it.
     await expect(litPin(page)).not.toHaveAttribute('aria-label', name);
     await point(page, 1);
     await expect(litPin(page)).toHaveAttribute('aria-label', name);

@@ -97,7 +97,7 @@ export function PlaceCards({ block, groups, color, lit = null, hovered = null, o
   }, [bring, letGo]);
 
   return (
-    <div ref={box} data-place-cards data-capture-hide className="mt-1.5">
+    <div ref={box} data-place-cards data-capture-hide className="mt-1.5 [contain:inline-size]">
       <ScrollRow label={`Places in ${block.title}`} role="group" chips={groups.reduce((n, [, es]) => n + es.length, 0)} className="-mx-1 flex gap-4 px-1 py-1">
         {groups.map(([name, places]) => (
           <div key={name || '-'} role={name ? 'group' : undefined} aria-label={name || undefined} className="flex shrink-0 flex-col">
@@ -109,8 +109,8 @@ export function PlaceCards({ block, groups, color, lit = null, hovered = null, o
                 return (
                   <li key={e.id} data-place-card={e.id} {...(has ? { 'data-pin': '' } : {})} {...(on ? { 'data-lit': '' } : {})} {...entryMark(block.id, e.id)} {...holdMark(marks)} className="flex w-52 shrink-0 data-found:-outline-offset-3!">
                     <EntryAnchor block={block} entry={e}
-                      // A key press (0) is a choice already: only a finger has nothing to point with, so its first tap points.
-                      onOpen={(ev) => { letGo(); if (on || !has || !onLight || ev.detail === 0) onOpen(e); else { here.current = { id: e.id, by: 'tap' }; onLight(e.id); } }}
+                      // A key press (0) or a mouse is a choice already: only a finger has nothing to point with, so its first tap points.
+                      onOpen={(ev) => { letGo(); if (on || !has || !onLight || ev.detail === 0 || (ev.nativeEvent as PointerEvent).pointerType === 'mouse') onOpen(e); else { here.current = { id: e.id, by: 'tap' }; onLight(e.id); } }}
                       onPointerEnter={(ev) => { if (ev.pointerType === 'mouse' && has) onHover?.(e.id); }} onPointerLeave={(ev) => { if (ev.pointerType === 'mouse') onHover?.(null); }}
                       onFocus={(ev) => { if (has && ev.currentTarget.matches(':focus-visible')) onHover?.(e.id); }} onBlur={() => onHover?.(null)}
                       className={'flex w-full flex-col gap-1.5 rounded-2xl p-2.5 text-left ' + (on ? 'bg-[color-mix(in_srgb,var(--signal)_24%,var(--card))] ring-2 ring-signal' : 'bg-card-2 ring-1 ring-line')}>

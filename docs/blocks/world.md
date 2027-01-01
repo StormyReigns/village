@@ -444,7 +444,7 @@ the map stays put while you look through them. It takes the List view's place: *
 - **A long list**: the region's name and count stand over its cards and stay at the row's left edge while they pass. By region is the order it starts with (the
   List started by level); inside a region, lowest level first, then A to Z. A map with one region has no names over it. With more than 8 places the order is on the line between
   map and row, beside "2 of 40 cleared"; an order that isn't by region has no region names.
-- **Finding one**: the Page's search. It brings the map to the top, slides the row to the card and lights the pin; before, a find on a map opened the place. The map's group chips filter pins
+- **Finding one**: the Page's search. It brings the map to the top (its group chips go under the header), slides the row to the card and lights the pin; before, a find on a map opened the place. The map's group chips filter pins
   and cards together. The List's own region chips are gone: the row is by region already.
 - **"Add my own pin" and "My pins"** (games without My map) are right under the row. In full screen it's a tool on the map, as before.
 - **Full screen** has no row: the map has the whole screen, and pins open places there.
@@ -462,7 +462,8 @@ the map stays put while you look through them. It takes the List view's place: *
 
 **Costs**: about one and a half cards show at a time on a phone, so 40 places are slower to skim than 40 rows were. The names of regions and the search are what make up for it.
 
-**How the map is drawn is unchanged** (`MapCanvas.tsx` isn't touched): lighting and gliding use what it already had. **Not tried on a real iPhone.**
+**How the map is drawn is unchanged**: lighting and gliding use what it already had. Only its height gives way (`cards` on `MapCanvas`): on a computer screen under about
+900 px tall the map is lower, down to 320 px, so a whole card shows under it. A wide map then has an empty band at each side. On a phone nothing changes. **Not tried on a real iPhone.**
 
 **Code:** `PlaceCards.tsx` (the row), `place-row.ts` (which card a swipe stopped on; tested), `PictureMap.tsx`, `MapBlock.tsx`, `Blocks.tsx`, `find-entry.ts`
 (`data-find-home`: what a search brings to the top instead of the card). **Tests:** `e2e/maps.spec.ts`, `map-pins.spec.ts`, `own-pins.spec.ts`. **Speed:** `scripts/perf-map-cards.mjs`.

@@ -171,7 +171,7 @@ export function PictureMap({ block, ctx, map, places, groups: order, onOpenPlace
   ) : null;
 
   return (
-    <div data-find-home className={'mt-1.5 sm:mt-4 ' + FIND_HOME}>
+    <div className="mt-1.5 sm:mt-4">
       {groups.length > 0 && (
         // The Profiles strip's scroller: arrows at whichever end has more, the wheel scrolls it, no bar.
         <ScrollRow role="group" label="Show on the map" className="-mx-1 mb-1 flex items-center gap-1.5 px-1 py-1 [contain:inline-size]">
@@ -192,7 +192,8 @@ export function PictureMap({ block, ctx, map, places, groups: order, onOpenPlace
           })}
         </ScrollRow>
       )}
-      <MapCanvas src={src} pic={map} alt={`Map of ${block.title}`} pins={own.pins.length ? [...pins, ...own.pins] : pins} selected={own.placing ? null : hovered ?? own.picked ?? picked} tint={ctx.tint}
+      <div data-find-home className={FIND_HOME}>
+      <MapCanvas cards src={src} pic={map} alt={`Map of ${block.title}`} pins={own.pins.length ? [...pins, ...own.pins] : pins} selected={own.placing ? null : hovered ?? own.picked ?? picked} tint={ctx.tint}
         onPin={own.placing ? undefined : (id) => { if (own.tap(id)) setZonePick(null); else { own.done(); tapPin(id); } }} focus={focus} overlay={own.banner ?? overlay} credit={map.credit}
         labels={map.labels} zones={zones} layers={layers} onLayers={setLayers} pickedZone={zonePick} bar={own.bar ?? zoneCard} {...own.canvas}
         onZone={zones.length || own.picked ? tapZone : undefined} />
@@ -203,6 +204,7 @@ export function PictureMap({ block, ctx, map, places, groups: order, onOpenPlace
       </div>
       <PlaceCards block={block} groups={row} color={`var(--${ctx.tint})`} lit={picked} hovered={hovered} onLight={light} onHover={setHovered}
         pinned={(e) => Boolean(spotOf(e))} cleared={(e) => ticks.has(clearKey(block, e))} onOpen={openCard} />
+      </div>
       {own.under}
       <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 px-1 text-xs text-muted empty:hidden">
         {zones.length > 0 && <span>Point at an area on the map (or tap it) for its name.</span>}
