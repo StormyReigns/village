@@ -108,7 +108,7 @@ export function EarlierVersions({ gameId, card, block, routes, onDone }: {
                           {/* Not a form of its own: it can sit inside the entry's, where Enter would send that. */}
                           <input value={why} onChange={(e) => setWhy(e.target.value)} maxLength={300} aria-label="Why? You can leave this out"
                             onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (!busy) void put(v); } }}
-                            placeholder="Why? (optional, everyone can read it)"
+                            placeholder="Why? (optional, public)"
                             className="w-full rounded-full bg-card px-3 py-2 ring-1 ring-line outline-none placeholder:text-muted focus:ring-2 focus:ring-sky" />
                           <button type="button" onClick={() => put(v)} disabled={busy}
                             className="inline-flex items-center gap-1.5 justify-self-start rounded-full bg-ink px-4 py-2 font-bold text-paper disabled:opacity-50">
