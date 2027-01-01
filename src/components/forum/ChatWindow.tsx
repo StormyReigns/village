@@ -38,11 +38,11 @@ export function subjectHref(gameId: string, info: ThreadInfo, draft: LiveDraft |
 
 const contentOf = (info: ThreadInfo | null) => (info && info.kind !== 'setup' ? info.entry ?? info.drafts.at(-1)?.content : null);
 
-/** Who sent the update that's waiting, and how many more there are. */
-function WaitingLine({ draft, more }: { draft: LiveDraft; more: number }) {
+/** Who sent the update that's waiting, and how many more there are. `marks`: with their titles, which come later and can take a second line, so not in a list. */
+function WaitingLine({ draft, more, marks = true }: { draft: LiveDraft; more: number; marks?: boolean }) {
   return (
     <span className="block text-sm text-muted">
-      {draft.action === 'edit' && draft.cardId ? 'A fix' : DOES[draft.action]} by <BuilderName person={draft.author} link={false} stars={false} />{more > 0 ? `, and ${more} more waiting` : ''}
+      {draft.action === 'edit' && draft.cardId ? 'A fix' : DOES[draft.action]} by <BuilderName person={draft.author} link={false} stars={false} marks={marks} />{more > 0 ? `, and ${more} more waiting` : ''}
     </span>
   );
 }
@@ -74,7 +74,7 @@ export function Subject({ gameId, info }: { gameId: string; info: ThreadInfo }) 
  * A live window into a chat that lives elsewhere, in a game forum's lists: its path, what it's about, its latest three messages and a box that
  * replies in the chat itself. The whole box opens its chat; a small link goes to the thing in the app (Matt, 2026-12-24:
  * the other way round, people landed on her card when they wanted the talk). With an update waiting for votes it wears the ghost look, with
- * the words that change and the pair that checks them.
+ * two lines of what changes and the pair that checks it, as tall before the entries are in as after ("See it" has the whole change).
  */
 export function ChatWindow({ gameId, info, names = 'ready', messages, live, me, at, onSent }: {
   gameId: string;
@@ -114,12 +114,12 @@ export function ChatWindow({ gameId, info, names = 'ready', messages, live, me, 
       <div className="@container mt-1"><div className="flex min-h-11 items-center gap-3">
         <ThingIcon block={info?.block} page={info?.block?.page} content={contentOf(info)} />
         <div className="min-w-0 flex-1">
-          <h3 className="break-words font-display text-lg leading-tight">{unnamed && names === 'loading' ? <span className="shimmer block w-40 max-w-full rounded-md" aria-label="Loading">&nbsp;</span> : title}</h3>
-          {draft && <WaitingLine draft={draft} more={waiting.length - 1} />}
+          <h3 className={(draft ? 'truncate' : 'break-words') + ' font-display text-lg leading-tight'}>{unnamed && names === 'loading' ? <span className="shimmer block w-40 max-w-full rounded-md" aria-label="Loading">&nbsp;</span> : title}</h3>
+          {draft && <WaitingLine draft={draft} more={waiting.length - 1} marks={false} />}
         </div>
         {thing && <Link href={thing} aria-label={draft ? `See the update to ${title}` : `See ${title} in the app`} className="tap relative inline-flex h-8 shrink-0 items-center gap-0.5 rounded-full px-2 text-xs font-bold text-muted hover:bg-card-2 hover:text-ink">{draft ? 'See it' : 'See in app'} <ArrowUpRight size={13} aria-hidden="true" /></Link>}
       </div></div>
-      {draft && <WaitingBox draft={draft} info={info!} live={live} me={me} className="mt-2.5" />}
+      {draft && <WaitingBox draft={draft} info={info!} live={live} me={me} list={names} className="mt-2.5" />}
       {talk.length > 0 && <ul className="mt-2.5 grid gap-2 [&_a]:relative" aria-label="Latest messages">{talk.slice(-3).map((m) => <Message key={m.id} m={m} me={me} live={live} compact />)}</ul>}
       <div className={'relative mt-2.5' + (me === null ? ' w-fit' : '')}>
         {me === null ? <SignInPrompt next={home} forWhat="join the talk" className="tap text-sm font-bold underline underline-offset-2">Sign in to reply</SignInPrompt>

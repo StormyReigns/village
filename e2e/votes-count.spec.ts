@@ -21,7 +21,9 @@ for (const mod of [true, false]) {
     const ghost = page.locator('[data-ghost="waiting"]');
     await expect(ghost.getByRole('button', { name: 'Looks right' })).toBeVisible();
     const split = ghost.getByText('3 right · 1 wrong · 2 more don’t count yet');
-    if (mod) { await expect(split).toBeVisible(); await shoot(page, 'votes-count-mod'); }
+    // A phone's list has no room for the count beside the pair: it's in the chat.
+    if (mod && page.viewportSize()!.width < 640) { await ghost.locator('[data-to-chat]').click(); await expect(page.locator('[data-draft-line]')).toBeVisible(); await expect(page.locator('[data-draft-line]').getByText('3 right · 1 wrong')).toBeVisible(); await shoot(page, 'votes-count-mod'); }
+    else if (mod) { await expect(split).toBeVisible(); await shoot(page, 'votes-count-mod'); }
     else { await expect(ghost).not.toContainText('count yet'); await expect(split).toHaveCount(0); }
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
     expect(errors).toEqual([]);

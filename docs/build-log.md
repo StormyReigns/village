@@ -50,6 +50,7 @@ earlier builds are in git and in each spec.
 
 - **One way to check an update**: "Looks right" / "Looks wrong" in the same box as the words that changed, on the card, in the chat and in the forum. Nothing opens or closes. "Looks wrong" offers one line, "What's in your game?".
   **Gone**: the wide yellow "I saw this in my game", "2 players saw this" (the front page's too), the line over the card, the chat's "Vote" button, "Matches mine", "Different in mine", and "Show in my app" before you've said it looks right.
+- **In the forum's list** the box never changes height: the pair, and two lines of the change whose place is held till the game's entries are in. The whole change is one tap away.
 - **Holding a message**: one gives a little and says "Hold a message for more", twice at most, signed out too (it slid aside three times before). "Feedback or report" is "Report".
 - **Signed out, Report** opens the form with the message in it, no account needed.
 - **A visitor's serious report calls the staff** at once too, like everyone's (with Build 88).
