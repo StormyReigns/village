@@ -1,5 +1,6 @@
 'use client';
 
+import { callStaff } from '@/lib/call-staff';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Entry } from '@/data/pages';
 import { asked } from '@/components/asked';
@@ -302,5 +303,6 @@ export async function reportReason(id: string, reason: string, meId: string | un
   const db = browserClient();
   if (!db || !meId) return 'Sign in to report.';
   const { error } = await db.from('flags').insert({ tier_placement_id: id, reason, reporter_id: meId });
+  if (!error) callStaff(reason);
   return error ? (/duplicate key|unique/i.test(error.message) ? 'You already reported it. A moderator will take a look.' : tierError(error.message)) : null;
 }

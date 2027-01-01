@@ -79,6 +79,35 @@ test('one visitor sends a few', () => {
   assert.equal(visitorMay(c, 'b', 0), true);
   assert.equal(visitorMay(c, 'a', CAPS.again), true);
 });
+test('kept: the database decides, a loop asks it once a minute, and without it this server counts', async () => {
+  const counts = noCounts(), asked: [string, boolean, number, string][] = [], sent: string[] = [], quiet = console.error;
+  const post = (async (_: string, i: RequestInit) => { sent.push((JSON.parse(String(i.body)) as { content: string }).content); return new Response(null, { status: 204 }); }) as typeof fetch;
+  let says: number | null | Error = 4;
+  const keep = async (o: Oops, browser: boolean, times: number) => { asked.push([o.line, browser, times, o.build]); if (says instanceof Error) throw says; return says; };
+  const go = (o: Oops, now: number, hook: string | undefined = HOOK, browser = false) => sendOops(o, browser, { hook, keep, deploy: 'abc1234', counts, post, now });
+  console.error = () => {};
+  try {
+    assert.equal(await go(one({ line: 'row 1' }), 0), true);
+    assert.match(sent[0], /4 more like it/);
+    for (let i = 1; i < 500; i++) assert.equal(await go(one({ line: `row ${i}` }), i), false);
+    says = null;
+    assert.equal(await go(one({ line: 'row 7' }), CAPS.write), false);
+    assert.deepEqual(asked, [['row 1', false, 1, 'abc1234'], ['row 7', false, 500, 'abc1234']]);
+    says = 0;
+    assert.equal(await sendOops(one({ line: 'y' }), true, { hook: undefined, keep, deploy: '', counts, post, now: CAPS.write }), false, 'kept with no channel');
+    assert.equal(asked.length, 3);
+    says = new Error('x');
+    assert.equal(await go(one({ line: 'z' }), CAPS.write + 1), true, "it can't be asked: this server's own count");
+    assert.equal(await go(one({ line: 'w' }), CAPS.write + 2), true);
+    assert.equal(asked.length, 4, 'and it is left alone for a minute');
+    says = null;
+    for (let i = 0; i < 200; i++) await go(one({ line: 'q'.repeat(i + 1) }), 10 * CAPS.write);
+    assert.equal(asked.length, 4 + CAPS.writes);
+    asked.length = 0;
+    for (const browser of [true, false]) for (let i = 0; i < 200; i++) await go(one({ line: 'u'.repeat(i + 1) }), 20 * CAPS.write, HOOK, browser);
+    assert.deepEqual([asked.filter((a) => a[1]).length, asked.filter((a) => !a[1]).length], [CAPS.browserWrites, CAPS.writes - CAPS.browserWrites], "a flood from browsers leaves the server's own room");
+  } finally { console.error = quiet; }
+});
 test('sending: nothing without an address, no mentions, and quiet when Discord says no', async () => {
   const sent: { url: string; body: Record<string, unknown> }[] = [], quiet = console.error, said: string[] = [];
   let status = 204;

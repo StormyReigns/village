@@ -1,5 +1,6 @@
 'use client';
 
+import { callStaff } from '@/lib/call-staff';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { browserClient } from '@/lib/supabase/browser';
 import { readDetails } from '@/lib/video-details';
@@ -224,6 +225,7 @@ export function useVideos(cardId: string | undefined, meId: string | null | unde
     const db = browserClient();
     if (!db || !meId) return 'Sign in to report.';
     const { error } = await db.from('flags').insert({ video_id: id, reason, reporter_id: meId, note: note ?? null });
+    if (!error) callStaff(reason);
     const already = Boolean(error && /duplicate key|unique/i.test(error.message));
     if (!error || already) setReported((s) => new Set(s).add(id));
     return error ? (already ? 'You already sent this one. A moderator will take a look.' : videoError(error.message)) : null;

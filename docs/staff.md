@@ -28,7 +28,7 @@ a time with the chat first.
 
 - **On top, concerns** (see Concerns), then **open reports** in red, when there are any (see Reports), then **bans to review** (see 1-hour bans).
 - **Left, tools:** "Needs you": each game with Drafts waiting, flags and Notice Board items, each
-  opening that Workshop. "The village": villagers (new this week), active this week, games live and being
+  opening that Workshop. "Trouble", for the ArchMods and the Admin, when something broke on the site (docs/errors.md). "The village": villagers (new this week), active this week, games live and being
   built, entries published this week. "Mod team" (see The team). "Go to": every game's Workshop and app, Start a game, Town Hall.
 - **Middle, the staff chat:** only staff can read or write it. Replies, links, taking back your own message
   (a Village-wide moderator or the Founder can take back any), 20 messages a minute at most, live.
@@ -140,6 +140,12 @@ hurt themselves**, **A child's safety** and **Private information**.
 - **Someone may hurt themselves** shows one line with where to get help, before and after sending. It's `HELP_LINE` in `src/lib/reports.ts`: **the words and the service
   it names are Matt's to choose**, and what's there now is a stand-in.
 - The tone is serious, quiet and quick, and calm for whoever's message it is.
+- **Told in Discord too** (Build 88, 2027-01-01, `20270201000000_trouble.sql`), so one doesn't wait until somebody opens the Staff room: "A serious report is waiting: **Threat or harassment** · (the Staff
+  room)". Only that it waits, the reason and the link: never the words, a name, a picture, the game or who sent it. Several at once are one line. Each is told once; one that Discord didn't take, or whose
+  sender was gone too soon, is told by the timer, every 10 minutes. 20 messages an hour at most, and the rest come with the next. A report about the Admin isn't told there, since the channel is theirs: the ArchMods have
+  it in the inbox. **Code:** `serious.ts`, `serious-server.ts`, `call-staff.ts`, `/api/serious`.
+  **To turn it on** (Matt): the three steps in docs/errors.md, with a second private channel ("village-reports", with nobody but Matt in it: an ArchMod who read there of one they can't find in the Staff room would know it's about them) and the name `REPORTS_DISCORD_WEBHOOK`. Set that channel's
+  notifications to **All messages**. When it starts, the serious reports already open are told in one line.
 
 ### Without an account
 

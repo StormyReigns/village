@@ -1,5 +1,6 @@
 'use client';
 
+import { callStaff } from '@/lib/call-staff';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { RealtimeChannel } from '@supabase/supabase-js';
@@ -1007,6 +1008,7 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
       reason, note: note.trim() || null, reporter_id: meId,
     });
     if (error) return plainError(error.message);
+    callStaff(reason);
     setMyReports((s) => new Set(s).add(targetKey(t)));
     // Hidden now: others reading the chat are told to read again. Whoever reported it keeps it in view till their thank-you goes.
     if ('messageId' in t && holdsMessage(reason)) { settlePictures(t.messageId); nudge(); setTimeout(() => { reloadAll().catch(() => {}); }, 6000); }

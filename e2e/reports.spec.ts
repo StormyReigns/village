@@ -54,6 +54,7 @@ async function desk(page: Page, { staff = true, reports = [RUDE, TALK, HIDDEN], 
   await rpc('reported_here', ({ g }) => (staff ? open().filter((f) => f.game_id === g && !w.rows.find((m) => m.id === f.message_id)?.removed_at) : [])
     .map((f) => ({ message_id: f.message_id, draft_id: null, question_id: null, video_id: null, tier_placement_id: null, community_id: null })));
   // The rest of the Staff room is mods.spec.ts's.
+  await rpc('staff_trouble', () => []);
   await rpc('staff_bans', () => []);
   await rpc('staff_team', () => []);
   await rpc('discord_hook_status', () => []);
@@ -220,7 +221,9 @@ async function reporter(page: Page) {
 }
 
 test('a question can be reported for a serious reason', async ({ page }) => {
-  const errors = watch(page), sent = await reporter(page);
+  const errors = watch(page), sent = await reporter(page), calls: (string | null)[] = [];
+  // The server is asked to tell the staff's channel, and told nothing of the report itself.
+  await page.route('**/api/serious', (r) => { calls.push(r.request().postData()); return r.fulfill({ status: 204 }); });
   const ask1 = (id: string, body: string) => ({ id, game_id: GAME, page_key: 'units', card_id: null, body, spoiler: false, note: null, asked_by: KESTREL, status: 'open', reply: null,
     answer_card_id: null, answer_draft_id: null, answered_by: null, answered_at: null, created_at: at(30), question_askers: [] });
   await asksItself(page);
@@ -237,6 +240,11 @@ test('a question can be reported for a serious reason', async ({ page }) => {
   await line('Is anyone there').getByRole('button', { name: 'Someone may hurt themselves' }).click();
   await expect(line('Is anyone there').getByRole('status')).toContainText('call your local emergency number');
   expect(sent).toMatchObject([{ question_id: '00000000-0000-4000-8000-0000000000d1', reason: 'private', reporter_id: ME }, { question_id: '00000000-0000-4000-8000-0000000000d2', reason: 'self_harm', reporter_id: ME }]);
+  expect(calls).toEqual([null, null]);
+  await line('Who lives').getByRole('button', { name: 'Report this question' }).click();
+  await line('Who lives').getByRole('button', { name: 'Spam', exact: true }).click();
+  await expect(line('Who lives').getByRole('status')).toHaveText('Thanks. A moderator will take a look.');
+  expect(calls).toHaveLength(2);
   expect(errors).toEqual([]);
 });
 

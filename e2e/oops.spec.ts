@@ -35,6 +35,17 @@ test('an error screen tells of what it caught', async ({ page }) => {
   await expect.poll(() => told.map((o) => `${o.line} ${o.path}`)).toEqual(['It broke /g/fortunes-weave/items']);
 });
 
+test('only our own pages ask for a serious report to be told, a few times, and the answer says nothing', async ({ request }, { project }) => {
+  const ask = async (site: string) => { const r = await request.post('/api/serious', { headers: { 'sec-fetch-site': site, 'x-forwarded-for': `${project.name}-s-${Date.now() >> 16}` } }); return [r.status(), await r.text()]; };
+  expect(await ask('cross-site')).toEqual([403, '']);
+  expect(await ask('same-origin')).toEqual([204, '']);
+  let last: unknown[] = [];
+  for (let i = 0; i < 12; i++) last = await ask('same-origin');
+  expect(last).toEqual([429, '']);
+  expect((await request.get('/api/serious')).status(), 'the timer has a secret').toBe(401);
+  expect((await request.get('/api/cron/videos')).status()).toBe(401);
+});
+
 test('the way in takes an error and nothing else, and a few from one visitor', async ({ request }, { project }) => {
   const good = { name: 'TypeError', line: 'x is not a function', stack: '', path: '/', build: '' };
   // An address of its own for each thing tried, so they don't use up each other's share.
