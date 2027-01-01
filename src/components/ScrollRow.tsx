@@ -77,14 +77,15 @@ export function ScrollRow({ as: Tag = 'div', className = '', label, role, progre
     const el = ref.current;
     if (el) el.scrollBy({ left: dir * el.clientWidth * 0.8, behavior: glide() });
   };
-  const arrow = 'absolute top-1/2 z-10 size-9 -translate-y-1/2 place-items-center rounded-full bg-card text-ink shadow-soft ring-1 ring-line hover:ring-ink grid';
+  // Placed by a box of its own: `tap`, which gives the arrow its 44px on touch, holds the button where it stands.
+  const arrow = 'tap grid size-9 place-items-center rounded-full bg-card text-ink shadow-soft ring-1 ring-line hover:ring-ink', at = 'absolute top-1/2 z-10 -translate-y-1/2';
 
   return (
     // min-w-0: inside a grid or flex column the row scrolls, rather than widening the column.
     <div className="relative min-w-0">
       <Tag ref={ref as never} aria-label={label} role={role} className={'chip-strip overflow-x-auto ' + className} style={fadeMask('horizontal', more.left, more.right)}>{children}</Tag>
-      {more.left && <button data-capture-hide type="button" onClick={() => go(-1)} aria-label="Scroll left" className={arrow + ' -left-2'}><ChevronLeft size={18} aria-hidden="true" /></button>}
-      {more.right && <button data-capture-hide type="button" onClick={() => go(1)} aria-label="Scroll right" className={arrow + ' -right-2'}><ChevronRight size={18} aria-hidden="true" /></button>}
+      {more.left && <span data-capture-hide className={at + ' -left-2'}><button type="button" onClick={() => go(-1)} aria-label="Scroll left" className={arrow}><ChevronLeft size={18} aria-hidden="true" /></button></span>}
+      {more.right && <span data-capture-hide className={at + ' -right-2'}><button type="button" onClick={() => go(1)} aria-label="Scroll right" className={arrow}><ChevronRight size={18} aria-hidden="true" /></button></span>}
       {progress && hold && along.seen === 1 && <div aria-hidden="true" className="mt-1.5 h-0.75 sm:hidden" />}
       {progress && along.seen < 1 && (
         <div data-capture-hide aria-hidden="true" className="mx-auto mt-1.5 h-0.75 w-20 overflow-hidden rounded-full bg-ink/10">

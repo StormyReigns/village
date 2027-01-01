@@ -137,7 +137,7 @@ export function RegionSheet({ region, block, ctx, onClose, onOpenPlace }: {
             <h2 className="font-display text-2xl leading-tight">{region.label}</h2>
             <p className="text-sm text-muted">{region.hub ? 'Hub' : `${done} of ${region.places.length} cleared`}{levels(region.places) ? ` · ${levels(region.places)}` : ''}</p>
           </div>
-          <button onClick={onClose} aria-label="Close" className="grid size-9 shrink-0 place-items-center rounded-full bg-card-2 ring-1 ring-line"><X size={18} aria-hidden="true" /></button>
+          <button onClick={onClose} aria-label="Close" className="tap grid size-9 shrink-0 place-items-center rounded-full bg-card-2 ring-1 ring-line"><X size={18} aria-hidden="true" /></button>
         </div>
 
         <div className="thin-scroll min-h-0 overflow-y-auto px-5 pb-6 pt-4">

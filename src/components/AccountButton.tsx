@@ -70,7 +70,7 @@ function Account({ villager, quiet, dark, next, powers, staff = false }: { villa
     const signIn = () => (powers === 'visitor' ? setViewAs('self') : setOpen(true));
     return (
       <>
-        <button onClick={signIn} className={quiet ? 'shrink-0 whitespace-nowrap rounded-full px-2 py-2 text-sm font-bold ' + (dark ? 'text-white/85 hover:text-white' : 'text-muted hover:text-ink') : 'btn-primary rounded-full px-4 py-2 text-sm font-bold'}>Sign in</button>
+        <button onClick={signIn} className={quiet ? 'tap shrink-0 whitespace-nowrap rounded-full px-2 py-2 text-sm font-bold ' + (dark ? 'text-white/85 hover:text-white' : 'text-muted hover:text-ink') : 'tap btn-primary rounded-full px-4 py-2 text-sm font-bold'}>Sign in</button>
         {open && (
           <Overlay onClose={() => setOpen(false)}>
             <div role="dialog" aria-modal="true" aria-label="Sign in" onClick={(e) => e.stopPropagation()}
@@ -94,7 +94,8 @@ function Account({ villager, quiet, dark, next, powers, staff = false }: { villa
       {/* Replies to your questions, and other news for you (src/components/Inbox.tsx). */}
       <LateBell dark={dark} />
       <button ref={face} onClick={() => setMenu(!menu)} aria-expanded={menu} aria-label={`Signed in as ${villager.displayName}`}
-        className="btn-quiet flex items-center gap-2 rounded-full p-1 text-sm font-bold sm:pr-3">
+        // Its 44px on touch leans to the screen's edge: the bell is right beside it.
+        className="btn-quiet relative flex items-center gap-2 rounded-full p-1 pointer-coarse:after:absolute pointer-coarse:after:-inset-y-1 pointer-coarse:after:left-0 pointer-coarse:after:-right-2 text-sm font-bold sm:pr-3">
         <span className="relative">
           <Avatar name={villager.displayName} url={villager.avatarUrl} />
           {fresh && <span className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full bg-berry ring-2 ring-card" aria-hidden="true" />}

@@ -148,7 +148,7 @@ export function GameBadges({ data, planted, only = false, you = true }: { data: 
         const why = {
           'In season': `Something of ${whose} is live in the app right now.`,
           Harvested: `Something of ${whose} reached the app.`,
-          Planted: `Drafts of ${whose} are in the Workshop, waiting to reach the app.`,
+          Planted: `Suggestions of ${whose} are in the Workshop, waiting to reach the app.`,
           'Not started': 'Nothing added to this game yet.',
         }[state];
         const n = leaves(counts.harvests);

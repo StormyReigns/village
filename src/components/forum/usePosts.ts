@@ -24,6 +24,8 @@ export interface Post {
   replies: number; reactions: number; at: string; lastAt: string; lastBy: string | null;
   /** Pinned to the top of its forum, and when. */
   pinned?: string;
+  /** One of the questions the forum started with. */
+  starter?: boolean;
   /** A Help post with a best answer. */
   answered?: boolean;
   /** An opinion post's votes, its split hidden until you've voted or enough people have. */
@@ -72,7 +74,7 @@ export async function loadPosts(from: From, first?: (posts: Post[]) => void, old
   const lines = [...given(words.data), ...given(site?.data)];
   const roots = given(newest?.data);
   const have = new Set(roots.map((r) => `post:${r.id}`));
-  const pinned = new Map(pins.map((p) => [p.id, p.at]));
+  const pinned = new Map(pins.map((p) => [p.id, p]));
   // However old, a pinned post is in the list.
   const wanted = from === 'elsewhere' ? lines.filter((w) => `post:${w.id}` !== w.thread_key && (w.created_at as string) >= recent).sort((a, b) => Number(b.id) - Number(a.id)) : lines;
   const missing = [...new Set([...pinned].map(([id]) => `post:${id}`).concat(wanted.map((w) => w.thread_key as string)))].filter((k) => isPostThread(k) && !have.has(k)).slice(0, 200);
@@ -89,7 +91,7 @@ export async function loadPosts(from: From, first?: (posts: Post[]) => void, old
       id: r.id as number, thread, place, topic: (r.topic as Post['topic']) ?? null, ...said, spoiler: Boolean(r.spoiler),
       author: person(r.author as Row, r.author_id as string), replies: answers.length, reactions: Array.isArray(r.reactions) ? r.reactions.length : 0,
       at: r.created_at as string, lastAt: (last?.created_at ?? r.created_at) as string, lastBy: last ? person(last.author as Row, last.author_id as string).name : null,
-      ...(pinned.has(r.id as number) ? { pinned: pinned.get(r.id as number) } : {}),
+      ...(pinned.has(r.id as number) ? { pinned: pinned.get(r.id as number)!.at, starter: pinned.get(r.id as number)!.starter } : {}),
       ...(r.answer ? { answered: true } : {}), ...(split?.has(r.id as number) && !asksForWords(said.title) ? { votes: split.get(r.id as number) } : {}),
     }];
   }).sort((a, b) => b.lastAt.localeCompare(a.lastAt));

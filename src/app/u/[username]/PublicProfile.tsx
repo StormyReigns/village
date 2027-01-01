@@ -219,7 +219,7 @@ export function PublicProfile({ username }: { username: string }) {
       {showWaiting && waiting.length > 0 && (
         <section className="surface rounded-2xl p-5 sm:p-6">
           <h2 className="font-display text-2xl">Waiting in the Workshop</h2>
-          <p className="text-sm text-muted">Drafts open for votes. A vote or a source helps them along.</p>
+          <p className="text-sm text-muted">Suggestions open for votes. A vote or a source helps them along.</p>
           <DraftList drafts={waiting.slice(0, 10)} data={data} tag={() => <span className="shrink-0 rounded-full bg-sky-soft px-2 py-0.5 text-xs font-bold text-sky">Open</span>} />
         </section>
       )}

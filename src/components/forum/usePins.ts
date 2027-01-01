@@ -11,18 +11,18 @@ import { splitPost } from '@/lib/forum';
 // Pinned posts (docs/forums.md, "Pins"). Who may pin, and how many, is the database's to say (can_pin, pin_post and
 // forum_pin_rules in 20261231400000_pins_and_saves.sql): nothing here repeats its numbers.
 
-export interface Pin { id: number; at: string; title: string }
+export interface Pin { id: number; at: string; title: string; /** One of the questions a forum starts with. */ starter: boolean }
 
 /** A forum's pins, the newest first. None if they can't be read: the forum works without them. */
 export async function readPins(place: Place, titles = false): Promise<Pin[]> {
   const db = browserClient();
   if (!db) return [];
   const { p_scope, p_game } = placeArgs(place);
-  const q = db.from('pinned_posts').select(titles ? 'message_id, created_at, message:chat_messages(body)' : 'message_id, created_at').eq('scope', p_scope);
+  const q = db.from('pinned_posts').select(titles ? 'message_id, created_at, key, message:chat_messages(body)' : 'message_id, created_at, key').eq('scope', p_scope);
   const { data, error } = await (p_game ? q.eq('game_id', p_game) : q.is('game_id', null)).order('created_at', { ascending: false }).order('message_id');
   if (error) return [];
-  return ((data ?? []) as unknown as { message_id: number; created_at: string; message?: { body: string } | null }[])
-    .map((r) => ({ id: Number(r.message_id), at: r.created_at, title: r.message ? splitPost(r.message.body).title : 'A post' }));
+  return ((data ?? []) as unknown as { message_id: number; created_at: string; key?: string | null; message?: { body: string } | null }[])
+    .map((r) => ({ id: Number(r.message_id), at: r.created_at, title: r.message ? splitPost(r.message.body).title : 'A post', starter: Boolean(r.key) }));
 }
 
 /** Said on the page when a pin changes, so the list behind an open post reads them again. */

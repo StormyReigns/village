@@ -174,7 +174,7 @@ test('a kept reply shows as Draft on the forum home, until it is cleared', async
   await box.fill('Half a thought');
   await open(page);
   const rows = panel(page).locator('[data-your-chat]'), mine = rows.filter({ hasText: 'What are you playing' });
-  await expect(mine.locator('[data-draft]')).toHaveText('Draft');
+  await expect(mine.locator('[data-draft]')).toHaveText('Unsent');
   await expect(mine).not.toContainText('Site line 39');
   await expect(rows.filter({ hasText: 'second key' }).locator('[data-draft]')).toHaveCount(0);
   await expect(rows.filter({ hasText: 'second key' })).toContainText('Third waterfall');

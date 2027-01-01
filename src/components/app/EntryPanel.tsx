@@ -47,7 +47,7 @@ function missingParts(entry: Entry, block: Block) {
 /** A small pencil beside one part of an entry: fix just that part. It turns the Fix button's yellow when pointed at. */
 function FixPencil({ href, what }: { href: string; what: string }) {
   return (
-    <Link href={href} aria-label={`Fix ${what}`} className="grid size-7 shrink-0 place-items-center rounded-full text-muted/70 hover:bg-signal hover:text-ink">
+    <Link href={href} aria-label={`Fix ${what}`} className="tap grid size-7 shrink-0 place-items-center rounded-full text-muted/70 hover:bg-signal hover:text-ink">
       <Pencil size={13} aria-hidden="true" />
     </Link>
   );
@@ -145,9 +145,9 @@ export function EntryPanel({ entry, block, list, route, routes, gameId, sharePat
           {/* In ghost view it carries the "you can edit this" outline (Build 17). */}
           {!fix.editing && <FixButton href={`/g/${gameId}/workshop?fix=${block.id}.${entry.id}`} className="mr-1" editable={ghost.open} />}
           <ShareButton path={sharePath} title={entry.name} what="entry" className="mr-1" />
-          <button data-capture-hide onClick={() => prev && onGo(prev)} disabled={!prev || ghost.open} aria-label="Previous" className="grid size-9 place-items-center rounded-full hover:bg-card-2 disabled:opacity-30"><ChevronLeft size={18} aria-hidden="true" /></button>
-          <button data-capture-hide onClick={() => next && onGo(next)} disabled={!next || ghost.open} aria-label="Next" className="grid size-9 place-items-center rounded-full hover:bg-card-2 disabled:opacity-30"><ChevronRight size={18} aria-hidden="true" /></button>
-          <button data-capture-hide onClick={onClose} aria-label="Close" className="grid size-9 place-items-center rounded-full bg-card-2 ring-1 ring-line"><X size={18} aria-hidden="true" /></button>
+          <button data-capture-hide onClick={() => prev && onGo(prev)} disabled={!prev || ghost.open} aria-label="Previous" className="tap grid size-9 place-items-center rounded-full hover:bg-card-2 disabled:opacity-30"><ChevronLeft size={18} aria-hidden="true" /></button>
+          <button data-capture-hide onClick={() => next && onGo(next)} disabled={!next || ghost.open} aria-label="Next" className="tap grid size-9 place-items-center rounded-full hover:bg-card-2 disabled:opacity-30"><ChevronRight size={18} aria-hidden="true" /></button>
+          <button data-capture-hide onClick={onClose} aria-label="Close" className="tap grid size-9 place-items-center rounded-full bg-card-2 ring-1 ring-line"><X size={18} aria-hidden="true" /></button>
         </div>
 
         <div {...ghost.swipe} className={'thin-scroll min-h-0 overflow-y-auto overscroll-contain px-5 pb-6 ' + (ghost.open ? 'touch-pan-y pt-6' : 'pt-3')}>
@@ -457,7 +457,7 @@ function Invite({ label, href }: { label: string; href: string }) {
       <h3 className="text-xs font-bold uppercase tracking-wide text-muted">{label}</h3>
       <p className="text-sm text-muted">Nobody&apos;s added this yet. Know it?{' '}
         {/* A missing part is a fix to this entry, so it takes the Fix button's yellow. */}
-        <Link href={href} className="btn-primary inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 align-middle text-xs font-bold">
+        <Link href={href} className="tap btn-primary inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 align-middle text-xs font-bold">
           <Pencil size={11} strokeWidth={2.5} aria-hidden="true" /> Add it
         </Link>
       </p>

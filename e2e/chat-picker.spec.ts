@@ -108,10 +108,10 @@ test('picking from two games: chips in the box, live cards once sent', async ({ 
 
 test('from the site forum: every game, and a lone # says what to do', async ({ page }) => {
   const { errors } = await open(page, '/forum?chat=post:800005');
-  await expect(box(page)).toHaveAttribute('placeholder', 'Reply · # to add a Block');
+  await expect(box(page)).toHaveAttribute('placeholder', 'Reply · # to add a list');
   await box(page).click();
   await page.keyboard.type('#');
-  await expect(page.getByText(/Type a name to add a Block/)).toBeVisible();
+  await expect(page.getByText(/Type a name to add a list/)).toBeVisible();
   await page.keyboard.type('shield');
   for (const name of [NAME, 'Ocarina of Time']) await expect(list(page).getByRole('option').filter({ hasText: name }).first()).toBeVisible();
   expect(errors).toEqual([]);
@@ -200,6 +200,6 @@ test('each shortcut does what its button does', async ({ page }) => {
 
   await say('/feedback');
   await expect(page).toHaveURL(new RegExp(`/talk\\?topic=blocks&about=${GAME}/units/units`));
-  await expect(page.getByRole('region', { name: 'Feedback on this Block' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Feedback on this section' })).toBeVisible();
   expect(errors).toEqual([]);
 });

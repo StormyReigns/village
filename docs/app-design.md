@@ -276,6 +276,22 @@ subtle chevron"): a short line, the choice in plain words, a small quiet arrow, 
   the first entry (231 px before; 235 now, room for the first letter's mark). Only Characters for now: it's the one Block shown as a plain list of pieces with names that gets this long. Items has its sections, Classes
   its ladder, and a Checklist's rows are for ticking.
 
+## Tap room (2026-12-31)
+
+On a touch screen every control takes a 44 px touch, and none looks bigger for it: `.tap` (globals.css) gives a small button the room around
+it, and `e2e/tap-room.spec.ts` measures every control on a game's home, its Pages, an open card, the forums and the Workshop. It also fails when
+one control's room lies over the one beside it, which would be worse than a small button. A row that scrolls sideways cuts a room off, so its
+chips need 8 px above and below (`py-2` with `-my-1`).
+
+Small on purpose:
+- **Names, and words in a line of text** (a builder's name, "Show them", a game word): a room would cover the line above.
+- **A card's tags and the chips in a sheet's cells**: rows of them sit 6 px apart, so rooms would overlap.
+- **Dropdowns** (32 to 36 px): the phone's own control can't hold a room, and a taller one would show.
+- **The pinned row of Blocks**: 40 px, the whole height of the row.
+- **The Workshop's view switch**: 44 px tall but 28 wide. Spaced out, it cut the Page's name to "Every…". Words instead of icons would settle it.
+- **The bell**: 44 px tall, 36 wide, with the hammer and your picture on either side. **The inbox page's Keep and Clear** (32 px, 2 px apart) and **a video's Report and Pin** aren't done yet.
+- **Map pins and the letter rail.**
+
 ## With a keyboard (2026-12-31)
 
 - **"Skip to content"** (`SkipLink.tsx`, once, in the root layout) is the first thing Tab reaches on every page and is seen only then. It

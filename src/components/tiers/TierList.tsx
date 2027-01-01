@@ -45,7 +45,7 @@ export const listPath = (gameId: string, listId: string) => `/g/${gameId}/tiers/
 export function TierList({ block, ctx }: { block: Block; ctx: BlockContext }) {
   const setup = block.tierSetup;
   const ranked = ctx.page.blocks.find((b) => b.id === setup?.ranks);
-  if (!ranked) return <p className="mt-3 text-sm text-muted">This tier list ranks a Block that isn’t on this Page yet.</p>;
+  if (!ranked) return <p className="mt-3 text-sm text-muted">This tier list ranks a list that isn’t on this page yet.</p>;
   return <Board block={block} ranked={ranked} ctx={ctx} />;
 }
 
@@ -91,7 +91,7 @@ function Board({ block, ranked, ctx }: { block: Block; ranked: Block; ctx: Block
       <div role="tablist" aria-label="Whose tiers" className="mt-4 inline-flex rounded-full bg-card-2 p-0.5 text-sm font-bold ring-1 ring-line">
         {([['community', 'Community', Users], ['mine', 'My list', UserRound]] as const).map(([t, label, Icon]) => (
           <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
-            className={'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 ' + (tab === t ? 'bg-signal text-ink' : 'text-muted hover:text-ink')}>
+            className={'tap inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 ' + (tab === t ? 'bg-signal text-ink' : 'text-muted hover:text-ink')}>
             <Icon size={15} aria-hidden="true" /> {label}
           </button>
         ))}
@@ -199,7 +199,7 @@ function HowItWorks({ empty, placed, signedIn, onMine }: { empty: boolean; place
     return (
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl bg-card-2 px-3 py-2.5 text-sm">
         <p className="min-w-0 flex-1 text-muted">Built from everyone’s own lists: each piece sits in the tier most lists give it. Tap a tier’s letter or a piece for the numbers.</p>
-        <button type="button" onClick={onMine} className="btn-primary shrink-0 rounded-full px-4 py-1.5 text-sm font-bold">{cta}</button>
+        <button type="button" onClick={onMine} className="tap btn-primary shrink-0 rounded-full px-4 py-1.5 text-sm font-bold">{cta}</button>
       </div>
     );
   }
@@ -219,7 +219,7 @@ function HowItWorks({ empty, placed, signedIn, onMine }: { empty: boolean; place
           </li>
         ))}
       </ol>
-      <button type="button" onClick={onMine} className="btn-primary mt-3 rounded-full px-5 py-2 text-sm font-bold">{cta}</button>
+      <button type="button" onClick={onMine} className="tap btn-primary mt-3 rounded-full px-5 py-2 text-sm font-bold">{cta}</button>
     </div>
   );
 }
@@ -244,7 +244,7 @@ function PieceSheet({ e, ranked, tiers, counts, c, color, gameId, blockKey, meId
           </div>
           {/* The unit's own link, and a picture of this sheet: its community tier, the spread and the reasons. */}
           <ShareButton path={sharePath} title={e.name} what="unit" />
-          <button data-capture-hide type="button" onClick={onClose} className="grid size-9 shrink-0 place-items-center rounded-full bg-card-2" aria-label="Close"><X size={18} aria-hidden="true" /></button>
+          <button data-capture-hide type="button" onClick={onClose} className="tap grid size-9 shrink-0 place-items-center rounded-full bg-card-2" aria-label="Close"><X size={18} aria-hidden="true" /></button>
         </div>
         <div className="grid min-h-0 gap-4 overflow-y-auto px-5 pb-5">
           {/* How the lists split; only once there are 5, like every opinion count. */}
@@ -325,7 +325,7 @@ function TierSheet({ t, i, tiers, shown, counts, ranked, color, title, onPick, o
             <h2 className="truncate text-xl font-extrabold leading-tight">{t.label} tier · {title}</h2>
             <p className="text-sm text-muted">Everyone the community’s lists put in {t.label}, most often first</p>
           </div>
-          <button type="button" onClick={onClose} className="grid size-9 shrink-0 place-items-center rounded-full bg-card-2" aria-label="Close"><X size={18} aria-hidden="true" /></button>
+          <button type="button" onClick={onClose} className="tap grid size-9 shrink-0 place-items-center rounded-full bg-card-2" aria-label="Close"><X size={18} aria-hidden="true" /></button>
         </div>
         <div className="min-h-0 overflow-y-auto px-5 pb-5">
           {here.length === 0 ? <p className="rounded-xl bg-card-2 p-3 text-sm text-muted">No list has put anyone in {t.label} yet.</p> : (
@@ -366,7 +366,7 @@ function ReasonRow({ r, label, meId }: { r: { id: string; text: string; mine: bo
         <span className="min-w-0 flex-1 break-words">{r.text}</span>
         {r.mine ? <span className="shrink-0 text-xs text-muted">Yours</span> : meId && !note && (
           <button data-capture-hide type="button" onClick={() => setReporting(!reporting)} aria-label="Report this reason" aria-expanded={reporting}
-            className="grid size-7 shrink-0 place-items-center rounded-full text-muted hover:bg-card hover:text-ink"><Flag size={13} aria-hidden="true" /></button>
+            className="tap grid size-7 shrink-0 place-items-center rounded-full text-muted hover:bg-card hover:text-ink"><Flag size={13} aria-hidden="true" /></button>
         )}
       </div>
       {reporting && (
@@ -416,7 +416,7 @@ function HeaderShare({ label, getUrl }: { label: string; getUrl: () => Promise<s
   return (
     <span className="relative shrink-0">
       <Tip bare text={label}><button type="button" onClick={go} aria-label={label}
-        className={'grid size-9 place-items-center rounded-full transition ' + (note ? 'bg-leaf text-white' : 'bg-white/10 text-white hover:bg-white/20')}>
+        className={'tap grid size-9 place-items-center rounded-full transition ' + (note ? 'bg-leaf text-white' : 'bg-white/10 text-white hover:bg-white/20')}>
         {note ? <Check size={16} aria-hidden="true" /> : <Share2 size={16} aria-hidden="true" />}
       </button></Tip>
       {note && <span role="status" className="absolute right-0 top-full z-10 mt-1 whitespace-nowrap rounded-full bg-ink px-2.5 py-1 text-xs font-bold text-white shadow-soft">{note}</span>}
@@ -702,14 +702,14 @@ function MineView({ title, tiers, shown, data, community, color, ranked, block, 
                 })}
                 <span className="mx-0.5 h-6 w-px shrink-0 bg-line" aria-hidden="true" />
                 <Tip bare text="Back to Not placed"><button type="button" onClick={() => drop(null)} disabled={!pickedTier} aria-label="Back to Not placed"
-                  className="grid size-9 shrink-0 place-items-center rounded-xl bg-card-2 text-ink disabled:opacity-35"><Undo2 size={16} aria-hidden="true" /></button></Tip>
+                  className="tap grid size-9 shrink-0 place-items-center rounded-xl bg-card-2 text-ink disabled:opacity-35"><Undo2 size={16} aria-hidden="true" /></button></Tip>
                 <Tip bare text="Why it's here"><button type="button" onClick={() => setReasonOpen(!reasonOpen)} disabled={!pickedTier} aria-expanded={reasonOpen} aria-label="Why it's here"
                   className={'relative grid size-9 shrink-0 place-items-center rounded-xl disabled:opacity-35 ' + (reasonOpen ? 'bg-ink text-white' : 'bg-card-2 text-ink')}>
                   <MessageSquareText size={16} aria-hidden="true" />
                   {pickedEntry && list.reasons[pickedEntry.id] && <span className="absolute right-1 top-1 size-2 rounded-full bg-signal" aria-hidden="true" />}
                 </button></Tip>
                 <Tip bare text="Done"><button type="button" onClick={() => setPicked(null)} disabled={!pickedEntry} aria-label="Done"
-                  className="grid size-9 shrink-0 place-items-center rounded-xl bg-ink text-white disabled:opacity-35"><Check size={16} aria-hidden="true" /></button></Tip>
+                  className="tap grid size-9 shrink-0 place-items-center rounded-xl bg-ink text-white disabled:opacity-35"><Check size={16} aria-hidden="true" /></button></Tip>
               </div>
               {reasonOpen && pickedEntry && pickedTier && (
                 <label className="mt-1.5 block">

@@ -96,7 +96,7 @@ test('an entry with none has a quiet bubble with no number: one tap starts a cha
   await corner(page);
   await shoot(page, 'ways-quiet');
   await quiet.click();
-  await sheetSays(page, 'Eshmel', 'Start the thread');
+  await sheetSays(page, 'Eshmel', 'Start the chat');
   await page.goBack();
   await expect(page.getByRole('dialog', { name: 'Discussion: Eshmel' })).toHaveCount(0);
   await hold(page, card(page).getByRole('heading', { level: 2 }).first());
@@ -104,7 +104,7 @@ test('an entry with none has a quiet bubble with no number: one tap starts a cha
   await expect(menu(page).getByRole('button')).toHaveText([/^In my party/, 'Use with…', 'Start a chat', 'Fix', 'Share', 'Report a concern']);
   await shoot(page, 'ways-hold');
   await menu(page).getByRole('button', { name: 'Start a chat' }).click();
-  const sheet = await sheetSays(page, 'Eshmel', 'Start the thread');
+  const sheet = await sheetSays(page, 'Eshmel', 'Start the chat');
   await sheet.getByRole('combobox').fill('First here.');
   await sheet.getByRole('button', { name: 'Send', exact: true }).click();
   await expect(sheet).toContainText('First here.');

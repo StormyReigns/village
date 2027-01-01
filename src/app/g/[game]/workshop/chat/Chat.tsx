@@ -212,7 +212,7 @@ export function useThreads(blocks: Placed[], drafts: LiveDraft[], messages: Chat
       }
       const d = kind === 'draft' ? byId.get(id) : own.at(-1);
       if (d) return { key, title: d.title, where: suggested(d) ?? whereOf(placeOf(d.blockKey)), kind: 'new', block: suggested(d) ? undefined : placeOf(d.blockKey), drafts: own.length ? own : [d], storedKeys };
-      return { key, title: 'A Draft', where: 'No longer in the Workshop', kind: 'unknown', drafts: own, storedKeys };
+      return { key, title: 'A suggestion', where: 'No longer in the Workshop', kind: 'unknown', drafts: own, storedKeys };
     };
 
     // How many messages each thread has, for "Chat · 4" on Drafts and entries.
@@ -415,7 +415,7 @@ export function ReactButton({ m, me, live, className = '' }: { m: ChatMessage; m
     <>
       <Tip text="React">
         <button ref={button} type="button" onClick={() => (open ? close() : setOpen(true))} aria-expanded={open} aria-label="Add a reaction"
-          className={'grid size-7 place-items-center rounded-full text-muted hover:bg-card hover:text-ink ' + className}>
+          className={'tap grid size-7 place-items-center rounded-full text-muted hover:bg-card hover:text-ink ' + className}>
           <SmilePlus size={16} aria-hidden="true" />
         </button>
       </Tip>
@@ -704,7 +704,7 @@ export function Message({ m, me, live, compact = false, grouped = false, timed =
         {opinion && <Agree votes={opinion} id={m.id} me={me} />}
         {error && <p role="status" className="mt-1 text-sm text-berry">{error}</p>}
         {banning && <div className="mt-2"><MuteControl id={m.author.id} name={m.author.name} gameId={place.scope === 'game' ? place.game : null} onClose={() => setBanning(false)} /></div>}
-        {reporting && !reported && <ReportForm target={{ messageId: m.id }} live={live} onDone={() => setReporting(false)} />}
+        {reporting && <ReportForm target={{ messageId: m.id }} live={live} onDone={() => setReporting(false)} />}
       </div>
       {peek && <Peek />}
       <div data-message-tools className={'absolute right-2 top-1 flex items-center gap-0.5 rounded-lg bg-card p-0.5 shadow-soft ring-1 ring-line '
@@ -1053,10 +1053,10 @@ function DraftNote({ m, info, me, live }: { m: ChatMessage; info: ThreadInfo; me
           </p>
         ) : published ? (
           <p>
-            {writer ? <>{ev?.isNew ? 'A new entry' : 'A fix'} by {writer}</> : 'A Draft'} was approved by {mod} and is now in the app.
+            {writer ? <>{ev?.isNew ? 'A new entry' : 'A fix'} by {writer}</> : 'A suggestion'} was approved by {mod} and is now in the app.
           </p>
         ) : (
-          <p>{mod} declined {writer ? <>a Draft by {writer}</> : 'a Draft'}{ev?.reason ? <>: “{ev.reason}”</> : '.'}</p>
+          <p>{mod} declined {writer ? <>a suggestion by {writer}</> : 'a suggestion'}{ev?.reason ? <>: “{ev.reason}”</> : '.'}</p>
         )}
         {published && !removed && !restored && draft && info.block && before !== undefined && links && (
           <Suspense fallback={null}><DraftChanges before={before ?? undefined} after={draft.content} block={info.block} routes={links.routes} /></Suspense>
@@ -1289,7 +1289,7 @@ export function Composer({ me, placeholder, label, onSend, id, compact = false, 
   // "@" with no one to pick says why, so it doesn't look broken; so does a lone "#" where there's no game to list from.
   const nobody = !typed || !links || hidden || shut === typed.start || choices.length ? null
     : typed.mark === '@' ? (typed.query ? 'No one by that name.' : 'Type a name to tag someone.')
-    : typed.query ? null : 'Type a name to add a Block or anything in one, from any game.';
+    : typed.query ? null : 'Type a name to add a list or anything in one, from any game.';
   const chips = stillIn(texts.join('\n'), picked).filter((p) => p.mark === '#');
   // The box grows with what's written, up to five lines (a new post, eight), then scrolls inside itself. An empty box keeps
   // its natural one-line size: a box drawn while hidden (a phone's Build tab, the chat still
@@ -1524,7 +1524,7 @@ export function Composer({ me, placeholder, label, onSend, id, compact = false, 
       className={'min-w-0 resize-none bg-transparent outline-none placeholder:text-muted ' + (pollChoices && !post ? 'font-bold placeholder:font-normal ' : '')
         + (many ? 'block w-full overflow-hidden ' + (compact ? 'px-2.5 text-sm leading-5' : 'px-3 leading-6')
           : 'flex-1 self-center overflow-y-auto ' + (compact ? 'px-2.5 py-1 text-sm leading-5' : 'min-h-10 w-full self-stretch px-3 pb-0.5 pt-2 leading-6'))}
-      placeholder={many ? (said || texts.length > 2 || i ? 'Write here' : placeholder) : pollChoices && !post ? 'Ask your question' : compact || edit || post?.words ? placeholder : `${placeholder} · # to add a Block`}
+      placeholder={many ? (said || texts.length > 2 || i ? 'Write here' : placeholder) : pollChoices && !post ? 'Ask your question' : compact || edit || post?.words ? placeholder : `${placeholder} · # to add a list`}
       aria-label={many && i ? `${label ?? placeholder}, part ${i + 1}` : pollChoices && !post ? 'The poll question' : label ?? placeholder} />
   );
 
@@ -1953,8 +1953,8 @@ export function ThreadPanel({ info, messages, me, live, gameId, onBack, onFold, 
         )}
         {timeline.length === 0 && !post && (
           <li className="m-auto grid max-w-xs justify-items-center gap-2 py-8 text-center">
-            <h3 className="font-display text-lg">Start the thread</h3>
-            <p className="text-sm text-muted">Ask what you&apos;re unsure of, or say what you&apos;re working on, so nobody does it twice. It shows in the main chat too.</p>
+            <h3 className="font-display text-lg">Start the chat</h3>
+            <p className="text-sm text-muted">Ask what you&apos;re unsure of, or say what you&apos;re working on, so nobody does it twice.</p>
           </li>
         )}
         {timeline.map((x, i) => {
@@ -1985,7 +1985,7 @@ export function ThreadPanel({ info, messages, me, live, gameId, onBack, onFold, 
               <span className="text-muted"> · {ago(x.d.createdAt)} · {DRAFT_STATUS[x.d.status] ?? x.d.status}</span>
             </span>
             <button onClick={() => onDraft(x.d.id)} className="shrink-0 rounded-full bg-card px-2.5 py-1 text-xs font-bold ring-1 ring-line hover:ring-ink">
-              {me && x.d.author.id !== me.id && !x.d.myVote && (x.d.status === 'open' || x.d.status === 'checking') ? 'Vote' : 'See Draft'}
+              {me && x.d.author.id !== me.id && !x.d.myVote && (x.d.status === 'open' || x.d.status === 'checking') ? 'Vote' : 'See it'}
             </button>
           </li>
           </Fragment>

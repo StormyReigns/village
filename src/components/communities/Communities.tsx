@@ -22,7 +22,7 @@ function Sheet({ label, onClose, children }: { label: string; onClose: () => voi
         className="rise flex max-h-[88dvh] w-full max-w-lg flex-col rounded-t-[2rem] bg-card shadow-soft sm:rounded-[2rem]">
         <div className="flex items-center gap-3 px-5 pb-2 pt-5">
           <h2 className="min-w-0 flex-1 font-display text-2xl leading-tight">{label}</h2>
-          <button onClick={onClose} className="grid size-9 shrink-0 place-items-center rounded-full bg-card-2" aria-label="Close"><X size={18} aria-hidden="true" /></button>
+          <button onClick={onClose} className="tap grid size-9 shrink-0 place-items-center rounded-full bg-card-2" aria-label="Close"><X size={18} aria-hidden="true" /></button>
         </div>
         <div className="min-h-0 overflow-y-auto px-5 pb-5">{children}</div>
       </div>
@@ -103,7 +103,7 @@ function Votes({ c, data, meId, mod }: { c: Community; data: CommunitiesData; me
       ) : null}
       <span className="text-xs text-muted">{tally ?? (c.ups + c.downs > 0 ? 'A few votes so far' : '')}</span>
       {meId && (
-        <button type="button" onClick={() => setMenu((m) => !m)} aria-expanded={menu} aria-label="More" className="ml-auto grid size-7 place-items-center rounded-full text-muted hover:bg-card-2">
+        <button type="button" onClick={() => setMenu((m) => !m)} aria-expanded={menu} aria-label="More" className="tap ml-auto grid size-7 place-items-center rounded-full text-muted hover:bg-card-2">
           <MoreHorizontal size={16} aria-hidden="true" />
         </button>
       )}

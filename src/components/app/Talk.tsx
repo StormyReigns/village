@@ -218,7 +218,7 @@ export function Talk({ gameId, block, entry, routes, host, ghost, ghosts = NO_GH
       {real && (
         <Tip text={some ? `${name}: ${count} ${count === 1 ? 'message' : 'messages'}` : entry ? 'Start a chat' : `Start a chat about ${block.title}`} className="shrink-0">
           <button ref={icon} type="button" onClick={tap} onPointerEnter={near} onFocus={near} data-capture-hide data-ghost-talk={entry ? '' : undefined} data-block-talk={entry ? undefined : ''}
-            aria-label={some ? `${name} (${count})` : entry ? 'Start a chat' : `Start a chat about ${block.title}`} data-quiet={some ? undefined : ''} data-hint={showing ? '' : undefined} className="talk-icon"
+            aria-label={some ? `${name} (${count})` : entry ? 'Start a chat' : `Start a chat about ${block.title}`} data-quiet={some ? undefined : ''} data-hint={showing ? '' : undefined} className="tap talk-icon"
             style={{ '--hm-ease': HOME_MOTION.ease, '--hm-hint': `${HOME_MOTION.idleHintMs}ms` } as CSSProperties}>
             <span className="talk-icon-art"><BubbleArt width={22} /></span>{some && badgeText(count!)}
           </button>

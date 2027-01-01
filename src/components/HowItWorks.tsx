@@ -21,7 +21,7 @@ const STEPS = [
   },
   {
     icon: CalendarDays, tint: 'sun', title: 'Market Day',
-    body: 'Once a week, on Sunday, a moderator reviews the Drafts that are ready and publishes them to the app, or declines with a short reason and what would get it in. Every Draft gets an answer within two Market Days.',
+    body: 'Once a week, on Sunday, a moderator reviews the suggestions that are ready and publishes them to the app, or declines with a short reason and what would get it in. Every suggestion gets an answer within two Market Days.',
   },
   {
     icon: Hammer, tint: 'berry', title: "It's in the app",
@@ -47,7 +47,7 @@ export function HowItWorks() {
           </li>
         ))}
       </ol>
-      <p className="mt-4 text-sm text-muted">Want to talk it through? Tap &ldquo;Chat&rdquo; on any Draft, or say hello in the Workshop chat.</p>
+      <p className="mt-4 text-sm text-muted">Want to talk it through? Tap &ldquo;Chat&rdquo; on any suggestion, or say hello in the Workshop chat.</p>
     </div>
   );
 }
@@ -85,7 +85,7 @@ export function HowItWorksButton({ className = 'inline-flex', compact = false }:
     <>
       <Tip text="How a fix reaches the app, step by step">
       <button onClick={() => setOpen(true)} aria-label="How it works" data-howitworks=""
-        className={(ping ? 'ping-pop ' : '') + 'items-center gap-1.5 rounded-full bg-card px-3 py-1.5 text-sm font-bold ring-1 ring-line hover:ring-ink ' + className}>
+        className={(ping ? 'ping-pop ' : '') + 'tap items-center gap-1.5 rounded-full bg-card px-3 py-1.5 text-sm font-bold ring-1 ring-line hover:ring-ink ' + className}>
         <CircleHelp size={16} className="text-sky" aria-hidden="true" />{!compact && 'How it works'}
       </button>
       </Tip>
@@ -112,7 +112,7 @@ export function MarketDayButton({ className = 'inline-flex' }: { className?: str
       {open && (
         <Sheet onClose={() => setOpen(false)}>
           <p className="rounded-2xl bg-sun-soft px-4 py-3 text-sm">
-            <span className="font-bold text-sun">Market Day</span> is the village&apos;s weekly release day: every Sunday, the Drafts villagers
+            <span className="font-bold text-sun">Market Day</span> is the village&apos;s weekly release day: every Sunday, the suggestions villagers
             have checked are reviewed and published to the app.
           </p>
           <div className="mt-5"><HowItWorks /></div>

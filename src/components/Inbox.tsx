@@ -54,7 +54,7 @@ export function InboxBell({ dark = false }: { dark?: boolean }) {
             <Link href="/inbox" onClick={() => setOpen(false)} className="ml-auto rounded-full px-2 py-1 normal-case tracking-normal text-ink underline hover:bg-card-2">See all</Link>
           </p>
           {items.length === 0 ? (
-            <p className="px-2 pb-2 text-muted">Nothing yet. Replies to your Drafts and questions, @mentions, and your new titles and badges come here.</p>
+            <p className="px-2 pb-2 text-muted">Nothing yet. Replies to your suggestions and questions, @mentions, and your new titles and badges come here.</p>
           ) : (
             <ul className="grid max-h-[60vh] gap-0.5 overflow-y-auto overscroll-contain">
               {items.slice(0, 12).map((item) => (

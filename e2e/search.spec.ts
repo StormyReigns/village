@@ -8,7 +8,7 @@ import { json, realUrl, shoot, supabaseKey, supabaseUrl, watch } from './helpers
 // are the real ones.
 const OOT = 'ocarina-of-time';
 const sheet = (page: Page) => page.getByRole('dialog', { name: 'Search' });
-const box = (page: Page) => sheet(page).getByRole('textbox', { name: 'Search chats, entries and Blocks' });
+const box = (page: Page) => sheet(page).getByRole('textbox', { name: 'Search chats, entries and lists' });
 const group = (page: Page, name: string) => sheet(page).getByRole('region', { name });
 const found = (page: Page, id: number) => sheet(page).locator(`[data-found-message="${id}"]`);
 const chip = (page: Page, name: string) => sheet(page).getByRole('button', { name, exact: true });
@@ -146,7 +146,7 @@ test('Back from an entry the search found, and the page under it is where it was
   const top = await page.evaluate(() => scrollY);
   expect(top).toBeGreaterThan(100);
   await open(page);
-  await panel(page).getByRole('button', { name: 'Search chats, entries and Blocks' }).click();
+  await panel(page).getByRole('button', { name: 'Search chats, entries and lists' }).click();
   await box(page).fill('statue');
   await found(page, 800002).click();
   await expect(page).toHaveURL(/chat=post:800001/);
@@ -203,7 +203,7 @@ test('entries and Blocks have their own groups, and open their card', async ({ p
   await expect(entry).toContainText(`${NAME} › `);
   await expect(group(page, 'Chats').locator('[data-found-message]').first()).toContainText('Eshmel');
   await box(page).fill('units');
-  const block = group(page, 'Blocks').locator('[data-found-thing="block:units"]');
+  const block = group(page, 'Lists').locator('[data-found-thing="block:units"]');
   await expect(block).toContainText('Block');
   await expect(block).toHaveAttribute('href', /#units$/);
   await box(page).fill('eshmel');
@@ -227,7 +227,7 @@ test('a forum starts on itself; the forum home on everything, the game you are i
   await expect(page).toHaveURL(new RegExp(`/g/${GAME}/forum$`));
 
   await open(page);
-  await panel(page).getByRole('button', { name: 'Search chats, entries and Blocks' }).click();
+  await panel(page).getByRole('button', { name: 'Search chats, entries and lists' }).click();
   await expect(where(page)).toHaveValue('');
   await box(page).fill('key');
   await expect(found(page, 800024)).toContainText('Ocarina of Time › Workshop chat');
@@ -235,7 +235,7 @@ test('a forum starts on itself; the forum home on everything, the game you are i
   expect(await sheet(page).locator('[data-found-message]').first().innerText()).toContain(NAME);
   // All three kinds in one list, on one screen.
   await box(page).fill('class');
-  for (const g of ['Chats', 'Entries', 'Blocks']) await expect(group(page, g).getByRole('listitem').first()).toBeVisible();
+  for (const g of ['Chats', 'Entries', 'Lists']) await expect(group(page, g).getByRole('listitem').first()).toBeVisible();
   await page.waitForTimeout(400);
   await shoot(page, 'search-mixed');
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
@@ -243,11 +243,11 @@ test('a forum starts on itself; the forum home on everything, the game you are i
   await page.keyboard.press('Escape');
   await expect(sheet(page)).toHaveCount(0);
   await expect(panel(page)).toBeVisible();
-  await panel(page).getByRole('button', { name: 'Search chats, entries and Blocks' }).click();
+  await panel(page).getByRole('button', { name: 'Search chats, entries and lists' }).click();
   await sheet(page).getByRole('button', { name: 'Close search' }).click();
   await expect(sheet(page)).toHaveCount(0);
   await expect(panel(page)).toBeVisible();
-  await panel(page).getByRole('button', { name: 'Search chats, entries and Blocks' }).click();
+  await panel(page).getByRole('button', { name: 'Search chats, entries and lists' }).click();
   await box(page).fill('key');
   await found(page, 800022).click();
   await expect(page).toHaveURL(/\/forum\?chat=post:800005&msg=800022/);
@@ -342,17 +342,17 @@ test('a slow half never holds the chats up, and a failed one says so', async ({ 
   await fromForum(page);
   await box(page).fill('key');
   await expect(found(page, 800020)).toBeVisible();
-  await expect(sheet(page)).toContainText('Looking for entries and Blocks');
+  await expect(sheet(page)).toContainText('Looking for entries and lists');
   // Nothing among the chats isn't "nothing found" while the rest is still coming.
   await box(page).fill('units');
   await expect(sheet(page).getByRole('status', { name: 'Searching' })).toBeVisible();
   await expect(sheet(page)).not.toContainText('Nothing found');
   go();
-  await expect(group(page, 'Blocks').locator('[data-found-thing="block:units"]')).toBeVisible();
+  await expect(group(page, 'Lists').locator('[data-found-thing="block:units"]')).toBeVisible();
   await page.route('**/api/things*', (r) => r.abort());
   await box(page).fill('waterfall');
   await expect(found(page, 800002)).toBeVisible();
-  await expect(sheet(page)).toContainText("Couldn't reach entries and Blocks");
+  await expect(sheet(page)).toContainText("Couldn't reach entries and lists");
 });
 
 test('the real database gives a visitor no made-up message', async () => {

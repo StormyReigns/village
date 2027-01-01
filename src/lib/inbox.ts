@@ -40,7 +40,7 @@ export const isMention = (x: Pick<InboxItem, 'id'>) => x.id < 0;
 export const GROUPS = [
   { key: 'reports', label: 'Reports' },
   { key: 'talk', label: 'Mentions and replies' },
-  { key: 'drafts', label: 'Your Drafts' },
+  { key: 'drafts', label: 'Your suggestions' },
   { key: 'questions', label: 'Questions' },
   { key: 'titles', label: 'Titles and badges' },
 ] as const;
@@ -129,26 +129,26 @@ export function describe(item: InboxItem, ctx: InboxContext, plain: Plain): Desc
       const parts = [replies && plural(replies, 'reply', 'replies'), doubts && plural(doubts, '“Looks wrong”', '“Looks wrong”s')].filter(Boolean);
       const m = replies ? msg(p.message) : undefined;
       return {
-        icon: 'reply', title: `${parts.join(' and ') || 'Activity'} on ${s(p.title) ?? 'your Draft'}`,
+        icon: 'reply', title: `${parts.join(' and ') || 'Activity'} on ${s(p.title) ?? 'your suggestion'}`,
         body: m ? `${who(p.by)}: ${m.spoiler ? 'Spoiler' : plain(m.body)}` : doubts && !replies ? 'Someone thinks part of it may be wrong. A source or a fix can settle it.' : undefined,
-        href: draftLink, link: 'see the Draft',
+        href: draftLink, link: 'see the suggestion',
       };
     }
     case 'draft_published': {
       const app = g && p.page ? answerHref(g, p as AnswerPlace) ?? undefined : undefined;
-      if (p.removed) return { icon: 'shipped', title: `Your request was approved: ${s(p.title)}`, body: 'It’s out of the app now.', href: draftLink, link: 'see the Draft' };
+      if (p.removed) return { icon: 'shipped', title: `Your request was approved: ${s(p.title)}`, body: 'It’s out of the app now.', href: draftLink, link: 'see the suggestion' };
       // A fix that went live is worth sharing: its share card carries the builder's name (docs/rewards.md).
       const share = sharePathOf(g, p);
       return {
         icon: 'shipped',
         title: !p.entry ? `${s(p.title)} is in the app` : p.fresh ? `${s(p.entry)} is in the app` : `Your fix to ${s(p.entry)} is live`,
         body: `Approved by ${who(p.by)}. That’s a harvest.${share ? ' Share it: your name is on it.' : ''}`,
-        href: app ?? draftLink, link: app ? `see ${s(p.entry) ?? 'it'}` : 'see the Draft',
+        href: app ?? draftLink, link: app ? `see ${s(p.entry) ?? 'it'}` : 'see the suggestion',
         ...(share ? { share: { path: share, title: s(p.entry) ?? s(p.title) ?? 'it' } } : {}),
       };
     }
     case 'draft_declined':
-      return { icon: 'declined', title: `${s(p.title)} wasn’t published`, body: s(p.reason) ? `“${s(p.reason)}”` : `Declined by ${who(p.by)}.`, href: draftLink, link: 'see the Draft' };
+      return { icon: 'declined', title: `${s(p.title)} wasn’t published`, body: s(p.reason) ? `“${s(p.reason)}”` : `Declined by ${who(p.by)}.`, href: draftLink, link: 'see the suggestion' };
     case 'title_up': {
       const title = `${s(p.tenure) ?? 'New'} ${s(p.role) ?? 'Villager'}`;
       if (p.part === 'star') return { icon: 'title', title: `A Keeper star: ${n(p.stars)} now`, body: `${n(p.harvests)} changes of yours are in the app.`, href: '/me', link: 'your profile' };

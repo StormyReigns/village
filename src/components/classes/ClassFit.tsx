@@ -141,13 +141,13 @@ function ClassesFor({ kin, rows, routed, entry, cast, color }: { kin: Kin; rows:
         </ul>
       )}
       {fits.length > 3 && (
-        <button data-capture-hide type="button" onClick={() => setAll(!all)} className="mt-2 text-xs font-bold text-muted underline underline-offset-2 hover:text-ink">
+        <button data-capture-hide type="button" onClick={() => setAll(!all)} className="tap mt-2 text-xs font-bold text-muted underline underline-offset-2 hover:text-ink">
           {all ? 'Show the top 3' : `Show all ${fits.length} in ${band || kin.title}`}
         </button>
       )}
       {bandHidden > 0 && (
         <button type="button" onClick={() => { setOpened(new Set([...opened, band])); setAll(false); }}
-          className="spoiler-cover mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-bold text-muted ring-1 ring-line hover:text-ink">
+          className="tap spoiler-cover mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-bold text-muted ring-1 ring-line hover:text-ink">
           <EyeOff size={13} aria-hidden="true" />
           {bandHidden} {band} {bandHidden === 1 ? kin.title.replace(/s$/, '').toLowerCase() : kin.title.toLowerCase()} hidden as spoilers. Tap to show {bandHidden === 1 ? 'it' : 'them'}
         </button>

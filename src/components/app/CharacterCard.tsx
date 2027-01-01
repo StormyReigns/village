@@ -368,7 +368,7 @@ function Pill({ onPick, open, all = 'everyone', mates, what, className, style, c
   if (!onPick) return <span className={className} style={style}>{children}</span>;
   const does = open === undefined || mates ? `${open ? 'Hide' : 'Show'} ${all} with ${what}` : open ? `Hide what goes with ${what}` : `Show what goes with ${what}`;
   return (
-    <Tip bare text={does}><button type="button" onClick={onPick} aria-label={does} aria-expanded={open}
+    <Tip bare text={does}><button type="button" data-tag-pill onClick={onPick} aria-label={does} aria-expanded={open}
       className={className + (open ? ' ring-1 ring-current' : ' hover:ring-1 hover:ring-current')} style={style}>{children}
       {open !== undefined && <ChevronDown size={12} strokeWidth={3} className={'-mr-1 ml-0.5 shrink-0 ' + (open ? 'rotate-180' : '')} aria-hidden="true" />}</button></Tip>
   );
@@ -380,7 +380,7 @@ function Spoiler({ f, on, small = false, children }: { f: FieldDef; on: boolean;
   if (!f.spoiler || on || shown) return <>{children}</>;
   return (
     <button type="button" onClick={() => setShown(true)} aria-label={`Show ${f.label} (spoiler)`}
-      className={'spoiler-cover inline-flex items-center gap-1.5 rounded-full font-bold text-muted ring-1 ring-line hover:text-ink '
+      className={'tap spoiler-cover inline-flex items-center gap-1.5 rounded-full font-bold text-muted ring-1 ring-line hover:text-ink '
         + (small ? 'px-2 py-0.5 text-xs' : 'mt-1 w-full justify-center rounded-xl py-2 text-sm')}>
       <EyeOff size={small ? 12 : 14} aria-hidden="true" /> {small ? f.label : `${f.label} is a spoiler. Tap to show`}
     </button>
@@ -389,7 +389,7 @@ function Spoiler({ f, on, small = false, children }: { f: FieldDef; on: boolean;
 
 function Fix({ href, what }: { href: string; what: string }) {
   return (
-    <Link data-capture-hide href={href} aria-label={`Fix ${what}`} className="grid size-7 shrink-0 place-items-center rounded-full text-muted/70 hover:bg-signal hover:text-ink">
+    <Link data-capture-hide href={href} aria-label={`Fix ${what}`} className="tap grid size-7 shrink-0 place-items-center rounded-full text-muted/70 hover:bg-signal hover:text-ink">
       <Pencil size={13} aria-hidden="true" />
     </Link>
   );
@@ -630,7 +630,7 @@ function HeatMap({ label, defs, entry, among, block, color, sort, pinLabel, onSo
         className="rise flex max-h-[85vh] w-full max-w-3xl flex-col gap-3 rounded-t-[2rem] bg-card p-4 shadow-soft sm:rounded-[2rem] sm:p-5">
         <div className="flex items-center gap-3">
           <h2 className="min-w-0 flex-1 truncate font-display text-xl">{label}: everyone</h2>
-          <button type="button" onClick={onClose} aria-label="Close" className="grid size-9 shrink-0 place-items-center rounded-full bg-card-2 ring-1 ring-line"><X size={18} aria-hidden="true" /></button>
+          <button type="button" onClick={onClose} aria-label="Close" className="tap grid size-9 shrink-0 place-items-center rounded-full bg-card-2 ring-1 ring-line"><X size={18} aria-hidden="true" /></button>
         </div>
         <div className="flex min-h-0 flex-1 flex-col">
           <StatTable block={{ ...(block as Block), stats: defs }} entries={rows} among={among} sort={sort} onSort={onSort} color={color} mark={entry.name} pinned={pinned} onPin={pin} pinLabel={pinLabel} groupBy={groupBy}

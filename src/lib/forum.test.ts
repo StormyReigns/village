@@ -83,7 +83,9 @@ test('busy now: every listed forum, the site and Village talk, only what people 
   const ids = (max?: number) => busyNow(posts, ['oot', 'fw'], max, now).map((x) => x.id);
   assert.deepEqual(ids(), ['b', 'site', 'talk', 'a']);
   assert.deepEqual(ids(2), ['b', 'site']);
-  assert.deepEqual(busyNow([posts[5], posts[6]], ['oot'], 5, now), []);
+  // With nothing that lately, the last two weeks; never one nobody answered.
+  assert.deepEqual(busyNow([posts[5], posts[6]], ['oot'], 5, now).map((x) => x.id), ['old']);
+  assert.deepEqual(busyNow([posts[5], p('older', gamePlace('oot'), 80, 24 * 14 + 1)], ['oot'], 5, now), []);
 });
 
 test('the forums in order: where you came from, yours, Village talk, the site, then the rest by last word', () => {
@@ -112,4 +114,12 @@ test('busy elsewhere: the site and other listed games, answered lately, three at
 
 test('pins go on top, the newest pin first; the rest keep their order', () => {
   assert.deepEqual(pinnedFirst([{ id: 1 }, { id: 2, pinned: '2026-12-01' }, { id: 3 }, { id: 4, pinned: '2026-12-02' }]).map((p) => p.id), [4, 2, 1, 3]);
+});
+
+test('a starter nobody has answered is under all talk; answered it counts as a pin; a pin someone made still leads', () => {
+  const order = (posts: Parameters<typeof pinnedFirst<{ id: string; pinned?: string; starter?: boolean; replies: number }>>[0]) => pinnedFirst(posts).map((p) => p.id);
+  const start = (id: string, day: number, replies = 0) => ({ id, pinned: `2026-12-0${day}`, starter: true, replies });
+  assert.deepEqual(order([start('a', 1), start('b', 2), start('c', 3), { id: 'talk', replies: 3 }]), ['talk', 'a', 'b', 'c']);
+  assert.deepEqual(order([start('a', 1), start('b', 2, 1), { id: 'asked', replies: 0 }, { id: 'talk', replies: 3 }]), ['b', 'asked', 'talk', 'a']);
+  assert.deepEqual(order([start('a', 3), { id: 'theirs', pinned: '2026-12-01', replies: 0 }, { id: 'talk', replies: 3 }]), ['theirs', 'talk', 'a']);
 });

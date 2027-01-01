@@ -10,7 +10,7 @@ export function ShowNotes({ gameId }: { gameId: string }) {
   return (
     <div role="status" data-show-notes className="mt-3 flex items-start gap-2 rounded-2xl bg-card px-4 py-3 text-sm ring-1 ring-line">
       <div className="min-w-0 flex-1 grid gap-1">{notes.map((n, i) => <p key={i}>{n}</p>)}</div>
-      <button type="button" onClick={clear} aria-label="Dismiss" className="grid size-7 shrink-0 place-items-center rounded-full hover:bg-card-2"><X size={15} aria-hidden="true" /></button>
+      <button type="button" onClick={clear} aria-label="Dismiss" className="tap grid size-7 shrink-0 place-items-center rounded-full hover:bg-card-2"><X size={15} aria-hidden="true" /></button>
     </div>
   );
 }

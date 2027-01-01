@@ -55,7 +55,7 @@ export function BlockMore({ host, title, chat, className = '' }: {
     <span data-capture-hide className={'relative shrink-0 ' + className}>
       <button ref={btn} type="button" onClick={toggle} data-block-more aria-expanded={open} aria-haspopup="dialog"
         aria-label={some ? `More for ${title}: ${chat} in its chat` : `More for ${title}`}
-        className={'grid size-8 place-items-center rounded-full ring-1 transition ' + (open ? 'text-ink ring-ink' : 'text-muted ring-line hover:text-ink hover:ring-ink')}>
+        className={'tap grid size-8 place-items-center rounded-full ring-1 transition ' + (open ? 'text-ink ring-ink' : 'text-muted ring-line hover:text-ink hover:ring-ink')}>
         <Ellipsis size={17} aria-hidden="true" />
       </button>
       {some && <span data-more-count aria-hidden="true" className="pointer-events-none absolute -right-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-[var(--bubble,var(--leaf))] px-1 text-[10px] font-bold leading-none text-ink ring-2 ring-card">{badgeText(chat!)}</span>}
@@ -92,11 +92,14 @@ export function BuilderStack({ people, faces, title, creditsHref, className = ''
       <Tip text={`Built by ${people.length === 1 ? people[0].name : `${people.length} builders`}. Tap to see who`} className="flex min-w-0">
         <button ref={btn} type="button" onClick={() => setOpen(!open)} data-builder-stack aria-expanded={open} aria-haspopup="dialog"
           aria-label={`Who built ${title}: ${people.length === 1 ? people[0].name : `${people.length} builders`}`}
-          className="flex h-6 min-w-0 flex-wrap items-center overflow-hidden rounded-full pl-1.5">
-          {shown.map((p, i) => (
-            <span key={p.id ?? `${p.name}-${i}`} data-face className="-ml-1.5 flex h-6 shrink-0 items-center rounded-full ring-2 ring-card"><Avatar name={p.name} url={face(p)} size={22} /></span>
-          ))}
-          {more > 0 && <span className="ml-1 flex h-6 shrink-0 items-center text-xs font-bold text-muted">+{more}</span>}
+          className="tap flex min-w-0 rounded-full">
+          {/* The faces are cut in a box of their own: the button's 44px to tap reaches past it. */}
+          <span className="flex h-6 min-w-0 flex-wrap items-center overflow-hidden rounded-full pl-1.5">
+            {shown.map((p, i) => (
+              <span key={p.id ?? `${p.name}-${i}`} data-face className="-ml-1.5 flex h-6 shrink-0 items-center rounded-full ring-2 ring-card"><Avatar name={p.name} url={face(p)} size={22} /></span>
+            ))}
+            {more > 0 && <span className="ml-1 flex h-6 shrink-0 items-center text-xs font-bold text-muted">+{more}</span>}
+          </span>
         </button>
       </Tip>
       <Popover anchor={btn} open={open} onClose={() => setOpen(false)} align="start" label={`Who built ${title}`}>

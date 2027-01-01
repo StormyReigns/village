@@ -93,7 +93,7 @@ export default function SearchSheet({ here, only = '', kept, onClose, onGo }: { 
             <Search size={17} aria-hidden="true" className="shrink-0 text-muted" />
             {/* Back from a result, no keyboard comes up over the others. */}
             <input ref={input} autoFocus={!kept} type="text" value={typed} onChange={(e) => setTyped(e.target.value)} maxLength={120} enterKeyHint="search" autoComplete="off"
-              onKeyDown={(e) => { if (e.key === 'Enter') input.current?.blur(); }} aria-label="Search chats, entries and Blocks" placeholder="Search chats, entries and Blocks"
+              onKeyDown={(e) => { if (e.key === 'Enter') input.current?.blur(); }} aria-label="Search chats, entries and lists" placeholder="Search chats, entries and lists"
               className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted" />
           </label>
           <button type="button" onClick={close} aria-label="Close search" className="grid size-11 shrink-0 place-items-center rounded-full text-muted hover:bg-card-2 hover:text-ink"><X size={18} aria-hidden="true" /></button>
@@ -107,7 +107,7 @@ export default function SearchSheet({ here, only = '', kept, onClose, onGo }: { 
         </div>
         {/* A finger on the results puts the phone's keyboard away, which would cover the last of them. */}
         <div ref={list} data-search-results onTouchMove={() => input.current?.blur()} aria-busy={Boolean(q) && (loading || waiting || things === 'waiting')} className="min-h-0 flex-1 overflow-y-auto overscroll-contain border-t border-line pb-[max(1rem,env(safe-area-inset-bottom))]">
-          {!q ? <p className="px-6 py-10 text-center text-sm text-muted">Every chat, entry and Block, down to the replies. Someone may have asked already.</p>
+          {!q ? <p className="px-6 py-10 text-center text-sm text-muted">Every chat, entry and list, down to the replies. Someone may have asked already.</p>
             : offline ? <Missed>Couldn&apos;t reach the village just now. Check your connection and type again.</Missed>
             : waiting ? <div role="status" aria-label="Searching" className="grid gap-2 p-4">{[0, 1, 2].map((i) => <div key={i} className="shimmer h-14 rounded-xl" />)}</div>
             : none ? (
@@ -122,9 +122,9 @@ export default function SearchSheet({ here, only = '', kept, onClose, onGo }: { 
                 <Group title={near ? 'Closest chats' : 'Chats'} rows={messages} {...all('Chats')}
                   note={near && <>No message has every word. These come closest, or <Link href={askAt} onClick={go(askAt)} className="font-bold text-ink underline underline-offset-2">ask in the forum</Link>.</>} />
                 <Group title="Entries" rows={named?.entries.map(thing) ?? []} {...all('Entries')} />
-                <Group title="Blocks" rows={named?.blocks.map(thing) ?? []} {...all('Blocks')} />
-                {things === 'waiting' && <p role="status" className="px-4 py-3 text-sm text-muted">Looking for entries and Blocks…</p>}
-                {things === 'failed' && <Missed>Couldn&apos;t reach entries and Blocks just now. Type again to retry.</Missed>}
+                <Group title="Lists" rows={named?.blocks.map(thing) ?? []} {...all('Lists')} />
+                {things === 'waiting' && <p role="status" className="px-4 py-3 text-sm text-muted">Looking for entries and lists…</p>}
+                {things === 'failed' && <Missed>Couldn&apos;t reach entries and lists just now. Type again to retry.</Missed>}
               </>
             )}
         </div>

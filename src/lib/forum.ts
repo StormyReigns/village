@@ -114,12 +114,15 @@ export function risingScore(a: Activity, now = Date.now()): number {
 export const rising = <T extends Activity>(posts: T[], max = 5, now = Date.now()): T[] =>
   posts.map((p) => ({ p, s: risingScore(p, now) })).sort((a, b) => b.s - a.s).slice(0, max).map((x) => x.p);
 
-/** "Busy now" on the forum home: how many show, and how lately someone must have answered. With none, pinned starters show there. */
+/** "Busy now" on the forum home: how many show, and how lately someone must have answered. With none that lately it looks as far back as
+ *  Rising does; with none there either, starters show. */
 export const BUSY = { show: 5, days: 3 } as const;
 /** The most rising threads of every forum: the listed games', the site's and Village talk's. Only ones people are answering. */
 export function busyNow<T extends Activity & { place: Place }>(posts: T[], listed: string[], max: number = BUSY.show, now = Date.now()): T[] {
-  return rising(posts.filter(({ place: p, replies, lastAt }) => replies > 0 && now - new Date(lastAt).getTime() < BUSY.days * 86400000
+  const within = (days: number) => rising(posts.filter(({ place: p, replies, lastAt }) => replies > 0 && now - new Date(lastAt).getTime() < days * 86400000
     && (p.scope !== 'game' || listed.includes(p.game))), max, now);
+  const lately = within(BUSY.days);
+  return lately.length ? lately : within(RISING_DAYS);
 }
 
 /** The forums in the order the home lists them: the game you came from, your games, Village talk, the site forum, then every other
@@ -144,9 +147,16 @@ export function busyElsewhere<T extends Activity & { place: Place }>(posts: T[],
     && (p.scope === 'site' || (p.scope === 'game' && p.game !== here && listed.includes(p.game)))), QUIET.show, now);
 }
 
-/** Pinned posts on top, the newest pin first; the rest in the order they came. */
-export function pinnedFirst<T extends { pinned?: string }>(posts: T[]): T[] {
-  return [...posts.filter((p) => p.pinned).sort((a, b) => b.pinned!.localeCompare(a.pinned!)), ...posts.filter((p) => !p.pinned)];
+/** How many starters nobody has answered show under All. Each is in its own topic too. */
+export const STARTERS_SHOWN = 2;
+/** A question Village asked to get a forum going, with no answer yet: a prompt, not talk. It's under everything people said, with no pin,
+ *  until someone answers it; then it's a pinned post like any other. */
+export const isPrompt = (p: { starter?: boolean; replies?: number }): boolean => Boolean(p.starter) && !p.replies;
+
+/** Pinned posts on top, the newest pin first; then the rest in the order they came, starters nobody has answered last. */
+export function pinnedFirst<T extends { pinned?: string; starter?: boolean; replies?: number }>(posts: T[]): T[] {
+  const pinned = (p: T) => Boolean(p.pinned) && !isPrompt(p);
+  return [...posts.filter(pinned).sort((a, b) => b.pinned!.localeCompare(a.pinned!)), ...posts.filter((p) => !pinned(p) && !isPrompt(p)), ...posts.filter(isPrompt)];
 }
 
 // Workshop chats in a game's forum -----------------------------------------------------------------------------------

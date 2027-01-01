@@ -166,7 +166,7 @@ export function PictureMap({ block, ctx, map, places, groups: order, onOpenPlace
         className={'shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ring-1 ' + (inside === zone.id ? 'bg-signal ring-ink' : 'ring-line hover:ring-ink')}>
         {inside === zone.id ? 'Showing pins here' : 'Only pins here'}
       </button>
-      <button type="button" data-capture-hide onClick={() => setZonePick(null)} aria-label="Close" className="grid size-7 shrink-0 place-items-center rounded-full text-muted hover:bg-card-2 hover:text-ink"><X size={15} aria-hidden="true" /></button>
+      <button type="button" data-capture-hide onClick={() => setZonePick(null)} aria-label="Close" className="tap grid size-7 shrink-0 place-items-center rounded-full text-muted hover:bg-card-2 hover:text-ink"><X size={15} aria-hidden="true" /></button>
     </div>
   ) : null;
 

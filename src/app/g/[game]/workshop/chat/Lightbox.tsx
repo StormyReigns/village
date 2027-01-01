@@ -95,7 +95,7 @@ export function Lightbox({ pictures, start, by, when, messageLink, messageId, on
       className="flex flex-col bg-ink/95 text-paper backdrop-blur-sm">
       <div className="flex items-center gap-3 px-4 py-3" onClick={(e) => e.stopPropagation()}>
         <p className="min-w-0 flex-1 truncate text-sm"><b>{by}</b> <span className="opacity-70">· {when}{many ? ` · ${at + 1} of ${pictures.length}` : ''}</span></p>
-        <button ref={close} type="button" onClick={onClose} aria-label="Close" className="grid size-10 shrink-0 place-items-center rounded-full bg-card text-ink shadow-soft hover:ring-2 hover:ring-signal">
+        <button ref={close} type="button" onClick={onClose} aria-label="Close" className="tap grid size-10 shrink-0 place-items-center rounded-full bg-card text-ink shadow-soft hover:ring-2 hover:ring-signal">
           <X size={20} aria-hidden="true" />
         </button>
       </div>

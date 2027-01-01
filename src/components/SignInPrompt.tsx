@@ -13,7 +13,7 @@ import { SIGN_IN_CARD, SignInForm } from './SignInForm';
  * `back` adds to the return address, e.g. "?resume=1" to reopen a form afterwards; `next` is a whole return address
  * instead. `forWhat` says why, e.g. "send your fix to Hingosh".
  */
-export function SignInPrompt({ children, back = '', next, forWhat, className = 'btn-primary inline-flex rounded-full px-4 py-2 text-sm font-bold' }: {
+export function SignInPrompt({ children, back = '', next, forWhat, className = 'tap btn-primary inline-flex rounded-full px-4 py-2 text-sm font-bold' }: {
   children: React.ReactNode; back?: string; next?: string; forWhat?: string; className?: string;
 }) {
   const here = usePathname() || '/';

@@ -89,7 +89,7 @@ export function Welcome({ game }: { game: { id: string; shortTitle: string } }) 
         This is Village, a fan-made {game.shortTitle} app built by players.{' '}
         <Link href={`/g/${game.id}`} className="font-bold text-sky underline">Look around</Link>
       </span>
-      <button onClick={() => setSeen(true)} aria-label="Dismiss" className="grid size-6 shrink-0 place-items-center rounded-full text-muted hover:bg-card"><X size={14} aria-hidden="true" /></button>
+      <button onClick={() => setSeen(true)} aria-label="Dismiss" className="tap grid size-6 shrink-0 place-items-center rounded-full text-muted hover:bg-card"><X size={14} aria-hidden="true" /></button>
     </p>
   );
 }

@@ -125,7 +125,7 @@ export function CollectBoard({ block, ctx, shown, ticks, snapped, lastTick, can,
       {(filters.length > 0 || items || links || next) && (
         <ScrollRow label="Next up and filters" progress={false} className={'flex items-center gap-1.5 p-px sm:flex-wrap' + (filters.length > 0 || items || links ? '' : ' sm:hidden')}>
           {next && (
-            <button onClick={() => openArea(next.name)} aria-label={`Next up: ${next.name}`} className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-card pl-2.5 pr-3.5 text-left ring-1 ring-ink sm:hidden">
+            <button onClick={() => openArea(next.name)} aria-label={`Next up: ${next.name}`} className="tap inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-card pl-2.5 pr-3.5 text-left ring-1 ring-ink sm:hidden">
               <Sparkles size={16} className="shrink-0" aria-hidden="true" />
               <span className="grid leading-tight"><span className="text-[11px] text-muted">Next up</span><b className="max-w-40 truncate text-sm leading-tight">{next.name}</b></span>
             </button>

@@ -3,7 +3,7 @@ import { Pencil } from 'lucide-react';
 import { Tip } from '@/components/Tip';
 
 /** The yellow pencil's look, wherever an entry is fixed: no word on it (Matt, 2026-12-24), "Fix" is its name and tip. */
-export const FIX_LOOK = 'btn-primary grid size-8 shrink-0 place-items-center rounded-full';
+export const FIX_LOOK = 'tap btn-primary grid size-8 shrink-0 place-items-center rounded-full';
 export const FixPencil = () => <Pencil size={15} strokeWidth={2.5} aria-hidden="true" />;
 
 /**
