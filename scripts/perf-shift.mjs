@@ -2,6 +2,7 @@
 // CPU 4x slower) and a computer, with every answer from the database held back as long as a phone's network would. Prints one JSON summary.
 //   node scripts/test-site.mjs 3202, then: PERF_URL=http://localhost:3202 node scripts/perf-shift.mjs [label]
 //   PERF_ONLY=home       only the pages with that in their address; PERF_AS=new|back|route|fennel only that visitor; PERF_WIDE=1 a computer
+//   PERF_PAGES=g/a-game/items,forums  other pages than its own; PERF_NET=1 a slow phone network for the page's files too
 //   PERF_TRIP=150        ms before each answer; PERF_RUNS=3; PERF_AGAIN=1 the second visit; PERF_MOVED=1 also says what moved, from where to where
 // `new` has never been here, `back` has (things opened, another game looked at), `route` has picked one too, and the rest are made-up villagers, signed in
 // (scripts/local/fill.ts). Reads go to the database on this PC; anything that would change it is answered here and never sent.
@@ -36,8 +37,8 @@ const cookies = (session) => asks.flatMap((at) => {
   return encodeURIComponent(value).length <= 3180 ? [{ name, value, url: BASE }] : value.match(/.{1,3180}/g).map((part, i) => ({ name: `${name}.${i}`, value: part, url: BASE }));
 });
 
-const PAGES = ['/g/fortunes-weave', '/g/ocarina-of-time', '/forums', '/g/fortunes-weave/forums'];
-const WHO = ['new', 'back', 'route', 'fennel', 'juniper'];
+const PAGES = process.env.PERF_PAGES?.split(',').map((p) => '/' + p) ?? ['/g/fortunes-weave', '/g/ocarina-of-time', '/forums', '/g/fortunes-weave/forums', '/g/fortunes-weave/items', '/g/fortunes-weave/units', '/g/ocarina-of-time/items', '/g/fortunes-weave/items/silver-shield', '/g/fortunes-weave/units/alexandra'];
+const WHO = ['new', 'back', 'route', 'fennel', 'juniper', 'thistle'];
 const only = (list, by) => (by ? list.filter((x) => (by === 'home' ? /^\/g\/[^/]+$/.test(x) : x.includes(by))) : list);
 
 // Every shift nobody's tap caused, with the parts that moved.
@@ -77,7 +78,10 @@ async function open(browser, session, who, path) {
   }, who === 'route' ? 'theodora' : 'all');
   const phone = await context.newCDPSession(page);
   if (!WIDE) await phone.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+  if (process.env.PERF_NET) await phone.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: Number(process.env.PERF_NET) > 1 ? Number(process.env.PERF_NET) * 125_000 : 200_000, uploadThroughput: 93_750 });
   await page.addInitScript(watch);
+  // Someone new with no chats: they signed in on another page first, as people do.
+  if (who === 'thistle') { await page.goto(`${BASE}/g/fortunes-weave`, { waitUntil: 'load' }); await page.waitForFunction(() => localStorage.getItem('village:yours-none'), null, { timeout: 30_000 }); }
   if (process.env.PERF_AGAIN) { await page.goto(BASE + path, { waitUntil: 'load' }); await page.waitForTimeout(STAY); }
   await page.goto(BASE + path, { waitUntil: 'load' });
   await page.waitForTimeout(STAY);

@@ -18,6 +18,7 @@ import { pageMeta, withCard } from '@/lib/page-meta';
 import { pageCard } from '@/lib/page-cards';
 import { shareFacts } from '@/lib/share-facts';
 import { EntryWords, ListsLater } from '@/components/app/EntryWords';
+import { PagePlace } from '@/components/app/PagePlace';
 import { FRESH } from '@/lib/fresh';
 import AppHomePage, { generateMetadata as homeMeta } from '../../page';
 import BuildersPage, { generateMetadata as buildersMeta } from '../../credits/page';
@@ -69,7 +70,7 @@ const TO_STEP = `(function(){var s=new URLSearchParams(location.search).get('ste
 
 export default function SharedItem({ params, searchParams }: PageProps<'/g/[game]/[page]/[item]'>) {
   return (
-    <Suspense fallback={<div className="mt-3 h-96 animate-pulse rounded-2xl bg-card" />}>
+    <Suspense fallback={<PagePlace />}>
       <Loaded params={params} searchParams={searchParams} />
     </Suspense>
   );
@@ -110,7 +111,7 @@ async function Loaded({ params, searchParams }: Pick<PageProps<'/g/[game]/[page]
     return (
       <>
         {hit.entry && <EntryWords name={hit.entry.spoiler ? `Spoiler: ${page.title}` : hit.entry.name} facts={shareFacts(hit.block, hit.entry, Object.fromEntries(routes.map((r) => [r.key, r.label])))} />}
-        <ListsLater>{view}</ListsLater>
+        <ListsLater place={<PagePlace page={page} />}>{view}</ListsLater>
       </>
     );
   }

@@ -3,6 +3,7 @@ import test from 'node:test';
 import vm from 'node:vm';
 import type { Page } from '@/data/pages';
 import { comesUp, forumsScript, homeScript, YOURS_KEPT } from './first-draw.ts';
+import { YOURS_NONE } from './whose.ts';
 
 /** Runs a script as the page would, on a device that has these things. */
 function marks(code: string, has: Record<string, unknown>, cookie = '') {
@@ -36,6 +37,9 @@ test('the forum home knows who is signed in, and how tall Yours was', () => {
   assert.deepEqual(marks(forumsScript, { [YOURS_KEPT]: { w: 412, h: 300 } }, IN).style, { '--yours-tall': '300px' });
   assert.deepEqual(marks(forumsScript, { [YOURS_KEPT]: { w: 900, h: 300 } }, IN).style, {}, 'another width, another height');
   assert.deepEqual(marks(forumsScript, { [YOURS_KEPT]: { w: 412, h: 300 } }).style, {});
+  assert.deepEqual(marks(forumsScript, { [YOURS_NONE]: '1' }, IN).style, { '--yours-tall': '7.375rem' }, 'no chats: its one line');
+  assert.deepEqual(marks(forumsScript, { [YOURS_NONE]: '1', [YOURS_KEPT]: { w: 412, h: 300 } }, IN).style, { '--yours-tall': '300px' }, 'what was seen comes first');
+  assert.deepEqual(marks(forumsScript, {}, IN).style, {});
 });
 test('a place is only held for what someone could have', () => {
   const page = (...blocks: object[]) => [{ id: 'p', blocks: blocks.map((b) => ({ id: 'b', entries: [], ...b })) }] as unknown as Page[];
