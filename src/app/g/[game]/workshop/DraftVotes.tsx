@@ -4,23 +4,25 @@ import { ArrowDown, ArrowUp, Check, TriangleAlert, X } from 'lucide-react';
 import { SignInPrompt } from '@/components/SignInPrompt';
 import { Tip } from '@/components/Tip';
 import type { Villager } from '@/components/useVillager';
+import { COUNTS_WHEN, splitVotes, type Votes } from '@/lib/votes';
 import type { LiveDraft } from './useWorkshop';
 
 /**
  * The vote buttons on an update, the same on its Workshop card and in the game's forum: "Looks right" / "Looks wrong"
  * for a fact, "Remove it" / "Keep it" for a removal ("Delete it" for a Block), up and down for an opinion or a change to the app's shape (whose
- * totals stay hidden until five votes).
+ * totals stay hidden until five votes). A moderator reads both numbers instead: the votes that count, and how many don't yet.
  */
-export function DraftVotes({ draft, me, onVote }: { draft: LiveDraft; me: Villager | null | undefined; onVote: (v: 0 | 1 | -1) => void }) {
+export function DraftVotes({ draft, me, mod = false, onVote }: { draft: LiveDraft; me: Villager | null | undefined; mod?: boolean; onVote: (v: 0 | 1 | -1) => void }) {
   if (me === null) return <SignInPrompt>Sign in to vote</SignInPrompt>;
   if (!me) return null;
   const block = draft.action === 'remove_block', removal = draft.action === 'remove' || block;
   const shape = draft.action !== 'edit' && !removal;
   const total = draft.ups + draft.downs;
   const leaning = total === 0 ? 'no votes yet' : draft.ups >= draft.downs ? 'leaning yes' : 'leaning no';
+  const split = mod && <VoteSplit votes={draft} words={removal ? ['remove', 'keep'] : draft.kind === 'fact' && !shape ? ['right', 'wrong'] : ['up', 'down']} />;
   if (me.id === draft.author.id && !me.practice) {
     const counted = shape ? `${draft.ups} up · ${draft.downs} down` : `${draft.ups} yes · ${draft.downs} no`;
-    return <span className="text-sm text-muted">Your Draft · {total >= 5 ? counted : leaning}{draft.practiceVote ? ' (includes your practice vote)' : ''}</span>;
+    return <span className="text-sm text-muted">Your Draft · {split || (total >= 5 ? counted : leaning)}{draft.practiceVote ? ' (includes your practice vote)' : ''}</span>;
   }
   const yes = { on: draft.myVote === 1, onClick: () => onVote(draft.myVote === 1 ? 0 : 1) };
   const no = { on: draft.myVote === -1, onClick: () => onVote(draft.myVote === -1 ? 0 : -1) };
@@ -28,12 +30,14 @@ export function DraftVotes({ draft, me, onVote }: { draft: LiveDraft; me: Villag
     <>
       <Tip text={block ? "The app doesn't need this Block" : "It shouldn't be an entry in the app"}><VoteButton {...yes} icon={<Check size={15} aria-hidden="true" />}>{block ? 'Delete it' : 'Remove it'}</VoteButton></Tip>
       <Tip text="It belongs in the app"><VoteButton {...no} icon={<X size={15} aria-hidden="true" />}>Keep it</VoteButton></Tip>
+      {split}
     </>
   );
   if (draft.kind === 'fact' && !shape) return (
     <>
       <Tip text="You've seen this in your own game, and it's right"><VoteButton {...yes} icon={<Check size={15} aria-hidden="true" />}>Looks right</VoteButton></Tip>
       <Tip text="Something here doesn't match your game"><VoteButton {...no} icon={<TriangleAlert size={15} aria-hidden="true" />}>Looks wrong</VoteButton></Tip>
+      {split}
     </>
   );
   const up = <VoteButton {...yes} icon={<ArrowUp size={15} aria-hidden="true" />} label="Vote up" />;
@@ -41,10 +45,15 @@ export function DraftVotes({ draft, me, onVote }: { draft: LiveDraft; me: Villag
   return (
     <>
       {shape ? <Tip text="The app should have this">{up}</Tip> : up}
-      <span className="text-sm text-muted">{total >= 5 ? `${draft.ups} up · ${draft.downs} down` : leaning}</span>
+      {split || <span className="text-sm text-muted">{total >= 5 ? `${draft.ups} up · ${draft.downs} down` : leaning}</span>}
       {shape ? <Tip text="Not needed, or not like this">{down}</Tip> : down}
     </>
   );
+}
+
+/** For moderators: the votes that count and the ones that don't yet, and why when it's hovered or tapped. */
+export function VoteSplit({ votes, words }: { votes: Votes; words: [string, string] }) {
+  return <Tip text={COUNTS_WHEN}><span className="text-sm text-muted">{splitVotes(votes, ...words)}</span></Tip>;
 }
 
 export function VoteButton({ on, onClick, icon, label, children }: { on: boolean; onClick: () => void; icon: React.ReactNode; label?: string; children?: React.ReactNode }) {

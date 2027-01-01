@@ -24,6 +24,12 @@ test('swiping from one end to the other stops on every card, in order', () => {
   assert.equal(met.size, 40);
 });
 
+test('never one that is mostly out of view', () => {
+  for (let x = 0; x <= whole - seen; x += 5) { const m = middles[cardAt(middles, x, seen, whole)]; assert.ok(m >= x && m <= x + seen, `at ${x}`); }
+  // A short row, where the spot runs ahead of the scroll: the one it's judged by alone would be off the left edge.
+  assert.equal(cardAt([104, 320, 536, 752, 968], 120, 340, 1072), 1);
+});
+
 test('a row that fits, and an empty one', () => {
   assert.equal(cardAt([100, 310], 0, 500, 410), 0);
   assert.equal(cardAt([], 0, 340, 340), -1);

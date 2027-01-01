@@ -62,8 +62,9 @@ async function load(gameId: string) {
 /** The number of messages in a chat (null until it's known), and a way to count again. `key` null: not asked. */
 export function useTalkCount(gameId: string, key: ThreadKey | null, draftIds: string): [number | null, () => void] {
   const s = storeOf(gameId);
-  useSyncExternalStore((l) => { s.listeners.add(l); return () => { s.listeners.delete(l); }; }, () => s.version, () => 0);
+  // Version 0 is what the server knew: nothing, even if the count is here already (waiting.ts).
+  const version = useSyncExternalStore((l) => { s.listeners.add(l); return () => { s.listeners.delete(l); }; }, () => s.version, () => 0);
   const again = useCallback(() => { if (key) ask(gameId, key, draftIds ? draftIds.split(',') : []); }, [gameId, key, draftIds]);
   useEffect(again, [again]);
-  return [key ? s.counts.get(key) ?? null : null, again];
+  return [key && version ? s.counts.get(key) ?? null : null, again];
 }

@@ -340,7 +340,7 @@ export function PageView({ game, page, openOnLoad, scrollTo, links = [], mention
   return (
     <KeptPinsProvider>
     {/* A Page is a field of its color; its Blocks sit on it as white panels (brand rules in CLAUDE.md). */}
-    <div className={`page-field -mx-4 -mt-4 px-4 pb-6 pt-1.5 sm:mx-0 sm:mt-0 sm:rounded-3xl sm:p-5 ${t.soft}`} style={{ '--tint': `var(--${page.tint})`, ...(chips ? { '--chips-h': 'var(--tabs-h)' } : {}) } as React.CSSProperties}>
+    <div className={`page-field -mx-4 -mt-4 px-4 pb-6 pt-1.5 sm:mx-0 sm:mt-0 sm:rounded-3xl sm:p-5 ${t.soft}`} style={{ '--tint': `var(--${page.tint})`, '--tint-word': `var(--${page.tint}-word)`, ...(chips ? { '--chips-h': 'var(--tabs-h)' } : {}) } as React.CSSProperties}>
       <EarlyHands />
       {(openOnLoad || scrollTo) && <Welcome game={game} />}
       {/* Kept small so a player reaches the entries fast (Build 63: on a phone the first entry starts in the top third). One search

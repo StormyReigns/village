@@ -28,6 +28,8 @@ await db.exec(`
 for (const f of files) {
   try { await db.exec(readFileSync(join(process.argv[2], f), 'utf8')); } catch (e) { console.log(`MIGRATION ERROR in ${f}: ${e.message}`); process.exit(1); }
 }
+// The newest file gave the vote totals more columns, which an older one can't put back over it.
+await db.exec(`drop view public.draft_scores, public.batch_scores; drop function public.draft_vote_counts(), public.batch_vote_counts()`);
 // Running the batches SQL a second time must be harmless.
 await db.exec(readFileSync(join(process.argv[2], files.find((f) => f.includes('draft_batches'))), 'utf8'));
 // ...then the later change to it again, so the database ends as the live one does.
@@ -38,6 +40,8 @@ await db.exec(readFileSync(join(process.argv[2], files.find((f) => f.includes('b
 await db.exec(readFileSync(join(process.argv[2], files.find((f) => f.includes('batch_order'))), 'utf8'));
 // ...and publishing that merges a row whose entry changed since (20261219000000).
 await db.exec(readFileSync(join(process.argv[2], files.find((f) => f.includes('merge_fixes'))), 'utf8'));
+// ...and the votes that count (20270127000000), itself run twice.
+await db.exec(readFileSync(join(process.argv[2], files.find((f) => f.includes('_votes_that_count'))), 'utf8'));
 ok('migrations applied, and the batches SQL runs twice');
 
 const MOD = '11111111-1111-1111-1111-111111111111', B = '22222222-2222-2222-2222-222222222222', C = '55555555-5555-5555-5555-555555555555';

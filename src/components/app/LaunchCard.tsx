@@ -9,20 +9,23 @@ import { wordColor } from '@/lib/skins';
 import { useVillager } from '@/components/useVillager';
 import { browserClient } from '@/lib/supabase/browser';
 import { gameLaunchCheck } from '@/app/actions';
+import { waitingVotes } from '@/lib/votes';
 import { GameDown } from '@/components/staff/GameDown';
 
-/** How many "I'd use this" votes launch a game (game_votes_launch in 20261203000000_game_launch.sql). */
+/** How many "I'd use this" votes that count launch a game (launch_by_votes in 20270127000000_votes_that_count.sql). */
 export const LAUNCH_VOTES = 5;
 
 /**
  * A game a Builder started, before it launches (docs/games.md, slice 3): how many players have said they'd use
  * it, and the vote. Five launch it onto the front page. Its starter can't vote for it; Village moderators can
- * launch it now or take it down. Five pieces show the votes: solid for each one in, split outlines for the rest.
+ * launch it now or take it down. Five pieces show the votes that count: solid for each one in, split outlines for the rest.
+ * A vote from someone with no change in an app yet waits, and the card says so.
  */
 export function LaunchCard({ gameId, shortTitle, createdBy }: { gameId: string; shortTitle: string; createdBy?: string }) {
   const router = useRouter();
   const me = useVillager();
   const [count, setCount] = useState<number | null>(null);
+  const [votes, setVotes] = useState(0);
   const [mine, setMine] = useState(false);
   const [villageMod, setVillageMod] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -34,24 +37,20 @@ export function LaunchCard({ gameId, shortTitle, createdBy }: { gameId: string; 
   const load = useCallback(async () => {
     const db = browserClient();
     if (!db) return;
-    // Who voted is private, so the total comes from its own function; until its SQL is run
-    // (20261230300000_private_votes.sql), from counting the votes, as before.
-    const total = async () => {
-      const { data, error } = await db.rpc('game_vote_count', { g: gameId });
-      if (!error) return data as number;
-      const old = await db.from('game_votes').select('voter_id', { count: 'exact', head: true }).eq('game_id', gameId);
-      return old.error ? null : old.count ?? 0;
-    };
+    // Who voted is private, so the totals come from their own function.
     const [all, own, mod] = await Promise.all([
-      total(),
+      db.rpc('launch_votes', { g: gameId }).maybeSingle<{ votes: number; counted: number }>(),
       me ? db.from('game_votes').select('voter_id').eq('game_id', gameId).eq('voter_id', me.id).maybeSingle() : Promise.resolve({ data: null }),
       me && !me.practice ? db.rpc('is_village_moderator') : Promise.resolve({ data: false }),
     ]);
-    // Before the launch SQL is run there's no votes table: the card says what it can and offers no vote.
-    setCount(all);
-    if (all === null) return;
+    // The totals couldn't be read: the card says what it can and offers no vote.
+    const counted = all.data?.counted ?? null;
+    setCount(counted);
+    if (counted === null) return;
+    setVotes(all.data!.votes);
     setMine(Boolean(own.data));
     setVillageMod(Boolean(mod.data));
+    return counted;
   }, [gameId, me]);
   // eslint-disable-next-line react-hooks/set-state-in-effect -- loading the votes from the database once signed-in state is known
   useEffect(() => { void load(); }, [load]);
@@ -70,12 +69,11 @@ export function LaunchCard({ gameId, shortTitle, createdBy }: { gameId: string; 
     const { error } = mine
       ? await db.from('game_votes').delete().eq('game_id', gameId).eq('voter_id', me.id)
       : await db.from('game_votes').insert({ game_id: gameId });
+    // Whether it counts is the database's to say.
+    const now = error ? null : await load();
     setBusy(false);
     if (error) { setNote(error.message); return; }
-    const next = (count ?? 0) + (mine ? -1 : 1);
-    setMine(!mine);
-    setCount(next);
-    if (!mine && next >= LAUNCH_VOTES) await launched();
+    if (!mine && (now ?? 0) >= LAUNCH_VOTES) await launched();
   };
 
   const launch = async () => {
@@ -96,18 +94,18 @@ export function LaunchCard({ gameId, shortTitle, createdBy }: { gameId: string; 
     );
   }
 
-  const n = count ?? 0;
+  const n = count ?? 0, waiting = count === null ? null : waitingVotes(votes, n);
   return (
     <section aria-label={`Launching ${shortTitle}`} className="rounded-2xl bg-card p-4 ring-1 ring-line">
       <div className="flex flex-wrap items-center gap-4">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 basis-full sm:flex-1 sm:basis-0">
           <p className="text-xs font-bold uppercase tracking-wide" style={{ color: wordColor(GLITCH.violet) }}>Not launched yet</p>
           <p className="font-display text-xl leading-tight">
             {count === null ? `${shortTitle} launches when ${LAUNCH_VOTES} players say they'd use it` : `${n} of ${LAUNCH_VOTES} players would use ${shortTitle}`}
           </p>
           <p className="mt-0.5 text-sm text-muted">
             {starter ? 'You started it. Share its link: once five players say they’d use it, it joins the front page.'
-              : 'Once five players say they’d use it, it joins the front page. Until then, only people with its link find it.'}
+              : 'Once five players say they’d use it, it joins the front page. Until then, only people with its link find it.'}{waiting && ` ${waiting}`}
           </p>
         </div>
         {/* The votes as five pieces, never touching: solid for each one in, the split outline for the rest. */}

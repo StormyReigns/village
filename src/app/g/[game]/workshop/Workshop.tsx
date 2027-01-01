@@ -5,7 +5,7 @@ import { useGameSymbols } from '@/components/GameSymbol';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { createContext, useContext, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import {
-  Shapes, ArrowDown, Wrench, ArrowRight, ArrowUp, Check, ChevronDown, CircleHelp, EyeOff, FileText, Flag, Hammer, MapPin, MessageCircle, PanelLeftOpen, PenLine, Plus, ClipboardPaste,
+  Shapes, ArrowDown, Wrench, ArrowRight, ArrowUp, Check, ChevronDown, CircleHelp, EyeOff, Flag, MapPin, MessageCircle, PanelLeftOpen, PenLine, Plus, ClipboardPaste,
   RotateCcw, Search, ShieldCheck, SlidersHorizontal, Sparkles, Trash2, X, BookOpenText,
 } from 'lucide-react';
 import type { Entry, Page } from '@/data/pages';
@@ -29,6 +29,7 @@ import { useAskAs, useVillager, type Villager } from '@/components/useVillager';
 import { useViewAsSetting } from '@/components/viewAs';
 import { WaitingChip } from './WaitingChip';
 import { sortStandouts } from '@/lib/standouts';
+import { readyToPublish } from '@/lib/votes';
 import { thumbUrl, watchUrl } from '@/lib/videos';
 import {
   REASONS, targetKey, useWorkshop,
@@ -91,10 +92,9 @@ import { Overlay } from '@/components/Overlay';
 import { Popover } from './chat/Popover';
 import { tagsOf } from '@/lib/tags';
 import { glide } from '@/lib/motion';
+import { wordColor } from '@/lib/skins';
 
 type Sort = 'standouts' | 'new' | 'needs' | 'shipped';
-/** The view switch's three buttons touch, so on touch they get 44px of height only: `tap`'s width would take taps from the one beside it. */
-const TALL = 'pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-2 ';
 const SORTS: { key: Sort; label: string }[] = [
   { key: 'standouts', label: 'Standouts' },
   { key: 'new', label: 'New' },
@@ -362,7 +362,7 @@ export function Workshop({ game, pages, routes }: {
   const items = useMemo(() => {
     const mine = (d: LiveDraft) => Boolean(me && !me.practice && d.author.id === me.id);
     const open = drafts.filter((d) => isOpen(d) && onPage(d));
-    const ready = live.mod ? open.filter((d) => d.ups + d.downs >= 5 && d.ups > d.downs) : [];
+    const ready = live.mod ? open.filter(readyToPublish) : [];
     const needs = open.filter((d) => !mine(d) && d.myVote === 0 && !ready.includes(d))
       .sort((a, b) => (a.ups + a.downs) - (b.ups + b.downs) || a.createdAt.localeCompare(b.createdAt));
     const yours = drafts.filter((d) => mine(d) && onPage(d) && d.status !== 'removed')
@@ -437,8 +437,6 @@ export function Workshop({ game, pages, routes }: {
     && (!query || b.title.toLowerCase().includes(query.toLowerCase())));
   const view = tab ?? (live.state === 'loading' || waiting.length > 0 ? 'drafts' : 'app');
   const openQuestions = questions.state === 'ready' ? questions.questions.filter((q) => q.status === 'open' && (!current || q.pageKey === current.id)).length : 0;
-  const workSubtitle = view === 'drafts' ? (waiting.length ? <>Drafts<span className="max-sm:hidden"> · {waiting.length} open for votes</span></> : 'Drafts')
-    : view === 'questions' ? (openQuestions ? `Questions · ${openQuestions} open, oldest first` : 'Questions') : '';
   const tint = current ? `var(--${current.tint}-soft)` : 'var(--card)';
 
   // An editor opens in the work column, so on wide screens the chat stays beside it.
@@ -769,9 +767,9 @@ export function Workshop({ game, pages, routes }: {
                 {/* Stays in reach while the column scrolls. Under the header's layer: level with it, being later, it covered what opens from the header. */}
                 <div className="z-[calc(var(--z-sticky)-1)] -mx-3 px-3 pb-2 sm:-mx-4 sm:px-4 pt-4 lg:sticky lg:top-0" style={{ background: tint }}>
                   {/* The Page's name, and its tools on the right of the same row. */}
-                  <div className="flex items-center gap-1.5 sm:gap-2">
+                  <div className="flex flex-wrap items-center gap-x-1.5 gap-y-2.5 sm:gap-x-2">
                     {searching ? (
-                      <label className="flex min-w-0 flex-1 items-center gap-2 rounded-full bg-card-2 px-3 py-1.5 text-sm ring-2 ring-sky">
+                      <label className="flex min-w-0 flex-1 basis-32 items-center gap-2 rounded-full bg-card-2 px-3 py-1.5 text-sm ring-2 ring-sky">
                         <Search size={15} className="text-muted" aria-hidden="true" />
                         <input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') { setQuery(''); setSearching(false); } }}
                           placeholder={view === 'drafts' ? 'Find a Draft' : view === 'questions' ? 'Find a question' : current ? `Find something in ${current.title}` : 'Find anything in the app'} aria-label="Search"
@@ -783,9 +781,8 @@ export function Workshop({ game, pages, routes }: {
                     ) : (
                       <>
                         {current && <span className="hidden shrink-0 sm:block"><Piece size={48} color={`var(--${current.tint})`}><BlockIcon name={current.icon} size={15} strokeWidth={2.4} /></Piece></span>}
-                        <div className="min-w-0 flex-1">
+                        <div className="min-w-0 flex-1 basis-16 sm:basis-32">
                           <Tip bare text={current?.title}><h2 className="truncate font-display text-lg leading-tight sm:text-xl">{current ? current.title : 'Everything'}</h2></Tip>
-                          {workSubtitle && <p className="truncate text-xs font-bold text-muted">{workSubtitle}</p>}
                         </div>
                       </>
                     )}
@@ -793,40 +790,29 @@ export function Workshop({ game, pages, routes }: {
                       <>
                         <Tip text={view === 'drafts' ? 'Search these Drafts' : view === 'questions' ? 'Search these questions' : "Search this Page's entries"} className="shrink-0">
                           <button onClick={() => setSearching(true)} aria-label="Search"
-                            className="tap grid size-8 place-items-center rounded-full bg-card ring-1 ring-line hover:ring-ink sm:size-9">
+                            className="tap tap-room grid size-8 place-items-center rounded-full bg-card ring-1 ring-line hover:ring-ink sm:size-9">
                             <Search size={16} aria-hidden="true" />
                           </button>
                         </Tip>
                       </>
                     )}
-                    {/* Two views of one Page: the changes people have suggested (paper), and what's in
-                        the app now, to fix or add to (hammer). On phones they step aside while
-                        searching, so the search box gets the row. */}
-                    <div role="tablist" aria-label="Show" className={'inline-flex shrink-0 rounded-full bg-card p-0.5 ring-1 ring-line' + (searching ? ' max-sm:hidden' : '')}>
-                      <Tip text={waiting.length ? `Drafts: ${waiting.length} open for votes` : 'Drafts: changes villagers have suggested'}>
-                        <button role="tab" aria-selected={view === 'drafts'} onClick={() => setTab('drafts')} aria-label="Drafts"
-                          className={TALL + 'relative grid size-7 place-items-center rounded-full sm:size-8 ' + (view === 'drafts' ? 'bg-ink text-paper' : 'text-muted hover:text-ink')}>
-                          <FileText size={16} aria-hidden="true" />
-                          {waiting.length > 0 && (
-                            <span aria-hidden="true" className="absolute -right-1 -top-1 hidden min-w-4 place-items-center sm:grid rounded-full bg-signal px-1 text-[10px] font-bold leading-4 text-ink ring-2 ring-card">{waiting.length}</span>
-                          )}
-                        </button>
-                      </Tip>
-                      <Tip text="In the app: what's there now, to fix or add to">
-                        <button role="tab" aria-selected={view === 'app'} onClick={() => setTab('app')} aria-label="In the app"
-                          className={TALL + 'relative grid size-7 place-items-center rounded-full sm:size-8 ' + (view === 'app' ? 'bg-ink text-paper' : 'text-muted hover:text-ink')}>
-                          <Hammer size={16} aria-hidden="true" />
-                        </button>
-                      </Tip>
-                      <Tip text={openQuestions ? `Questions: ${openQuestions} players are waiting on` : 'Questions players have asked'}>
-                        <button role="tab" aria-selected={view === 'questions'} onClick={() => setTab('questions')} aria-label="Questions"
-                          className={TALL + 'relative grid size-7 place-items-center rounded-full sm:size-8 ' + (view === 'questions' ? 'bg-ink text-paper' : 'text-muted hover:text-ink')}>
-                          <CircleHelp size={16} aria-hidden="true" />
-                          {openQuestions > 0 && (
-                            <span aria-hidden="true" className="absolute -right-1 -top-1 hidden min-w-4 place-items-center sm:grid rounded-full bg-card px-1 text-[10px] font-bold leading-4 text-ink ring-1 ring-line">{openQuestions}</span>
-                          )}
-                        </button>
-                      </Tip>
+                    {/* Three views of one Page, in words (2026-12-31; they were icons, which told a first-time helper nothing): the changes
+                        people have suggested, what's in the app now, to fix or add to, and what players have asked. Each number is what
+                        waits there. A row of its own wherever the Page's name needs the room. */}
+                    <div role="tablist" aria-label="Show" className="order-last flex rounded-full bg-card p-0.5 ring-1 ring-line max-sm:basis-full xl:order-none">
+                      {([
+                        ['drafts', 'Drafts', waiting.length, 'open for votes', 'Changes players have suggested, to check'],
+                        ['app', 'In the app', 0, '', "What's there now, to fix or add to"],
+                        ['questions', 'Questions', openQuestions, 'waiting for an answer', 'What players have asked'],
+                      ] as const).map(([key, word, n, of, tip]) => (
+                        <Tip key={key} bare text={tip}>
+                          <button role="tab" aria-selected={view === key} onClick={() => setTab(key)}
+                            className={'tap inline-flex h-9 flex-auto items-center justify-center gap-1 whitespace-nowrap rounded-full px-2 text-[13px] font-bold max-[22.5rem]:px-1 max-[22.5rem]:text-xs sm:px-3 sm:text-sm ' + (view === key ? 'bg-ink text-paper' : 'text-muted hover:text-ink')}>
+                            {word}
+                            {n > 0 && <span className={'min-w-4 rounded-full px-1 text-center text-[11px] leading-4 ' + (key === 'drafts' ? 'bg-signal text-ink' : view === key ? 'bg-paper text-ink' : 'bg-card-2 text-ink')}>{n}<span className="sr-only"> {of}</span></span>}
+                          </button>
+                        </Tip>
+                      ))}
                     </div>
                     {/* New entries come from the "+ Add" on each Block; adding a Block is a builder's job (Build 63b). */}
                     <span className={'contents' + (searching ? ' max-sm:hidden' : '')}>
@@ -835,7 +821,6 @@ export function Workshop({ game, pages, routes }: {
                       ]} />
                     </span>
                   </div>
-
                 </div>
 
                 {!introDone && (
@@ -1273,7 +1258,7 @@ function DraftCard({ draft, place, routes, me, chatCount, onChat, live, startOpe
         </div>
       )}
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <DraftVotes draft={draft} me={me} onVote={cast} />
+        <DraftVotes draft={draft} me={me} mod={live.mod} onVote={cast} />
         <span className="ml-auto flex items-center gap-1">
           {me && !mine && (reported
             ? <span className="px-2 text-xs font-bold text-muted">Reported</span>
@@ -1346,7 +1331,7 @@ function ProposalCard({ draft, me, chatCount, onChat, live, startOpen, piece, ba
       )}
       {open && <div className="mt-3 grid gap-2">{children}</div>}
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <DraftVotes draft={draft} me={me} onVote={cast} />
+        <DraftVotes draft={draft} me={me} mod={live.mod} onVote={cast} />
         <span className="ml-auto flex items-center gap-1">
           {me && !mine && (reported
             ? <span className="px-2 text-xs font-bold text-muted">Reported</span>
@@ -1764,7 +1749,7 @@ function AppContents({ pages, drafts, query, focus, onFix, onAdd, onDrafts, onSe
                       // A group's name, kept in view while its entries scroll past.
                       ...(groups ? [(
                         <li key={`group:${g.label}`} className="sticky top-0 z-[1] -mx-0.5 flex items-center gap-1.5 bg-card px-2 pb-1 pt-2 text-xs font-bold uppercase tracking-wide text-muted">
-                          {g.symbol && <BlockIcon name={g.symbol} size={13} style={{ color: `var(--${p.tint})` }} />}
+                          {g.symbol && <BlockIcon name={g.symbol} size={13} style={{ color: wordColor(`var(--${p.tint})`) }} />}
                           <span className="truncate">{g.label}</span>
                           <span className="font-normal normal-case tracking-normal">{g.entries.length}</span>
                         </li>
@@ -1821,7 +1806,7 @@ function BuilderTools({ title, tools, named = false }: { title: string; /** With
     <>
       <Tip text={`Builder tools for ${title}`} className="shrink-0">
         <button ref={button} type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-haspopup="menu" aria-label={`Builder tools for ${title}`}
-          className={'tap inline-flex h-8 min-w-8 shrink-0 items-center justify-center gap-1.5 rounded-full bg-card text-sm font-bold ring-1 ring-line hover:ring-ink ' + (named ? 'sm:h-9 sm:px-3' : '')}>
+          className={'tap tap-room inline-flex h-8 min-w-8 shrink-0 items-center justify-center gap-1.5 rounded-full bg-card text-sm font-bold ring-1 ring-line hover:ring-ink ' + (named ? 'sm:h-9 sm:px-3' : '')}>
           <Wrench size={14} aria-hidden="true" />{named && <span className="hidden whitespace-nowrap sm:inline">Builder tools</span>}
         </button>
       </Tip>

@@ -10,6 +10,7 @@ import { workChanged } from '@/components/work';
 import type { EntryContent } from '@/data/pages';
 import { appChanged, gamesChanged } from '@/app/actions';
 import type { DraftStats } from '@/lib/standouts';
+import { withVote, type Votes } from '@/lib/votes';
 import { toPoll, type Poll, type PollVote } from '@/lib/polls';
 import { allPages, newestRows, reviewDrafts, type Query, type Result } from '@/lib/review-load';
 import { optimizedPicture } from '@/components/Piece';
@@ -103,7 +104,7 @@ export interface ChatEvent {
 
 export type DraftAction = 'edit' | 'remove' | 'add_page' | 'add_block' | 'setup' | 'game' | 'remove_block';
 
-export interface LiveDraft extends DraftStats {
+export interface LiveDraft extends DraftStats, Votes {
   blockKey: string;
   kind: 'fact' | 'opinion';
   /** 'remove': asks for the entry to leave the app; its source is the reason. 'add_page' and 'add_block'
@@ -582,7 +583,7 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
     const db = browserClient()!;
     const [s, v] = await Promise.all([
       // Page by page, or a game with over 1000 Drafts would show some of them without their votes.
-      allPages<Row>((from, to) => db.from('draft_scores').select('draft_id, ups, downs, viewers').eq('game_id', gameId).order('draft_id').range(from, to) as unknown as PromiseLike<Result<Row>>),
+      allPages<Row>((from, to) => db.from('draft_scores').select('draft_id, ups, downs, viewers, counted_ups, counted_downs').eq('game_id', gameId).order('draft_id').range(from, to) as unknown as PromiseLike<Result<Row>>),
       meId ? allPages<Row>((from, to) => db.from('draft_votes').select('draft_id, value').eq('voter_id', meId).order('draft_id').range(from, to) as unknown as PromiseLike<Result<Row>>) : Promise.resolve({ data: [] as Row[], error: null }),
     ]);
     const scores = new Map((s.data ?? []).map((r: Row) => [r.draft_id as string, r]));
@@ -591,7 +592,8 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
       ok: !s.error && !v.error,
       of: (id: string) => {
         const sc = scores.get(id);
-        return { ups: Number(sc?.ups ?? 0), downs: Number(sc?.downs ?? 0), viewers: Number(sc?.viewers ?? 0), myVote: (mine.get(id) ?? 0) as 0 | 1 | -1 };
+        return { ups: Number(sc?.ups ?? 0), downs: Number(sc?.downs ?? 0), viewers: Number(sc?.viewers ?? 0),
+          countedUps: Number(sc?.counted_ups ?? 0), countedDowns: Number(sc?.counted_downs ?? 0), myVote: (mine.get(id) ?? 0) as 0 | 1 | -1 };
       },
     };
   }, [gameId, meId]);
@@ -900,12 +902,7 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
       });
       return null;
     }
-    setDrafts((list) => list.map((d) => {
-      if (d.id !== draftId) return d;
-      const ups = d.ups - (d.myVote === 1 ? 1 : 0) + (value === 1 ? 1 : 0);
-      const downs = d.downs - (d.myVote === -1 ? 1 : 0) + (value === -1 ? 1 : 0);
-      return { ...d, ups, downs, myVote: value };
-    }));
+    setDrafts((list) => list.map((d) => (d.id !== draftId ? d : { ...d, ...withVote(d, d.myVote, value, mod), myVote: value })));
     const { error } = value === 0
       ? await db.from('draft_votes').delete().eq('draft_id', draftId).eq('voter_id', meId)
       : await db.from('draft_votes').upsert({ draft_id: draftId, voter_id: meId, value }, { onConflict: 'draft_id,voter_id' });
@@ -915,7 +912,7 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
     await loadTotals().catch(() => {});
     workChanged();
     return error ? plainError(error.message) : null;
-  }, [meId, loadTotals, practicing, drafts, practiceKey]);
+  }, [meId, mod, loadTotals, practicing, drafts, practiceKey]);
 
   /** Counts you as a viewer of a Draft (once a day). Standouts divides votes by viewers. Returns an error in
    *  plain words, or null. Opening a Draft never waits on it, so a failure is reported, not shown. */

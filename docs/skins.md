@@ -97,6 +97,14 @@ A blank piece has a pixel "v" cut out at every size (the clean piece's "village"
 split outline is a one-pixel ink line with its pink and violet copies exactly one pixel to each side. Rerun the
 script if the piece's outline changes.
 
+## Words in a Page's color
+
+Words in a Page's color read at 4.5 to 1 or better on everything they sit on: a card, a box inside it, the Page's tint, and the wash behind a
+tag (2026-12-31, from the experience audit). Each Page color has a word color beside it (`--berry-word`): the same hue, darkened only as far as
+that takes, worked out for each shade and skin by `shadeWord()` (`src/lib/shades.ts`). Pixel's are darker, for parchment; Fantasy's are lifted
+instead. `text-berry` and its siblings and `wordColor()` both give it, so never write `color: var(--berry)`. Pieces, tiles, washes and edges keep
+the solid color. `src/lib/words.test.ts` measures every color in every shade and skin, and the amber "you can edit this" outline (3 to 1).
+
 ## How it's chosen
 
 - **Slice 1 (built):** each player picks for each game, on their device, from "Look" (Clean, Pixel, Fantasy): a

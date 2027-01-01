@@ -1,3 +1,5 @@
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { test, expect, type Page, type Locator } from '@playwright/test';
 import { fakeSignIn, json, shoot, supabaseKey, supabaseUrl, watch } from './helpers';
 
@@ -186,4 +188,38 @@ test("a guide's waiting update marks its changed part", async ({ page }) => {
   await expect(page.locator('article [data-ghost-head]')).toContainText('Tip · by kestrel_fw · 2 days ago');
   await shoot(page, 'ghost-guide');
   expect(errors).toEqual([]);
+});
+
+test('a Page that takes over late, its waiting updates already here, is not thrown away and drawn again', async ({ page, baseURL }) => {
+  test.skip(test.info().project.name !== 'phone', "the Home button, which asks first, is a phone's");
+  const errors = watch(page);
+  await standIn(page);
+  // A slow connection: the Page's own part comes a while after the bar's, which has asked what's waiting by then (React's error 418).
+  let letIn = () => {};
+  const held = new Promise<void>((ok) => { letIn = ok; });
+  const slow = createServer(async (q, r) => {
+    const a = await fetch(baseURL + q.url!, { headers: { cookie: q.headers.cookie ?? '', accept: q.headers.accept ?? '*/*', ...(q.headers.rsc ? { rsc: '1' } : {}) } });
+    const body = Buffer.from(await a.arrayBuffer()), html = q.headers['sec-fetch-dest'] === 'document' ? body.toString() : '';
+    r.writeHead(a.status, { 'content-type': a.headers.get('content-type') ?? 'text/plain' });
+    // Everything is sent but the line that puts the Page's part in its place.
+    const part = /id="(S:\w+)"/.exec(html.slice(html.lastIndexOf('<div hidden id="S:', html.indexOf('class="page-field'))))?.[1];
+    const place = new RegExp(`\\$RC\\("B:\\w+","${part}"\\)`).exec(html)?.[0], end = '</body></html>';
+    if (place) { r.write(html.replace(place, () => '').replace(end, '')); await held; r.end(`<script>${place}</script>${end}`); } else r.end(body);
+  });
+  // A server just started draws more of the page late (its header too), in another order: from the second visit on it's only the bar and the Page.
+  await expect(async () => expect(await (await fetch(`${baseURL}/g/${GAME}/guides/how-to.recruit-a-unit`)).text()).not.toContain('id="B:2"')).toPass();
+  await new Promise<void>((ok) => { slow.listen(0, 'localhost', ok); });
+  try {
+    const asked = page.waitForResponse(/rest\/v1\/drafts\?/);
+    await page.goto(`http://localhost:${(slow.address() as AddressInfo).port}/g/${GAME}/guides/how-to.recruit-a-unit`, { waitUntil: 'commit' });
+    await asked;
+    await page.waitForTimeout(1000); // and the answer is taken in
+    await expect(page.locator('main .page-field')).toHaveCount(0);
+    await page.locator('.page-field').evaluate((el: HTMLElement) => { el.dataset.firstDrawn = ''; });
+    letIn();
+    await expect(page.getByRole('button', { name: '1 update waiting' })).toBeVisible();
+    // What the server sent is what's on screen, taken over and not replaced.
+    await expect(page.locator('main .page-field[data-first-drawn]')).toBeVisible();
+    expect(errors, 'console errors').toEqual([]);
+  } finally { letIn(); slow.close(); slow.closeAllConnections(); }
 });

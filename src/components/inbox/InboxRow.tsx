@@ -6,6 +6,7 @@ import { reportSeen } from '@/components/chat/badge';
 import { ago, describe, isReport, type Icon, type InboxContext, type InboxItem, type Plain } from '@/lib/inbox';
 import { ShareButton } from '@/components/ShareButton';
 import { ReportAnswer } from './ReportAnswer';
+import { wordColor } from '@/lib/skins';
 
 const ICONS: Record<Icon, { icon: LucideIcon; tint: string }> = {
   question: { icon: CircleHelp, tint: 'sky' },
@@ -38,7 +39,7 @@ export function InboxRow({ item, ctx, plain, fresh, game, onOpen, actions }: {
   const gameName = game && item.gameId ? ctx.games.get(item.gameId) : undefined;
   return (
     <li data-report={waiting ? '' : undefined} className={'group flex gap-3 rounded-xl px-2.5 py-2.5 ' + (waiting ? 'bg-report-soft ring-1 ring-inset ring-report/40' : fresh ? 'bg-sun-soft' : '')}>
-      <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full" style={{ background: `var(--${tint}-soft)`, color: `var(--${tint})` }}>
+      <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full" style={{ background: `var(--${tint}-soft)`, color: wordColor(`var(--${tint})`) }}>
         <Glyph size={15} aria-hidden="true" />
       </span>
       <span className="min-w-0 flex-1">

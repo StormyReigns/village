@@ -4,11 +4,12 @@ import { updateTag } from 'next/cache';
 import { serverClient } from '@/lib/supabase/server';
 import { appTag, GAMES_TAG, PICTURES_TAG } from '@/lib/cache-tags';
 import { askPicturesOut, picturesOut } from '@/lib/pictures-out';
-import { findGame } from '@/lib/games-data';
+import { findGame, getGames } from '@/lib/games-data';
+import { launchedSince } from '@/lib/launches';
 
 /**
  * Refreshes a game's app right after a moderator publishes. Only moderators of that
- * game can trigger it; anyone else is ignored.
+ * game can trigger it; anyone else is ignored. What they published may also have launched a game, this one or another.
  */
 export async function appChanged(gameId: string) {
   const db = await serverClient();
@@ -16,7 +17,29 @@ export async function appChanged(gameId: string) {
   const { data: { user } } = await db.auth.getUser();
   if (!user) return;
   const { data: isMod } = await db.rpc('is_moderator', { g: gameId });
-  if (isMod) updateTag(appTag(gameId));
+  if (!isMod) return;
+  updateTag(appTag(gameId));
+  await refreshLaunched(db);
+}
+
+/**
+ * A game also launches without anyone pressing its card's button: when a voter's first change counts, or one is chosen as a moderator
+ * (docs/staff.md, "Levels"), in whatever game they voted for. Asks only about games the kept list says are being built.
+ */
+async function refreshLaunched(db: NonNullable<Awaited<ReturnType<typeof serverClient>>>) {
+  const kept = await getGames(), building = kept.filter((g) => g.status === 'building').map((g) => g.id);
+  if (!building.length) return;
+  const { data } = await db.from('games').select('id, status').in('id', building);
+  const launched = launchedSince(kept, data ?? []);
+  if (!launched.length) return;
+  updateTag(GAMES_TAG);
+  for (const id of launched) updateTag(appTag(id));
+}
+
+/** After someone is chosen as a moderator. Anyone can ask; like gameLaunchCheck it only refreshes when the database and the kept list disagree. */
+export async function launchesCheck() {
+  const db = await serverClient();
+  if (db) await refreshLaunched(db);
 }
 
 /**

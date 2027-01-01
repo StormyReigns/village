@@ -20,6 +20,7 @@ import { routeNoun } from '@/lib/kept';
 import { EditorShell } from './EditorShell';
 import { SymbolSetEditor } from './SymbolSet';
 import { uploadPicture, type NewDraft } from './useWorkshop';
+import { wordColor } from '@/lib/skins';
 
 // A game's settings (docs/games.md, slice 4): its name, short name, platform, release date, kind, who made it, look, default skin
 // (Build 53, docs/skins.md), cover and routes. The game's moderators save them; anyone else signed in sends them as a Draft for votes, checked again by
@@ -229,7 +230,7 @@ export function GameSettingsEditor({ gameId, mod, me, postDraft, onSubmitted, on
               <ul className="grid gap-2">
                 {pages.map((p, i) => (
                   <li key={p.key} className="flex items-center gap-2">
-                    <BlockIcon name={p.icon} size={20} className="shrink-0" style={{ color: `var(--${p.tint})` }} />
+                    <BlockIcon name={p.icon} size={20} className="shrink-0" style={{ color: wordColor(`var(--${p.tint})`) }} />
                     <input value={p.title} onChange={(e) => namePage(i, e.target.value)} maxLength={PAGE_NAME_MAX} aria-label={`Name of the ${wasPages[i].title} Page`} className={box + ' min-w-0 flex-1'} />
                     <input value={p.short} onChange={(e) => setPage(i, { short: e.target.value })} maxLength={PAGE_SHORT_MAX} placeholder={shortFor(p.title)}
                       aria-label={`${wasPages[i].title} in the phone bar`} className={box + ' max-w-28 shrink-0'} />

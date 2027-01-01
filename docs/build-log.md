@@ -3,6 +3,42 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2027-01-01: Page colors you can read, in every shade and skin
+
+- **Small words in a Page's color read at 4.5 to 1 or better** on a card, a box inside it, the Page's tint and a tag. Pokopia in Pixel was the worst (3.1 to 4.0). Each Page color has a word color beside it: the same hue, darkened only as far as it needs. Gems, tiles and backgrounds didn't change; nor did Fantasy.
+- **The "you can edit this" outline** is a darker amber (#b07b0f), one in every skin: 3.0 to 1 on parchment, 3.7 on white.
+- **Gone**: Fantasy's own list of word classes, and three hand-mixed darker shades (a recipe's "You have", the letter rail, a guide's small headings).
+- **Areas**: new `contrast.ts`, `words.test.ts`; shared: `shades.ts`, `skins.ts`, `globals.css`, `fantasy.css`, `PageView.tsx`, `Guides.tsx`, `LongList.tsx`, `LinkCards.tsx`, `InboxRow.tsx`, `TextRef.tsx`, `Chat.tsx`, `Workshop.tsx`. **Migrations**: none. **Spec**: docs/skins.md, "Words in a Page's color".
+- **Checked**: `npm test`, the build, five browser specs on a built copy, and the words on drawn Pages in Pixel and Fantasy. The full suite waits for its turn.
+- **Open**: the forums' green "here now" words are still 3.3 to 4.1, and Fantasy's violet words and report red about 3: none is a Page's color. A pop-up over the page (an entry's sheet) wears the standard colors instead of its game's shade; that was so before.
+
+## 2026-12-31: Votes that count (Build 81a)
+
+- **A vote counts once the voter has a change in an app that someone else let in.** Anyone may still vote; the vote waits until then. Chosen moderators' votes always count.
+- **A game launches** at 5 votes that count. Its card says how many more are waiting. **A picture blurs by itself** at 3 people whose votes count.
+- **Moderators** read both numbers beside the vote buttons. Players see no new control and the same totals.
+- **A change a moderator puts back stops counting**, and counts again if they bring it back (docs/staff.md, "Levels").
+- **Trusted**, by hand, is in the database: given, taken, logged. In one game it acts in that game only. It has no button and no name yet (Build 81d).
+- **Stricter at once**: an account under 2 days old with an old Discord account now has a new account's amounts, until it has a change that counts.
+- **Gone**: "any 5 votes" for ready to publish and for launching, the Discord-age exception for new accounts, and the refusal to let a new account vote for a game. For moderators, the hidden totals and "leaning yes".
+- **Areas**: Workshop updates and sheets, the forum's update card, the launch card, mod log; shared: `standouts.ts`, `src/lib/votes.ts` and `launches.ts` (new), `src/app/actions.ts` and `ModTeam.tsx` (publishing or choosing a moderator can launch a game, so both refresh the games list), `DraftVotes.tsx`, `ChatWindow.tsx`, `scripts/test-db.mjs`, `package.json`. **Migrations**: `20270127000000_votes_that_count.sql`, run by Matt 2027-01-01, before the deploy. **Specs**: docs/staff.md, "Levels" and "New accounts"; docs/games.md.
+- **Checked** on main `2425e47`: type check, every database check, the build and the full browser suite, with a new spec, `e2e/votes-count.spec.ts`. On a phone the launch card's words now have the full width.
+- **Open**: nobody can be marked trusted from a screen yet (Build 81d).
+
+## 2026-12-31: The experience audit's first fixes (ux-fixes-1)
+
+- **Fixing something on a phone**: Cancel and "Post my update" are one row pinned at the top of the card, in reach however far down you are and with the keyboard up. The card opens on the words people fix. **Gone**: the button at the foot.
+- **Fantasy's bottom bar is solid** on a phone: the page passing under it no longer shows through its words.
+- **Nothing moves under the finger**: the party picker stands alone while you pick, and the front page's first-visit strip rests, finished, and is gone next time. **Gone**: the party drawn above the picker, and the strip folding away.
+- **The Workshop's three views are words**: Drafts, In the app, Questions, with what waits on the word. **Gone**: three icons, and the line under the Page's name saying which was on.
+- **A map's cards**: after a swipe the lit card always ends up whole (it could rest cut off at the edge). `maps.spec.ts:229` was right.
+- **A walkthrough's bar** could go on naming the next step when that step only touched its line and went back. That was found on the way; the test that failed now and then had its own cause, fixed there: it measured where the bar sticks before the page had.
+- **React's 418 on a guide**: on a slow phone the waiting updates could be here before the Page took over what the server drew, so the browser threw the whole Page away and drew it again. The stores of waiting updates, shown updates, chat counts and tagged names now start from what the server knew.
+- **The blank error page after a reply** (`localeCompare`): no real path reaches it. The database always sends a message's time; the audit's stand-in didn't. Nothing changed.
+- **Areas**: the card editor, Workshop, Planner, front page, maps, walkthroughs; shared: `EntryForm.tsx`, `EntryPanel.tsx`, `Characters.tsx`, `Workshop.tsx`, `globals.css`, `fantasy.css`, `BannerStage.tsx`, `waiting.ts`, `shows.ts`, `talk-counts.ts`, `people.ts`. **Migrations**: none. **Specs**: docs/workshop.md, docs/home.md, docs/blocks/ghosts.md, planner.md, world.md, guides.md.
+- **Checked**: `npm test`, the build and the full browser suite (1355 passed, none failed), on main `46b72de8`.
+- **Open**: not tried on a real iPhone.
+
 ## 2026-12-31: Easier to tap, plainer words, and forums that lead with talk (the experience audit's fixes)
 
 - **Small controls on a phone take a 44 px touch**, looking as they did. What stays small, and why: docs/app-design.md, "Tap room". A test measures 11 screens.

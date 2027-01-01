@@ -28,6 +28,12 @@
   --indigo-soft: #ececfa;
   --slate: #4b5b6e;          /* Party (the Planner) */
   --slate-soft: #edf0f3;
+  /* Words in a Page's color (docs/skins.md): `text-berry` and wordColor(). The same hue, darkened only as far as 4.5 to 1 takes; a game's
+     shade brings its own, and Pixel takes the second set, for parchment. From shadeWord() (src/lib/shades.ts); words.test.ts checks them. */
+  --leaf-word: #1e7842; --berry-word: #ba3758; --sky-word: #1a6bb7; --sun-word: #a55308;
+  --plum-word: #7c4bc0; --teal-word: #0c7478; --indigo-word: #4549b8; --slate-word: #4b5b6e;
+  --leaf-word-pixel: #196839; --berry-word-pixel: #a32f4c; --sky-word-pixel: #155ca0; --sun-word-pixel: #8f4806;
+  --plum-word-pixel: #6f42ac; --teal-word-pixel: #096468; --indigo-word-pixel: #4549b8; --slate-word-pixel: #4b5b6e;
   --report: #cf2a24;         /* an open report, for staff only (docs/staff.md): never a Page's color */
   --report-soft: #fdeeed;
   --shadow: 0 1px 2px rgb(16 24 40 / 0.05), 0 10px 28px -14px rgb(16 24 40 / 0.22);
@@ -64,6 +70,15 @@
   --color-indigo-soft: var(--indigo-soft);
   --color-slate: var(--slate);
   --color-slate-soft: var(--slate-soft);
+  /* Words in a Page's color, apart from its solid: every text-berry, hover:text-sky and so on. */
+  --text-color-leaf: var(--leaf-word);
+  --text-color-berry: var(--berry-word);
+  --text-color-sky: var(--sky-word);
+  --text-color-sun: var(--sun-word);
+  --text-color-plum: var(--plum-word);
+  --text-color-teal: var(--teal-word);
+  --text-color-indigo: var(--indigo-word);
+  --text-color-slate: var(--slate-word);
   --font-display: var(--font-rubik), system-ui, sans-serif;
   --font-sans: var(--font-rubik), system-ui, sans-serif;
   --shadow-soft: var(--shadow);
@@ -300,7 +315,7 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
    one screenful. Its picture's ground is a pale wash of the Page's color, in every skin. */
 .recipe-tile { content-visibility: auto; contain-intrinsic-size: auto 16rem; }
 .recipe-face { background: color-mix(in srgb, var(--tile-color) 13%, var(--card)); }
-.recipe-have { box-shadow: inset 0 0 0 1px var(--leaf); color: color-mix(in oklab, color-mix(in srgb, var(--leaf) 82%, var(--ink)), white var(--words-lift, 0%)); }
+.recipe-have { box-shadow: inset 0 0 0 1px var(--leaf); color: var(--leaf-word); }
 /* An entry with a picture (EntryPiece.tsx, Build 72): whole, on a pale tile of its Page's color, in a piece's own box. */
 .entry-tile { border-radius: var(--tile-corner, 0.75rem); background: color-mix(in srgb, var(--tile-color, var(--ink)) 13%, var(--card)); }
 /* A long grid's pictures past the first screen (6 rows of 4 on a phone, 48 on a computer) wait until they're near (useNearPictures,
@@ -337,7 +352,7 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
 /* Resting a finger on one picks no words and brings up no phone menu of its own. */
 @media (hover: none) { [data-holds] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; } }
 /* The letters down a long list (LongList.tsx) and the marker beside the finger. */
-.letter-rail { color: color-mix(in oklab, color-mix(in srgb, var(--tile-color) 82%, var(--ink)), white var(--words-lift, 0%)); -webkit-touch-callout: none; }
+.letter-rail { -webkit-touch-callout: none; }
 .letter-now { transform: translateY(-50%); z-index: 1; transition: opacity 200ms var(--move-ease); filter: drop-shadow(0 6px 10px rgb(21 23 28 / 0.35)); }
 .letter-now[data-going] { opacity: 0; }
 @media (prefers-reduced-motion: no-preference) {
@@ -898,13 +913,21 @@ html[data-holding], [data-message-menu="hold"] { -webkit-touch-callout: none; -w
    ways in while a ghost is open (the card's Fix, your own update's Edit). Never while just browsing. Text boxes inside
    stay plain. Ghosts keep their violet hatch: amber, solid-dash and no hatch here, so the two never look alike.
    Unlayered, so it wins over the boxes' own ring utilities. */
-:root { --editable: #e8a317; }
+/* Dark enough for 3 to 1 on white and on Pixel's parchment, and still light enough on Fantasy's glass (words.test.ts). */
+:root { --editable: #b07b0f; }
 .editable {
   outline: 2px dashed var(--editable);
   outline-offset: 2px;
   box-shadow: none;
 }
 .editable:is(:hover, :focus-within) { outline-color: color-mix(in srgb, var(--editable) 80%, var(--ink)); }
+/* The card editor's own row, Cancel and "Post my update" (2026-12-31): pinned under whatever the page pins above it, and never
+   above what's in view when an iPhone lays its keyboard over the page (useKeyboard.ts). In a sheet, the sheet's own top. The
+   form's parts land clear of it. */
+.card-edit-bar { --edit-top: calc(var(--header-h) + var(--chips-h, 0px)); position: sticky; z-index: 20; top: max(var(--edit-top), var(--vv-top, 0px)); background: var(--bench); box-shadow: 0 6px 10px -8px rgb(0 0 0 / 0.35); }
+[role="dialog"] .card-edit-bar { top: -0.75rem; /* over the sheet's own padding, or the form showed above it */ }
+[data-card-editor] #entry-form > * { scroll-margin-top: calc(var(--header-h) + var(--chips-h, 0px) + 5rem); }
+[role="dialog"] [data-card-editor] #entry-form > * { scroll-margin-top: 5rem; }
 /* Ghosts (Build 14, docs/blocks/ghosts.md): a waiting update drawn over the live entry, one look in every skin. The
    split outline's violet means "not built yet": a violet dashed edge and a light diagonal hatch on each part it
    changes, a small tag on parts it adds ("New") or takes away ("Removed", struck through), and changed words
@@ -1044,7 +1067,7 @@ html[data-holding], [data-message-menu="hold"] { -webkit-touch-callout: none; -w
 
 /* The new home (Build 37, docs/home.md). The build animation is the banner's own card, changing in place at every width:
    in the first visit's strip, which folds away once it has played, and behind "What is Village?". */
-.home-strip { display: none; grid-template-rows: 1fr; position: relative; isolation: isolate; box-shadow: inset 0 -1px 0 var(--line); background: var(--card); }
+.home-strip { display: none; position: relative; isolation: isolate; box-shadow: inset 0 -1px 0 var(--line); background: var(--card); }
 .home-strip[data-on] { display: grid; }
 .home-strip::before {
   content: ""; position: absolute; inset: 0; z-index: -1;
@@ -1057,9 +1080,7 @@ html[data-holding], [data-message-menu="hold"] { -webkit-touch-callout: none; -w
 .home-stage .banner-moving { transform: none; animation-name: banner-in; }
 @media (prefers-reduced-motion: no-preference) {
   .home-strip::before { transition: opacity var(--pace-settle) ease; }
-  .home-strip { transition: grid-template-rows var(--fold) ease; }
 }
-.home-strip[data-on="fold"] { grid-template-rows: 0fr; }
 /* Find your game (HomeFind.tsx; Matt, 2026-12-30): one dark stage, the header's own ink, so the two are one piece. The line, the gems
    and the search; what's under it starts no lower than when they were three things on the page. */
 .find-stage { --ghost-fill: var(--ink); --ghost-ink: #fff; background: var(--ink); }
@@ -1356,6 +1377,9 @@ input:not(:placeholder-shown) ~ .find-hint { display: none; }
   --leaf-soft: color-mix(in srgb, var(--leaf) 16%, var(--parchment)) !important;
   --indigo-soft: color-mix(in srgb, var(--indigo) 16%, var(--parchment)) !important;
   --slate-soft: color-mix(in srgb, var(--slate) 16%, var(--parchment)) !important;
+  /* Words in a Page's color, dark enough for parchment. */
+  --leaf-word: var(--leaf-word-pixel) !important; --berry-word: var(--berry-word-pixel) !important; --sky-word: var(--sky-word-pixel) !important; --sun-word: var(--sun-word-pixel) !important;
+  --plum-word: var(--plum-word-pixel) !important; --teal-word: var(--teal-word-pixel) !important; --indigo-word: var(--indigo-word-pixel) !important; --slate-word: var(--slate-word-pixel) !important;
   --shadow: 0 var(--px) 0 0 rgb(75 36 11 / 0.25);
   --shadow-lift: calc(2 * var(--px)) calc(2 * var(--px)) 0 0 rgb(75 36 11 / 0.3);
   --font-pixel-stack: var(--font-pixel), var(--font-rubik), system-ui, sans-serif;
@@ -1376,7 +1400,7 @@ input:not(:placeholder-shown) ~ .find-hint { display: none; }
 [data-skin="pixel"].skin-sample { background-attachment: scroll; background-size: 320px auto, auto; background-position: -10px 14px, 0 0; }
 /* A Page's field is the sky itself; the Page's color moves to its title and the band on each window. */
 [data-skin="pixel"] .page-field { background: transparent; }
-[data-skin="pixel"] .page-field h1 { color: var(--tint, var(--ink)); }
+[data-skin="pixel"] .page-field h1 { color: var(--tint-word, var(--ink)); }
 [data-skin="pixel"] .px-only { display: inline; }
 [data-skin="pixel"] .px-hide { display: none; }
 [data-skin="pixel"] :is(.rounded-full, [class*="rounded-["]) { border-radius: var(--radius-lg); }

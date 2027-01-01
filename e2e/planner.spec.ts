@@ -50,6 +50,25 @@ test('a card has a pale gem for each empty place, and a tap on it picks with the
   expect(errors).toEqual([]);
 });
 
+test('picking several units in a row: nothing moves under the finger', async ({ page }) => {
+  const errors = watch(page);
+  await set(page);
+  await page.goto(PARTY);
+  await page.getByRole('button', { name: 'Pick units' }).click();
+  const pick = page.getByRole('region', { name: /^Pick from/ }), done = pick.getByRole('button', { name: 'Done' });
+  const units = pick.getByRole('listitem').getByRole('button'), was = [await done.boundingBox(), await units.nth(5).boundingBox()];
+  for (const i of [0, 2, 3]) {
+    await units.nth(i).click();
+    await expect(units.nth(i)).toHaveAttribute('aria-pressed', 'true');
+    expect([await done.boundingBox(), await units.nth(5).boundingBox()], `after unit ${i + 1}`).toEqual(was);
+  }
+  await expect(pick).toContainText(/^.*3 (of \d+ )?picked/);
+  await shoot(page, 'planner-pick-units');
+  await done.click();
+  await expect(page.locator('[id^="member-"]:visible')).toHaveCount(3);
+  expect(errors).toEqual([]);
+});
+
 test('a member’s line is ticked there, and the next thing takes its place', async ({ page }) => {
   await set(page, party(['benditz', 'fianna']));
   await page.goto(PARTY);

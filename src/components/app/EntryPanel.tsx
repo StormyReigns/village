@@ -28,6 +28,7 @@ import { Overlay } from '@/components/Overlay';
 import { usePullDown } from '@/components/usePullDown';
 import { KeptMiss, useRouteKept } from '@/components/Kept';
 import { useFixSheet } from '@/components/fix/FixSheet';
+import { useKeyboard } from '@/components/forum/useKeyboard';
 import { GhostBody, GhostMark, StatDiff, useGhostStat, useGhostView } from './Ghost';
 import { tagText } from '@/lib/tags';
 import { isRecipes, recipeOf, recipeParts, sidesOf } from '@/lib/recipes';
@@ -102,6 +103,8 @@ export function EntryPanel({ entry, block, list, route, routes, gameId, sharePat
   // Fix turns the card itself into the editor (Build 17); posting opens the player's update as its ghost.
   const focus = useRef<(id: string) => void>(() => {});
   const fix = useFixSheet({ gameId, blockId: block.id, entryId: entry.id, routes, card: { path: `${block.title} › ${entry.name}` }, onPosted: (id) => focus.current(id) });
+  // While it's edited the card fits what the keyboard leaves, as a chat does, so its Cancel and Post stay in view.
+  useKeyboard(true, fix.editing);
   // Waiting updates on this entry, drawn over the card on a tap (Ghost.tsx). The Page loads them for every card at
   // once (waiting.ts), so the card asks nothing of its own.
   const ghost = useGhostView({ gameId, block, entry, routes, host: box, onEdit: (g) => fix.openReplace(g.draft.id, g.draft.content) });
@@ -133,9 +136,9 @@ export function EntryPanel({ entry, block, list, route, routes, gameId, sharePat
   }, [prev, next, onGo, onClose, ghostKey]);
 
   return (
-    <Overlay onClose={onClose} escape={false} className="flex items-end justify-center overscroll-none bg-ink/30 backdrop-blur-sm sm:items-start sm:px-6 sm:pt-[6dvh]">
+    <Overlay onClose={onClose} escape={false} className={(fix.editing ? 'above-keyboard ' : '') + 'flex items-end justify-center overscroll-none bg-ink/30 backdrop-blur-sm sm:items-start sm:px-6 sm:pt-[6dvh]'}>
       <div ref={box} data-capture tabIndex={-1} role="dialog" aria-modal="true" aria-label={entry.name} onClick={(e) => e.stopPropagation()} onClickCapture={fix.onClickCapture}
-        className="rise relative flex h-[88dvh] w-full sm:h-auto sm:max-h-[88dvh] max-w-lg flex-col rounded-t-[2rem] bg-card shadow-soft outline-none sm:rounded-[2rem]">
+        className="rise relative flex h-[88dvh] w-full in-data-keyboard:h-full sm:h-auto sm:max-h-[88dvh] max-w-lg flex-col rounded-t-[2rem] bg-card shadow-soft outline-none sm:rounded-[2rem]">
         {!fix.editing && ghost.bar}
         <div data-capture-hide className="mx-auto mt-2 h-1.5 w-10 shrink-0 rounded-full bg-line sm:hidden" aria-hidden="true" />
         <div className="flex shrink-0 items-center gap-1 px-4 pt-3">

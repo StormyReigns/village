@@ -348,9 +348,9 @@ function Profile({ block, ctx, e, prev, next, n, of, color, onGo, enter, has }: 
     } else place(0, true);
   };
   return (
-    // Clipped, so a card on its way out never widens the page.
+    // Clipped (not hidden, which would keep the editor's bar from pinning), so a card on its way out never widens the page.
     // In ghost view it leaves room above the card for the bar that sits over its top edge.
-    <div className={'-mx-1 overflow-hidden px-1 pb-px ' + (ghostOpen ? 'mt-0 pt-5' : 'mt-3 pt-px')}>
+    <div className={'-mx-1 overflow-x-clip px-1 pb-px ' + (ghostOpen ? 'mt-0 pt-5' : 'mt-3 pt-px')}>
     <div ref={card} data-capture {...entryMark(block.id, e.id)} onClickCapture={fix.onClickCapture} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={(p) => (ghostOpen ? ghost.swipe.onPointerCancel() : up(p))}
       className={'relative touch-pan-y rounded-2xl bg-card p-4 ring-1 ring-line ' + (ghostOpen ? 'pt-6 ' : '') + (enter === 1 ? 'card-in-right' : enter === -1 ? 'card-in-left' : 'card-in')}>
       {!fix.editing && ghost.bar}

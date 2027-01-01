@@ -12,6 +12,7 @@ import { EntryDetails, EntryIcon, type RouteOption } from '@/components/app/Entr
 import type { Entry } from '@/data/pages';
 import type { Placed } from './chat/Chat';
 import { ago, SmallButton, useAction } from './chat/bits';
+import { VoteSplit } from './DraftVotes';
 import { ChangeList } from './EntryForm';
 import { changesBetween } from '@/lib/changes';
 import type { Batch, BatchData, BatchRow } from './useBatches';
@@ -47,6 +48,7 @@ export function BatchCard({ batch, place, routes, me, mod, data, startOpen = fal
   const here = new Set(block.entries.map((e) => e.ref?.card));
   const total = batch.ups + batch.downs;
   const leaning = total === 0 ? 'no votes yet' : batch.ups >= batch.downs ? 'leaning yes' : 'leaning no';
+  const split = mod && <VoteSplit votes={batch} words={['right', 'wrong']} />;
   const needsVote = Boolean(me && !mine && !batch.myVote && isOpen);
   const cast = async (v: 0 | 1 | -1) => setError((await data.vote(batch.id, v)) ?? '');
   const live = rows?.filter((r) => r.status !== 'removed') ?? [];
@@ -96,7 +98,7 @@ export function BatchCard({ batch, place, routes, me, mod, data, startOpen = fal
       <div className="mt-3 flex flex-wrap items-center gap-2">
         {me === null ? <SignInPrompt>Sign in to vote</SignInPrompt> : !me ? null : mine ? (
           <>
-            <span className="text-sm text-muted">Your batch · {total >= 5 ? `${batch.ups} yes · ${batch.downs} no` : leaning}</span>
+            <span className="text-sm text-muted">Your batch · {split || (total >= 5 ? `${batch.ups} yes · ${batch.downs} no` : leaning)}</span>
             {isOpen && (
               <Tip text="Takes the whole batch back. Nothing in it reaches the app">
                 <button onClick={async () => { if (window.confirm('Take this batch back? Its rows won’t reach the app.')) setError((await data.withdraw(batch.id)) ?? ''); }}
@@ -110,7 +112,7 @@ export function BatchCard({ batch, place, routes, me, mod, data, startOpen = fal
           <>
             <Tip text="You've spot-checked rows you know, and they're right"><Vote on={batch.myVote === 1} onClick={() => cast(batch.myVote === 1 ? 0 : 1)} icon={<Check size={15} aria-hidden="true" />}>Looks right</Vote></Tip>
             <Tip text="Rows here don't match your game. Set the wrong ones aside, or say why in the chat"><Vote on={batch.myVote === -1} onClick={() => cast(batch.myVote === -1 ? 0 : -1)} icon={<TriangleAlert size={15} aria-hidden="true" />}>Looks wrong</Vote></Tip>
-            <span className="text-sm text-muted">{total >= 5 ? `${batch.ups} yes · ${batch.downs} no` : leaning}</span>
+            {split || <span className="text-sm text-muted">{total >= 5 ? `${batch.ups} yes · ${batch.downs} no` : leaning}</span>}
           </>
         ) : null}
       </div>
