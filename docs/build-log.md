@@ -76,6 +76,14 @@ earlier builds are in git and in each spec.
 - **Areas**: new `whole-game.ts`, `whole-game-server.ts`, `useWholeGame.ts`, `fresh.ts`, `Fresh.tsx`, `entry-names.ts`, `WorkshopDoor.tsx`, `/api/entries`, `/api/names`; shared: `next.config.ts`, `PageView.tsx`, `PageSearch.tsx`, `HomeNext.tsx`, `GameForum.tsx`, `linked.ts`, `PageLinks.tsx`, `TextLinks.tsx`, `Guides.tsx`, `useVideos.ts`. **Migrations**: none. **Spec**: docs/database-use.md, "Pages Vercel saves".
 - **Checked**: type check, lint, unit tests, and the browser specs for these screens on the dev server, with a new one, `e2e/whole-game.spec.ts`. The count and the times are from a production build. On the train with small fixes 6: type check, lint, `npm test` and the full browser suite (1,380 passed, 174 skipped).
 
+## 2027-01-01: A check that the migrations folder matches live (db-compare)
+
+- **`npm run db:compare`** puts the newest copy of live beside a database built from `supabase/migrations` and lists what differs, in about a minute. With `--with <folder>` it also says whether a branch's new SQL would run on live. Both databases are throwaways on this PC; live is never asked anything.
+- **First run**: one difference, an old function (`share_tier_list` with three parts) that the folder makes and live doesn't have. The site doesn't use it.
+- **Areas**: `scripts/db-compare.mjs`, `scripts/compare/schema.mjs` (new); shared: `package.json` (one command). **Migrations**: none. **Spec**: docs/db-compare.md.
+- **Checked**: its unit tests, the type check, lint, and real runs on the copy of 2026-12-31. No screen changed, so no browser tests.
+- **Open**: a migration that drops the old function, so the answer becomes SAME.
+
 ## 2027-01-01: Page colors you can read, in every shade and skin
 
 - **Small words in a Page's color read at 4.5 to 1 or better** on a card, a box inside it, the Page's tint and a tag. Pokopia in Pixel was the worst (3.1 to 4.0). Each Page color has a word color beside it: the same hue, darkened only as far as it needs. Gems, tiles and backgrounds didn't change; nor did Fantasy.

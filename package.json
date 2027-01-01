@@ -17,6 +17,7 @@
     "db:check:live": "node --env-file=.env.live scripts/db-check.mjs",
     "backup:live": "node --env-file-if-exists=.env.live scripts/backup.mjs",
     "backup:try": "node scripts/backup-try.mjs",
+    "db:compare": "node scripts/db-compare.mjs",
     "db:seed-app": "node scripts/build-seed.ts",
     "seed:live": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file=.env.live scripts/seed.ts",
     "smoke": "playwright test",
