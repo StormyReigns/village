@@ -349,8 +349,14 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
   .play-peek { transform-origin: 1.5rem 0; animation: play-peek var(--hm-hint) var(--hm-ease) both; }
   @keyframes play-peek { 0%, 12%, 100% { opacity: 0; transform: translateY(-6px) scale(0.92); } 30%, 78% { opacity: 1; transform: none; } }
 }
-/* Resting a finger on one picks no words and brings up no phone menu of its own. */
-@media (hover: none) { [data-holds] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; } }
+/* What can be held brings up My play and nothing of the phone's own: no picture menu, no magnifier, no picked words, no link preview. The one
+   rule for all of it: a row, tile or linked piece (data-holds), a card's picture (data-hold-too), and every piece on a card with a menu
+   (data-own-menu). Always on, not from the moment a finger lands: an iPhone has decided by then. Under the finger is the piece, never an
+   <img>, which has a menu of its own. The words on a card are left as they are. */
+@media (hover: none) {
+  [data-holds], [data-hold-too], [data-own-menu] :is(.entry-tile, .piece) { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+  :is([data-holds], [data-hold-too], [data-own-menu]) :is(.entry-tile, .piece) img { pointer-events: none; -webkit-user-drag: none; }
+}
 /* The letters down a long list (LongList.tsx) and the marker beside the finger. */
 .letter-rail { -webkit-touch-callout: none; }
 .letter-now { transform: translateY(-50%); z-index: 1; transition: opacity 200ms var(--move-ease); filter: drop-shadow(0 6px 10px rgb(21 23 28 / 0.35)); }

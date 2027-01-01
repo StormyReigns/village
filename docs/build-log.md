@@ -3,6 +3,13 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2027-01-01: A hold on an iPhone opens only our menu (hold-on-iphone)
+
+- **Seen** (Matt, on an iPhone): holding a portrait in Profiles opened the phone's own picture menu and never ours, and on an item's card the phone's magnifier stood over the gem.
+- **Why**: rows in lists told the phone to keep out of it, cards never did, and Profiles draws cards. **Now** one rule covers everything that can be held. Words on a card can still be picked.
+- **Areas**: `globals.css`; new `e2e/hold-quiet.spec.ts`, one rule in `rules.test.ts`. **Migrations**: none. **Spec**: docs/blocks/my-play.md, "On an iPhone".
+- **Open**: Matt's iPhone after the deploy is the real proof; no test browser has those menus.
+
 ## 2027-01-01: A shared link opens the card, and the card shows its hold (Build 85)
 
 - **A link to an entry opens its card over its Page** (Matt's pick 5A), the one a tap in a list opens. Closing it leaves you at that entry's row, ringed for a moment. Before, a link to a character turned the cast to
