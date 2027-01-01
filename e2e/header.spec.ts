@@ -369,7 +369,8 @@ test("far down a page its name in the path wears an arrow, and goes back to the 
   const name = path(page).locator('.bar-end a'), arrow = path(page).locator('[data-to-top]');
   await expect(name).toBeVisible();
   await expect(arrow).toHaveCount(0);
-  const down = () => page.evaluate(() => window.scrollTo({ top: window.innerHeight * 2, behavior: 'instant' }));
+  // Again until it's there: a page still filling in is too short to go that far.
+  const down = () => expect.poll(() => page.evaluate(() => { window.scrollTo({ top: window.innerHeight * 2, behavior: 'instant' }); return window.scrollY / window.innerHeight; })).toBeGreaterThan(1.9);
   await down();
   await expect(arrow).toBeVisible();
   await name.click();
