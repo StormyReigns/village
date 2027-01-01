@@ -783,9 +783,8 @@ html[data-holding], [data-message-menu="hold"] { -webkit-touch-callout: none; -w
 .msg:is([data-pressing], [data-released])::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--ink); opacity: 0; pointer-events: none; }
 .msg[data-pressing]::after { opacity: 0.07; }
 .msg[data-held] { opacity: 0; }
-.msg-peek { position: absolute; right: 0.75rem; top: 50%; display: flex; gap: 0.375rem; transform: translateY(-50%); opacity: 0; }
-/* Cut off at its edges, but never squeezed: the list is a column that would shrink a row that hides its overflow. */
-.msg[data-peek] { overflow: clip; flex-shrink: 0; }
+/* The hint that it can be held: its words, on the message's top edge. */
+.msg-peek { position: absolute; right: 0.75rem; top: -0.75rem; z-index: 1; pointer-events: none; padding: 0.25rem 0.75rem; border-radius: 99px; background: var(--ink); color: #fff; font-size: 0.8125rem; font-weight: 700; }
 @media (prefers-reduced-motion: no-preference) {
   .msg[data-pressing] { transform: scale(var(--msg-press)); border-radius: 0.75rem; transition: transform var(--hm-hold-fill) ease-out; }
   .msg[data-pressing]::after { animation: msg-wash var(--hm-hold-fill) linear; }
@@ -796,8 +795,9 @@ html[data-holding], [data-message-menu="hold"] { -webkit-touch-callout: none; -w
   .msg-lift { transform: scale(var(--msg-up)); animation: msg-lift var(--msg-open) var(--hm-ease) both; }
   .msg-menu { transform-origin: 2rem 0; animation: msg-menu var(--msg-open) var(--hm-ease) var(--msg-lag) both; }
   [data-closing] :is(.msg-dim, .msg-lift, .msg-menu) { animation: none; }
-  @keyframes msg-nudge { 0%, 100% { transform: none; } 28%, 62% { transform: translateX(-6rem); } }
-  @keyframes msg-peek { 0%, 100% { opacity: 0; transform: translate(1rem, -50%); } 28%, 62% { opacity: 1; transform: translateY(-50%); } }
+  /* As under a finger, twice, while its words stay. */
+  @keyframes msg-nudge { 0%, 24%, 48%, 100% { transform: none; } 12%, 36% { transform: scale(0.95); } }
+  @keyframes msg-peek { 0%, 100% { opacity: 0; transform: translateY(0.25rem); } 8%, 92% { opacity: 1; transform: none; } }
   @keyframes msg-dim { from { opacity: 0; } }
   @keyframes msg-wash { from { opacity: 0; } }
   /* It takes over from the pressed message, at its size and in its wash. */

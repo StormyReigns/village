@@ -12,6 +12,11 @@ test('reports about one thing are one, newest first', () => {
   assert.deepEqual(got.map((g) => g.rows.map((r) => r.id)), [[3, 1], [2]]);
 });
 
+test('reports sent without an account come after villagers’, so many of them bury nothing', () => {
+  const got = gatherReports([row(1, '2026-12-24T14', { message_id: 5, visitor: true }), row(2, '2026-12-24T10', { message_id: 6, visitor: false }), row(3, '2026-12-24T12', { message_id: 7, visitor: true, urgent: true })]);
+  assert.deepEqual(got.map((g) => g.rows[0].id), [3, 2, 1]);
+});
+
 test('Open goes to the message itself, in a game or outside one', () => {
   assert.equal(reportHref(row(1, '', { message_id: 5 })), '/g/fw/forum?msg=5');
   assert.equal(reportHref(row(1, '', { message_id: 5, game_id: null })), '/forum?msg=5');

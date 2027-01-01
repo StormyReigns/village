@@ -98,8 +98,8 @@ Kept for the record; "Step 1: threads" below says what changed.
 ### Moderation
 
 - **Report** (any signed-in villager, on anyone else's message or Draft): in a message's menu
-  ("Feedback or report", Step 7), or the flag on a Draft. Pick a reason (Spam, Rude or hurtful, Unmarked spoiler,
-  Wrong or made up, Something else), add a note if you like. Once sent, "Thanks. It went to the Village Staff…" stands in
+  ("Report", Step 7), or the flag on a Draft. Pick a reason (Spam, Rude or hurtful, Unmarked spoiler,
+  Wrong or made up, Something else), add a note if you like. Once sent, "Sent. The moderators will look at it." stands in
   the form's place for 6 seconds, and the menu says "You reported this" from then on.
   One report per person per thing; 20 reports an hour at most. The four serious reasons, and "Their name or picture": docs/staff.md.
 - **Moderators** see a "…" on every message: Mark as spoiler (or unmark), and Remove (or
@@ -177,8 +177,8 @@ What reads as unclear or inconsistent today, from walking the moments above.
   lands in the thread. Tapping the card opens the thread.
 - **The thread panel**: the piece, name and where, how many people are talking, the yellow pencil (its
   tip says "Fix" or "Set up") to open its editor and "See it in the app". Messages and the thread's Drafts in
-  one timeline; each Draft says who posted it and its status, with "Vote" or "See it" to
-  open it. Opening a thread loads its whole history, past the newest 300 messages.
+  one timeline; each Draft says who posted it and its status, with "See it" to
+  open it; one that's waiting shows what it changes and the vote buttons right there (Build 86, docs/blocks/ghosts.md). Opening a thread loads its whole history, past the newest 300 messages.
 - **Where it sits**: on the widest screens (2xl) the thread opens beside the stream; on other
   wide screens, and whenever an editor is open, it takes the stream's place, with a back
   arrow. (An editor shows its preview beside the form only when it has 768px; a third column
@@ -350,8 +350,8 @@ quick picks and full list), `Message` in `Chat.tsx`, `src/lib/reactions.ts`, `sr
   lifts off its place as the page dims, and its menu unfolds under it; closing takes it back the same way. The menu itself is gone
   at once, what fades is a picture of it, so the next tap never waits. Timings: `HOLD_MOTION` in `src/lib/home-motion.ts`.
   Reduced motion: it just appears. The toolbar is gone from touch screens but still reachable by a screen reader.
-- **What's in it**: the reactions row, Reply, "Best answer" (a reply in a Help post, for its asker or a moderator), Copy link, Copy text (names, not codes; not an unopened spoiler), Feedback or
-  report (on your own: Edit and Remove instead), then a moderator's tools. Signed out: the two copies.
+- **What's in it**: the reactions row, Reply, "Best answer" (a reply in a Help post, for its asker or a moderator), Copy link, Copy text (names, not codes; not an unopened spoiler), Report
+  (on your own: Edit and Remove instead), then a moderator's tools. Signed out: the two copies and Report, which opens the form with the message in it (docs/staff.md, "Without an account").
 - **Quick picks**: the forum's 6 most used reactions (its newest 1000, read once and kept 10 minutes), filled up from 👍 👎 ❤️
   😂 🎉 👀. "+" opens every one, with the search. A pill under a message keeps its own hold: who reacted.
 - **Reactions are pictures** (Twemoji, `public/reactions`, CC BY 4.0, credited in the front page's footer), because the
@@ -360,9 +360,9 @@ quick picks and full list), `Message` in `Chat.tsx`, `src/lib/reactions.ts`, `sr
 - **Edit**: words only (a post's title is its own line), then "edited" with the time in its tip. Not a poll's question once
   someone has voted. **Remove**: two taps, hidden from everyone but moderators, its pictures deleted; a forum post others
   replied to stays. 60 of each an hour. Moderators can read the "Earlier wording" of an edited message.
-- **The hint** (`message-hold`): touch screens, signed in. After 2.5 seconds in a chat the lowest whole message slides aside and
-  shows three reactions behind it. At most 3 times, never after the menu was first opened by a hold; it waits while another hint
-  shows. Reduced motion: none.
+- **The hint** (`message-hold`): touch screens, signed in or not (Build 86, Matt's pick 3B; until then it slid aside and showed three reactions). After 2.5 seconds in a
+  chat the lowest whole message gives a little, as under a finger, and says "Hold a message for more" for 3 seconds. At most twice, never after
+  the menu was first opened by a hold; it waits while another hint shows. Reduced motion: the words, and nothing moves. No "…" on messages on a phone.
 - **On iPhones** the word-select and picture callouts are off on messages; Copy text replaces them. They're off for the whole page
   while a finger rests on a message, and in its menu: the menu opens under that finger, and the iPhone picked its words
   (Matt, 2026-12-24).

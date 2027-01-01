@@ -31,7 +31,7 @@ test('a question the database can’t answer throws its own error, so nothing ha
 });
 test('nobody’s own votes are asked for with the waiting updates', async () => {
   const { db, asked } = stand({ drafts: { data: [{ id: 'd1' }] }, draft_scores: { data: [{ draft_id: 'd1', ups: 3 }] } });
-  assert.deepEqual((await ASKED.waiting(db, { game: 'g', blocks: ['units'] })).seen, { d1: 3 });
+  assert.deepEqual((await ASKED.waiting(db, { game: 'g', blocks: ['units'] })).votes, { d1: { ups: 3, downs: 0, countedUps: 0, countedDowns: 0 } });
   assert.deepEqual(asked, ['drafts', 'draft_scores']);
 });
 test('only the one way of writing an address is answered', () => {

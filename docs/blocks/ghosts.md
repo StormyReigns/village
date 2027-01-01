@@ -18,9 +18,10 @@ a sheet (Build 16), and Timeline rows (Build 17).
   diagonal hatch on each changed part; a small "New" tag on parts it adds; "Removed" with the words struck through on
   parts it takes away; changed words highlighted beside the old ones struck through. A number shows the old one
   struck beside the new. A removal request marks the whole card "Removed".
-- **The line** at the top: what it changes, who sent it and when: "Stat growths · by kestrel_fw · 2 days ago" (a
-  removal: "Take this out of the app"). Changes the card has no place for (order, map pin, wiki page, a switched-off
-  field) are listed just under it, in the same look. A slot under the line is kept for voting and the talk.
+- **The pair sits in the box with the change** (Build 86; until then a line at the top said what changed and by whom): under the words
+  that changed, "kestrel_fw's fix · 2 days ago. **Does it match your game?**" and the vote buttons. With several changed parts it's in the
+  first that can hold it, and the line names them all. Changes the card has no place for (order, map pin, wiki page, a switched-off
+  field) are listed on top of the card in the same look. An update opens scrolled to its pair.
 - **The bar**: a small dark pill over the card's top edge, ‹ 1/3 ›, and a separate close button (`--z-sticky` inside
   the card). The arrows, a sideways swipe on the card, and ← → on a keyboard move between updates, oldest first.
   Close (or Escape, or the phone's Back) returns to the normal card at the same scroll spot. While it's open the
@@ -30,15 +31,19 @@ Taps: 1 to see the first update (the cue), 1 more per update.
 
 ## Checking, your own view, your own update (Build 15, 2026-12-20)
 
-- **"I saw this in my game"**: one wide yellow button under the ghost, and under it "2 players saw this" (or "Nobody
-  has checked this yet"). Hidden on your own update. Signed out, it opens the sign-in sheet, and coming back
-  (`?ghost=<draft>` in the address, kept through the `?e=` rewrite) opens the same update again. Tapping it again takes
-  the check back. Every rule about checks is in `src/lib/checks.ts` and nowhere else: today a check is a +1 "Looks
-  right" vote, and checking also ticks "Show in my app". Votes still don't decide publishing.
-- **"Show in my app"**: a tick box under it. Checking ticks it; unticking keeps the check. Your own new update is
-  ticked from the start (`sendDraft`). Signed in it's a row in `draft_shows`; signed out it's kept on the device under
+- **One pair, everywhere** (Build 86, 2027-01-01, Matt's pick 2B): "Looks right" / "Looks wrong", under the words that changed, the same box on the
+  card, in the chat and in a forum's list (`ChangeCheck.tsx`, around `DraftVotes`). A removal asks "Should it leave the app?": "Remove it" / "Keep it".
+  It's the one vote in `draft_votes`; tapping the lit one takes it back. Nothing opens or closes. Yours is never yours to vote on.
+  It replaced the wide yellow "I saw this in my game", "2 players saw this", the chat's "Vote" button and two of the quick replies.
+  **Taps**: a check is 2 from the card (the cue, the button), 1 from a chat or the forum.
+- **After "Looks wrong"** on a fact: one optional line, "What's in your game?", which goes in the entry's chat as "In my game: …".
+- **Signed out**, the same pair; a tap opens the sign-in sheet, and coming back (`?ghost=<draft>` in the address, kept through the `?e=`
+  rewrite) opens the same update again.
+- **"Show in my app"**: "Looks right" ticks it, "Looks wrong" takes it out (`showsAfter` in `src/lib/checks.ts`), and the tick box shows only then, on
+  your own update, or while it's on; unticking keeps the vote. Your own new update is
+  ticked from the start (`sendDraft`). Signed in it's a row in `draft_shows`. Signed out nothing new can be ticked; what was before is kept on the device under
   `village:shows:<game>` (not with unsent work), and moves to the account on signing in (`src/components/app/shows.ts`).
-  A moderator in Visitor view sees none of theirs, nor their own check; a tick made there never reaches the account (2026-12-31).
+  A moderator in Visitor view sees none of theirs, nor their own vote (2026-12-31).
 - **Pending**: kept updates are laid into your normal card the same way publishing would (`pendingOf`), with a small
   "Pending · only in your app" pill beside the cue. Two that change the same part: the newer one shows, and the part
   gets a dotted "Newer update" tag. Each time a page shows, the list is read again: one that went live leaves quietly;
@@ -56,9 +61,9 @@ Taps: 1 to see the first update (the cue), 1 more per update.
 - The small green bubble beside the pencil, the same one with or without a ghost open (Build 36, docs/forums.md, "Ways in";
   it was "Discussion (4)" under the ghost), or a gray outline of it with no number when nobody has spoken (2026-12-25). It
   opens the entry's Workshop thread as a sheet over the app (`DiscussionSheet.tsx`, loaded once a chat
-  here can be opened; in the one chat look, whatever the app's skin): its messages, reactions, polls and the same box, plus three quick replies above it ("Matches mine",
-  "Different in mine", "Where is this from?"), sent as ordinary messages. A Draft in its timeline ("Vote", "See
-  Draft") steps the ghost to it, or opens the Workshop for one that isn't waiting.
+  here can be opened; in the one chat look, whatever the app's skin): its messages, reactions, polls and the same box, plus one quick reply above it ("Where is this from?"), sent as an
+  ordinary message. A waiting update in its timeline has its changed words and the pair right under its line (Build 86; `WaitingBox`, the words by `WaitingWords`: the first four parts, long
+  ones cut around what changed). "See it" steps the ghost to it, or opens the Workshop for one that isn't waiting.
 - It loads that one thread only: `useWorkshop(game, me, null, scope)` reads the thread's messages, its Drafts, and the
   reactions and poll votes on those messages, and no moderator reports. The chat's components take `ThreadData` (the
   parts they use); the whole Workshop's data fits it, so the Workshop is unchanged. `ChatLinks` comes from

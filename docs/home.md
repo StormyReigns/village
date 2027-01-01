@@ -162,7 +162,7 @@ essay.
      stack, no crossing, no video card. The card is as wide as the strip, up to 360 px.
    - **The centrepiece: a ghost becomes an entry** (`BannerStage.tsx`). A real published Draft as a small card (216 ×
      100). It waits on the builders' side as a **ghost** (the app's own ghost look, `.ghost-part`: dashed violet edge,
-     hatch, faint) with its "I saw this" count (`checkWords`, or "Waiting for players to check"), and the next one or
+     hatch, faint) saying "Waiting for players to check", and the next one or
      two ghosts stacked behind it. On a computer it **slides across the line** (overhanging onto the players' side); the **part it
      changed fills in**, then its edge **turns solid** (the dashed edge and hatch fade rather than switch off) and
      "**Added by <builder>**" shows; it **rests** a few seconds, finished, then fades and the next ghost steps up (only

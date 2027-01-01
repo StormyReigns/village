@@ -1,5 +1,5 @@
--- Last changed by 20270128000000_serious_reports.sql
--- Before that: 20261227000000_reports_reach_staff.sql, 20270101000000_mod_team.sql
+-- Last changed by 20270131000000_visitor_reports.sql
+-- Before that: 20261227000000_reports_reach_staff.sql, 20270101000000_mod_team.sql, 20270128000000_serious_reports.sql
 CREATE OR REPLACE FUNCTION public.report_news()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -20,7 +20,7 @@ begin
     -- Never lose a report, or block handling one, over its notices.
     raise warning 'Notices for report % not updated: %', coalesce(new.id, old.id), sqlerrm;
   end;
-  if tg_op = 'INSERT' then
+  if tg_op = 'INSERT' and new.reporter_id is not null then
     -- Apart from the staff's, so neither can stop the other. It names nobody.
     begin
       place := public.report_place(new);

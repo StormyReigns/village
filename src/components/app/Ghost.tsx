@@ -1,16 +1,19 @@
 'use client';
 
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { Check, ChevronLeft, ChevronRight, Pencil, X } from 'lucide-react';
+import { createContext, useCallback, useContext, useEffect, useId, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight, Pencil, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import type { Block, Entry, Route } from '@/data/pages';
 import type { Change, RouteName } from '@/lib/changes';
-import { agoWords, byPart, markOf, pendingOf, waitingWords, wordDiff, type Ghost } from '@/lib/ghost';
+import { agoWords, byPart, markOf, pendingOf, waitingWords, type Ghost } from '@/lib/ghost';
 import { workChanged } from '@/components/work';
-import { CHECK_SHOWS_IT, canCheck, checkWords, confirmDraft, unconfirmDraft } from '@/lib/checks';
+import { castVote, showsAfter, type Side } from '@/lib/checks';
+import { entryThread } from '@/lib/threads';
 import { browserClient } from '@/lib/supabase/browser';
-import { useAsVisitor, useVillager } from '@/components/useVillager';
-import { SignInSheet } from '@/components/SignInPrompt';
+import { canModerate, useVillager } from '@/components/useVillager';
+import { ChangeCheck } from '@/components/ChangeCheck';
+import { FixSeed } from '@/components/fix/seed';
+import { Diff } from './Diff';
 import { FieldSpot, FieldSpots } from './FieldSpot';
 import { recheck, reloadWaiting, useCheck, useGhosts } from './waiting';
 import { setShown, useShows } from './shows';
@@ -27,6 +30,9 @@ interface Scope {
   routeName: (r: Route) => string;
   /** Parts the card drew a mark for in this render; the rest are listed in the ghost's line ("Also"). */
   seen: Set<string>;
+  /** The pair that checks the update. It goes in the first box a change has, and `holder` is whose that is (claim). */
+  check?: React.ReactNode;
+  holder?: string;
   /** 'pending': the player's own view with updates they keep in it; only a part two of them change is marked. */
   mode?: 'ghost' | 'pending';
 }
@@ -49,7 +55,15 @@ function useMarked(k: string | string[], filter?: (c: Change) => boolean) {
   return { scope, changes };
 }
 
-/** The frame around one part of a card that a waiting update changes. */
+/** Whether the pair goes in this box: the first one to ask has it. */
+function claim(scope: Scope | null, id: string) {
+  if (!scope?.check) return false;
+  scope.holder ??= id;
+  return scope.holder === id;
+}
+
+/** The frame around one part of a card that a waiting update changes, with the pair that checks it in the first (Build 86). A name or
+ *  a tag marked inside a line has no room for the pair. */
 export function GhostMark({ k, filter, inline = false, className = '', children }: {
   /** The part's key, or several; a key ending in * matches every key that starts with it. */
   k: string | string[];
@@ -60,7 +74,7 @@ export function GhostMark({ k, filter, inline = false, className = '', children 
   children: React.ReactNode;
 }) {
   const { scope, changes } = useMarked(k, filter);
-  const spots = useContext(FieldSpots);
+  const spots = useContext(FieldSpots), id = useId();
   if (!changes.length) return spots && typeof k === 'string' ? <FieldSpot k={k} inline={inline}>{children}</FieldSpot> : <>{children}</>;
   if (scope?.mode === 'pending') {
     return (
@@ -71,11 +85,13 @@ export function GhostMark({ k, filter, inline = false, className = '', children 
   }
   const mark = markOf(changes);
   const Tag = inline ? 'span' : 'div';
+  const check = !inline && claim(scope, id) && scope?.check;
   return (
     <MarkChanges.Provider value={changes}>
       <Tag data-ghost={mark} className={`ghost-part ${inline ? 'ghost-inline' : 'block'} ${className}`}>
         {mark !== 'changed' && <span className="ghost-tag">{mark === 'new' ? 'New' : 'Removed'}</span>}
         {children}
+        {check}
       </Tag>
     </MarkChanges.Provider>
   );
@@ -111,22 +127,6 @@ export function useGhostWords() {
   return Boolean(changes?.length && scope && scope.mode !== 'pending' && markOf(changes) === 'changed');
 }
 
-/** Words kept, struck (old) and highlighted (new). */
-export function Diff({ before, after }: { before?: string; after?: string }) {
-  const pieces = wordDiff(before, after);
-  const words = (t: string) => t.split(' ').map((w, i) => (w === '\n' ? <br key={i} /> : <span key={i}>{i > 0 && ' '}{w}</span>));
-  return (
-    <>
-      {pieces.map((p, i) => {
-        const gap = i > 0 ? ' ' : '';
-        if (p.op === 'same') return <span key={i}>{gap}{words(p.text)}</span>;
-        if (p.op === 'del') return <span key={i}>{gap}<del className="ghost-del"><span className="sr-only">was </span>{words(p.text)}</del></span>;
-        return <span key={i}>{gap}<ins className="ghost-ins"><span className="sr-only">now </span>{words(p.text)}</ins></span>;
-      })}
-    </>
-  );
-}
-
 /** One number a waiting update changes (a stat box), or undefined. */
 export function useGhostStat(statKey: string): Change | undefined {
   const scope = useContext(GhostScope);
@@ -148,15 +148,21 @@ export function StatDiff({ change }: { change: Change }) {
   );
 }
 
-/** Changes the card has no place for (its order, map pin, wiki page, a field that's switched off), listed above it. */
+/** Changes the card has no place for (its order, map pin, wiki page, a field that's switched off), listed above it. With no part on the card that could hold the
+ *  pair (only a name or a tag changed), everything is listed here, with the pair. */
 function AlsoChanges({ changes }: { changes: Change[] }) {
-  const scope = useContext(GhostScope);
-  const rest = scope ? changes.filter((c) => !scope.seen.has(c.key)) : [];
-  if (!rest.length) return null;
+  const scope = useContext(GhostScope), id = useId();
+  if (!scope) return null;
+  const check = claim(scope, id) && scope.check;
+  const list = check ? changes : changes.filter((c) => !scope.seen.has(c.key));
+  if (!list.length) return null;
   return (
-    <ul data-ghost="changed" aria-label="Also in this update" className="ghost-part order-1 mb-4 grid gap-0.5 px-3 py-2 text-sm">
-      {rest.map((c, n) => <li key={n}><span className="font-bold">{c.label}: </span><Diff before={c.before} after={c.after} /></li>)}
-    </ul>
+    <div data-ghost="changed" className="ghost-part order-1 mb-4 px-3 py-2 text-sm">
+      <ul aria-label={check ? 'This update' : 'Also in this update'} className="grid gap-0.5">
+        {list.map((c, n) => <li key={n}><span className="font-bold">{c.label}: </span><Diff before={c.before} after={c.after} /></li>)}
+      </ul>
+      {check}
+    </div>
   );
 }
 
@@ -260,12 +266,15 @@ export function useGhostView({ gameId, block, entry, routes, host, onEdit }: {
   const focusDraft = (id: string) => { wanted.current = id; reuse.current = true; setPosted(id); };
 
   const step = (d: number) => setAt((x) => (x === null ? x : Math.max(0, Math.min(ghosts.length - 1, x + d))));
-  // Each update opens on its first changed part.
+  // Each update opens on the part with the pair in it.
   useEffect(() => {
     if (!open) return;
     const t = setTimeout(() => {
-      const el = host.current?.querySelector<HTMLElement>('[data-ghost]');
-      el?.scrollIntoView({ block: 'nearest', behavior: glide() });
+      const card = host.current, el = card?.querySelector('[data-check-box]') ?? card?.querySelector('[data-ghost]');
+      if (!el) return;
+      // Clear of the header and of the phone's bar at the foot, with the changed words above the pair.
+      const r = el.getBoundingClientRect();
+      if (r.top < 200 || r.bottom > window.innerHeight - 110) el.scrollIntoView({ block: 'center', behavior: glide() });
     }, 60);
     return () => clearTimeout(t);
   }, [open, i, host]);
@@ -273,7 +282,7 @@ export function useGhostView({ gameId, block, entry, routes, host, onEdit }: {
   // A sideways swipe on the card moves between updates (touch only; a mouse uses the arrows).
   const swipe = useRef<{ x: number; y: number } | null>(null);
   const onPointerDown = (p: React.PointerEvent) => {
-    if (!open || p.pointerType === 'mouse') return;
+    if (!open || p.pointerType === 'mouse' || (p.target as Element).closest('input')) return;
     swipe.current = { x: p.clientX, y: p.clientY };
   };
   const onPointerUp = (p: React.PointerEvent) => {
@@ -300,7 +309,10 @@ export function useGhostView({ gameId, block, entry, routes, host, onEdit }: {
   const routeName = useCallback((r: Route) => routes.find((o) => o.key === r)?.label ?? r, [routes]);
   // A new set each render, filled by the marks as the card draws.
   const seen = new Set<string>();
-  const scope: Scope | null = ghost && !ghost.removal ? { parts: byPart(ghost.changes), routeName, seen } : null;
+  const check = ghost && (
+    <GhostCheck key={ghost.draft.id} gameId={gameId} block={block} entry={entry} ghost={ghost} posted={posted === ghost.draft.id} onGone={close} onEdit={onEdit} />
+  );
+  const scope: Scope | null = ghost && !ghost.removal ? { parts: byPart(ghost.changes), routeName, seen, check } : null;
   // In your own view, only a part two kept updates both change is marked (the newer one shows).
   const pendingScope: Scope | null = !open && pending?.twice.length
     ? { mode: 'pending', routeName, seen, parts: new Map(pending.twice.map((k) => [k, pending.newest.get(k)!.changes.filter((c) => c.key === k)])) }
@@ -327,20 +339,6 @@ export function useGhostView({ gameId, block, entry, routes, host, onEdit }: {
     </div>
   ) : null;
 
-  const head = ghost ? (
-    <div data-ghost-head className="mb-4 grid gap-1.5 text-sm">
-      <p>
-        <span className="font-bold">{ghost.title}</span>
-        <span className="text-muted"> · by {ghost.draft.author} · {agoWords(ghost.draft.createdAt)}</span>
-        {ghost.draft.theory && <span className="ml-1.5 rounded-full bg-card-2 px-2 py-0.5 text-xs font-bold text-muted">Theory</span>}
-      </p>
-      {posted === ghost.draft.id && (
-        <p role="status" data-posted className="rounded-2xl bg-leaf-soft px-3 py-2 text-sm font-bold text-leaf">Your update is up and shows in your app. Others can check it now.</p>
-      )}
-      <GhostActions gameId={gameId} ghost={ghost} onGone={close} onEdit={onEdit} />
-    </div>
-  ) : null;
-
   const pickDraft = (id: string) => { const n = ghosts.findIndex((g) => g.draft.id === id); if (n >= 0) { if (open) setAt(n); else show(n); } else router.push(`/g/${gameId}/workshop?draft=${id}`); };
   /** The entry's chat and the card's press-and-hold menu, for the card's corner beside the pencil: the same one whether or
    *  not an update is open (docs/forums.md, "Ways in"). */
@@ -351,7 +349,8 @@ export function useGhostView({ gameId, block, entry, routes, host, onEdit }: {
   /** The card, wrapped for ghost view: marks placed by key, or the whole card marked for a removal. */
   const wrap = (card: React.ReactNode) => {
     if (!ghost) return pendingScope ? <GhostScope.Provider value={pendingScope}>{card}</GhostScope.Provider> : card;
-    if (ghost.removal) return <div data-ghost="removed" className="ghost-part ghost-removed block p-2"><span className="ghost-tag">Removed</span>{card}</div>;
+    // The card's own words are struck through, the pair under them isn't.
+    if (ghost.removal) return <div data-ghost="removed" className="ghost-part block p-2"><span className="ghost-tag">Removed</span><div className="ghost-removed">{card}</div>{check}</div>;
     // "Also" is drawn after the card, once its marks have said which parts they placed, and shown above it.
     return (
       <GhostScope.Provider value={scope}>
@@ -367,41 +366,46 @@ export function useGhostView({ gameId, block, entry, routes, host, onEdit }: {
   const content: Entry = ghost ? { ...entry, ...ghost.shown }
     // Built from the kept updates alone, so a part one of them takes away is gone here too.
     : pending ? { ...pending.content, id: entry.id, ref: entry.ref } : entry;
-  return { ghosts, open, ghost, cue, bar, head, talk, wrap, content, close, onKey, focusDraft, swipe: { onPointerDown, onPointerUp, onPointerCancel } };
+  return { ghosts, open, ghost, cue, bar, talk, wrap, content, close, onKey, focusDraft, swipe: { onPointerDown, onPointerUp, onPointerCancel } };
 }
 
 /**
- * Under a ghost: "I saw this in my game" (a check, src/lib/checks.ts), how many saw it, "Show in my app", and for the
- * update's own author, Withdraw. A removal request is checked in the Workshop.
+ * What goes in the box with a change: whose it is, and the pair (ChangeCheck). Once you've said it looks right, "Show in my app"; for the
+ * update's own author, Edit and Withdraw.
  */
-function GhostActions({ gameId, ghost, onGone, onEdit }: { gameId: string; ghost: Ghost; onGone: () => void; onEdit?: (g: Ghost) => void }) {
-  const me = useVillager();
-  const id = ghost.draft.id;
+function GhostCheck({ gameId, block, entry, ghost, posted, onGone, onEdit }: {
+  gameId: string; block: Block; entry: Entry; ghost: Ghost; posted: boolean; onGone: () => void; onEdit?: (g: Ghost) => void;
+}) {
+  const real = useVillager();
+  // Someone else's view of the site has no practice vote here: an update of their own stays theirs.
+  const me = real && { ...real, practice: false };
+  const page = useContext(FixSeed);
+  const { id, authorId, author, action, kind, createdAt, theory, source } = ghost.draft;
   const shows = useShows(gameId, me === undefined ? undefined : me?.id ?? null);
-  const real = useCheck(gameId, id), visiting = useAsVisitor();
-  const check = visiting ? { ...real, mine: false } : real;
+  const checks = useCheck(gameId, id), mod = canModerate(real, gameId);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
-  const [signIn, setSignIn] = useState(false);
   const [withdrawing, setWithdrawing] = useState(false);
-  if (ghost.removal) return null;
-  const mine = Boolean(me && me.id === ghost.draft.authorId);
+  const mine = Boolean(me && me.id === authorId);
   const shown = shows.has(id);
-  const said = (e: string | null) => setNote(!e ? '' : /slow down/i.test(e) ? e : /permission|security|JWT/i.test(e) ? 'Sign in again to do that.' : "Couldn't save that. Try again.");
+  const said = (e: string | null) => (!e ? null : /slow down|muted/i.test(e) ? e : /permission|security|JWT/i.test(e) ? 'Sign in again to do that.' : "Couldn't save that. Try again.");
 
-  const toggleCheck = async () => {
+  const vote = async (v: Side) => {
     const db = browserClient();
-    if (!me || !db) { setSignIn(true); return; }
-    if (!canCheck(me.id, ghost.draft.authorId)) return;
-    setBusy(true);
-    const e = check.mine ? await unconfirmDraft(db, id, me.id) : await confirmDraft(db, id, me.id);
-    if (!e) workChanged();
-    if (!e) {
-      await recheck(gameId, id, !check.mine);
-      if (!check.mine && CHECK_SHOWS_IT) said(await setShown(gameId, id, true));
-      else setNote('');
-    } else said(e);
-    setBusy(false);
+    if (!me || !db) return 'Sign in to vote.';
+    const e = await castVote(db, id, me.id, v);
+    if (e) return said(e);
+    workChanged();
+    await recheck(gameId, id, v, mod);
+    const keep = showsAfter(v);
+    return ghost.removal || keep === null ? null : setShown(gameId, id, keep);
+  };
+  // What's in their game, said in the entry's chat, where its author reads it.
+  const tell = async (body: string) => {
+    const db = browserClient();
+    if (!me || !db) return 'Sign in to chat.';
+    const { error } = await db.from('chat_messages').insert({ game_id: gameId, author_id: me.id, body, block_key: page?.blocks.some((b) => b.id === block.id) ? page.id : null, thread_key: entryThread(block.id, entry) });
+    return said(error?.message ?? null);
   };
   const withdraw = async () => {
     const db = browserClient();
@@ -416,40 +420,43 @@ function GhostActions({ gameId, ghost, onGone, onEdit }: { gameId: string; ghost
   };
   // Back here after signing in, with this update open again.
   const back = () => { const u = new URL(window.location.href); u.searchParams.set('ghost', id); return u.pathname + u.search; };
+  // Which parts, when there's more than the one the pair is under.
+  const parts = new Set(ghost.changes.map((c) => c.key)).size > 1 ? ` to ${ghost.title}` : '';
 
   return (
-    <div data-ghost-actions className="mt-1 grid gap-2">
-      {!mine && (
-        <button type="button" onClick={toggleCheck} disabled={busy} aria-pressed={check.mine}
-          className={'inline-flex w-full items-center justify-center gap-2 rounded-full px-4 py-2.5 text-sm font-bold disabled:opacity-60 '
-            + (check.mine ? 'bg-leaf-soft text-leaf ring-1 ring-leaf' : 'btn-primary')}>
-          {check.mine ? <><Check size={16} strokeWidth={3} aria-hidden="true" /> You saw this in your game</> : 'I saw this in my game'}
-        </button>
+    <div data-capture-hide className="mt-2 border-t border-line pt-2">
+      {posted && (
+        <p role="status" data-posted className="mb-2 rounded-2xl bg-leaf-soft px-3 py-2 text-sm font-bold text-leaf">Your update is up and shows in your app. Others can check it now.</p>
       )}
-      <p data-checks className="text-center text-xs text-muted">{checkWords(check.seen)}</p>
-      <label className="inline-flex items-center gap-2 justify-self-start text-sm font-bold">
-        <input type="checkbox" checked={shown} onChange={async (e) => said(await setShown(gameId, id, e.target.checked, visiting))} className="size-4 accent-[#8b3dff]" />
-        Show in my app
-      </label>
-      {mine && !withdrawing && (
-        <div className="flex flex-wrap items-center gap-3">
-          {onEdit && (
-            <button type="button" onClick={() => onEdit(ghost)} className="editable inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-bold">
-              <Pencil size={14} aria-hidden="true" /> Edit
-            </button>
-          )}
-          <button type="button" onClick={() => setWithdrawing(true)} className="text-sm font-bold text-muted underline underline-offset-2 hover:text-berry">Withdraw</button>
-        </div>
-      )}
-      {mine && withdrawing && (
-        <p role="group" aria-label="Withdraw this update" className="flex flex-wrap items-center gap-2 text-sm">
-          Take this update back? It leaves the queue.
-          <button type="button" onClick={withdraw} disabled={busy} className="rounded-full bg-berry px-3 py-1 font-bold text-white disabled:opacity-60">Withdraw</button>
-          <button type="button" onClick={() => setWithdrawing(false)} className="rounded-full px-3 py-1 font-bold ring-1 ring-line">Keep it</button>
-        </p>
-      )}
-      {note && <p role="alert" className="text-sm text-berry">{note}</p>}
-      {signIn && <SignInSheet next={back()} forWhat="say you saw this in your game" onClose={() => setSignIn(false)} />}
+      <ChangeCheck me={me} mod={mod} next={back} onVote={vote} onTell={tell}
+        draft={{ ...checks, action, kind: kind === 'opinion' ? 'opinion' : 'fact', myVote: checks.mine, author: { id: authorId } }}
+        who={`${mine ? 'Your' : `${author}’s`} ${ghost.removal ? 'request' : `${theory ? 'theory' : 'fix'}${parts}`} · ${agoWords(createdAt)}.`}>
+        {ghost.removal && source && <p><b>Why:</b> {source}</p>}
+        {!ghost.removal && (mine || shown || checks.mine === 1) && (
+          <label className="inline-flex items-center gap-2 justify-self-start font-bold">
+            <input type="checkbox" checked={shown} onChange={async (e) => setNote(said(await setShown(gameId, id, e.target.checked)) ?? '')} className="size-4 accent-[#8b3dff]" />
+            Show in my app
+          </label>
+        )}
+        {mine && !ghost.removal && !withdrawing && (
+          <div className="flex flex-wrap items-center gap-3">
+            {onEdit && (
+              <button type="button" onClick={() => onEdit(ghost)} className="editable inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-bold">
+                <Pencil size={14} aria-hidden="true" /> Edit
+              </button>
+            )}
+            <button type="button" onClick={() => setWithdrawing(true)} className="text-sm font-bold text-muted underline underline-offset-2 hover:text-berry">Withdraw</button>
+          </div>
+        )}
+        {mine && withdrawing && (
+          <p role="group" aria-label="Withdraw this update" className="flex flex-wrap items-center gap-2 text-sm">
+            Take this update back? It leaves the queue.
+            <button type="button" onClick={withdraw} disabled={busy} className="rounded-full bg-berry px-3 py-1 font-bold text-white disabled:opacity-60">Withdraw</button>
+            <button type="button" onClick={() => setWithdrawing(false)} className="rounded-full px-3 py-1 font-bold ring-1 ring-line">Keep it</button>
+          </p>
+        )}
+        {note && <p role="alert" className="text-berry">{note}</p>}
+      </ChangeCheck>
     </div>
   );
 }

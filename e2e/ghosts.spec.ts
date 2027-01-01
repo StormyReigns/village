@@ -84,9 +84,9 @@ test('a character with three waiting updates: cue, dot, bar, swipe, close and Ba
   const bar = page.getByRole('toolbar', { name: 'Waiting updates' });
   await expect(bar).toContainText('1/3');
   // The first, oldest: the name, its new words beside the old.
-  await expect(card.locator('[data-ghost-head]')).toContainText('by kestrel_fw · 3 days ago');
+  await expect(card.locator('[data-check-box]')).toContainText('kestrel_fw’s fix · 3 days ago.');
   await expect(card.locator('[data-ghost="changed"] ins').first()).toContainText('the Bold');
-  await card.locator('[data-ghost-head]').scrollIntoViewIfNeeded();
+  await card.locator('[data-check-box]').scrollIntoViewIfNeeded();
   await shoot(page, 'ghost-character');
 
   await bar.getByRole('button', { name: 'Next update' }).click();
@@ -140,12 +140,12 @@ test('Visitor view leaves out the updates a moderator keeps in their own app', a
   const cue = block.getByRole('button', { name: '3 updates waiting' });
   await expect(cue).toBeVisible();
   await expect(kept).toHaveCount(0);
-  // The box starts empty, and a tick made here stays off the account.
+  // As a visitor has it: the pair, which asks to sign in, and nothing to tick.
   await cue.click();
-  const box = block.getByRole('checkbox', { name: 'Show in my app' });
-  await expect(box).not.toBeChecked();
-  await box.check();
-  await expect(box).toBeChecked();
+  await expect(block.getByRole('button', { name: 'Looks right' })).toBeVisible();
+  await expect(block.getByRole('checkbox', { name: 'Show in my app' })).toHaveCount(0);
+  await block.getByRole('button', { name: 'Looks right' }).click();
+  await expect(page.getByRole('dialog', { name: 'Sign in' })).toBeVisible();
   expect(wrote).toEqual([]);
   expect(errors).toEqual([]);
 });
@@ -169,7 +169,7 @@ test('a removal marks the whole card "Removed"', async ({ page }) => {
   await dialog.getByRole('button', { name: '1 update waiting' }).click();
   await expect(page.getByRole('toolbar', { name: 'Waiting updates' })).toContainText('1/1');
   await expect(dialog.locator('[data-ghost="removed"]')).toContainText('Removed');
-  await expect(dialog.locator('[data-ghost-head]')).toContainText('Take this out of the app · by kestrel_fw');
+  await expect(dialog.locator('[data-check-box]')).toContainText(/kestrel_fw’s request · .* ago\. Should it leave the app\?/);
   await shoot(page, 'ghost-removal');
   // Escape closes the ghost first, then the card.
   await page.keyboard.press('Escape');
@@ -186,7 +186,7 @@ test("a guide's waiting update marks its changed part", async ({ page }) => {
   const changed = page.locator('article [data-ghost="changed"]');
   await expect(changed).toHaveCount(1);
   await expect(changed.locator('ins')).toContainText('Ask twice.');
-  await expect(page.locator('article [data-ghost-head]')).toContainText('Tip · by kestrel_fw · 2 days ago');
+  await expect(changed.locator('[data-check-box]')).toContainText('kestrel_fw’s fix · 2 days ago.');
   await shoot(page, 'ghost-guide');
   expect(errors).toEqual([]);
 });

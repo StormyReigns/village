@@ -90,7 +90,7 @@ test('a quick concern blurs the picture for whoever raised it, at once, and Undo
   await inForum(page);
   const size = (await picture(page).boundingBox())!;
   const m = await menu(page);
-  await expect(m.getByRole('button', { name: 'Feedback or report' })).toBeVisible();
+  await expect(m.getByRole('button', { name: 'Report', exact: true })).toBeVisible();
   await expect(m.getByRole('button', { name: 'Blur for everyone' })).toHaveCount(0);
   await m.getByRole('button', { name: 'Report a concern' }).click();
   await expect.poll(() => filter(page)).toContain('blur');

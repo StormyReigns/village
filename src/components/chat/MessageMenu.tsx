@@ -13,7 +13,7 @@ import { Popover } from '@/app/g/[game]/workshop/chat/Popover';
 
 /** The Home button's motion (src/lib/home-motion.ts), for a chat's messages and their menu (`.msg*` in globals.css). */
 export const HOLD_VARS = {
-  '--hm-ease': HOME_MOTION.ease, '--hm-menu': `${HOME_MOTION.menuMs}ms`, '--hm-hint': `${HOME_MOTION.idleHintMs}ms`,
+  '--hm-ease': HOME_MOTION.ease, '--hm-menu': `${HOME_MOTION.menuMs}ms`, '--hm-hint': '3200ms',
   '--hm-hold-fill': `${GESTURE.holdMs - HOME_MOTION.ringDelayMs}ms`,
   '--msg-press': HOLD_MOTION.press, '--msg-up': HOLD_MOTION.lift,
   '--msg-open': `${HOLD_MOTION.openMs}ms`, '--msg-lag': `${HOLD_MOTION.menuLagMs}ms`, '--msg-close': `${HOLD_MOTION.closeMs}ms`,
@@ -142,14 +142,14 @@ function Held({ row, onClose, children }: { row: RefObject<HTMLElement | null>; 
   );
 }
 
-/** The hint that messages can be held: after a pause in a chat, a message near the bottom slides aside and shows the
- *  reactions behind it. Touch screens only (a mouse has the "…"), three times at most, never again once the menu was opened. */
-export const HOLD_HINT = { name: 'message-hold', afterMs: 2500, max: 3, polite: true } as const;
+/** The hint that messages can be held: after a pause in a chat, a message near the bottom gives a little and says so. Touch
+ *  screens only (a mouse has the "…"), twice at most, never again once the menu was opened. Up long enough to read. */
+export const HOLD_HINT = { name: 'message-hold', afterMs: 2500, max: 2, ms: 3200, polite: true } as const;
 
-/** The message to nudge right now, if any. `on`: the chat has loaded and has messages this person can react to. */
+/** The message that gives the hint right now, if any. `on`: the chat has loaded and has messages to hold. */
 export function usePeek(chat: string, on: boolean): number | null {
-  // `on` only turns true in the browser. With reduced motion there's no nudge, so none is counted as shown.
-  const able = on && matchMedia('(hover: none)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // `on` only turns true in the browser. With reduced motion the words show and nothing moves.
+  const able = on && matchMedia('(hover: none)').matches;
   const { showing } = useHint(HOLD_HINT.name, able ? chat : null, HOLD_HINT);
   const [id, setId] = useState<number | null>(null);
   const find = useCallback(() => {

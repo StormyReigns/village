@@ -8,7 +8,6 @@ import { BlockIcon } from '@/components/Icon';
 import { SymbolBadge } from '@/components/GameSymbol';
 import { SUPABASE_URL } from '@/lib/supabase/config';
 import { MAP_PICTURES } from '@/lib/world-map';
-import { checkWords } from '@/lib/checks';
 import { BANNER_MAX, pickCards, type BannerCard, type BannerPart } from '@/lib/banner';
 import { PACE, STEP_ORDER, type PaceStep } from '@/lib/banner-pace';
 
@@ -133,7 +132,7 @@ function CardFace({ card, solid, filled, narrow }: { card: BannerCard; solid: bo
       <span className="mt-1 block truncate py-px text-xs leading-5">
         {solid
           ? <span className="banner-credit text-muted">Added by <b className="text-ink">{card.by.name}</b></span>
-          : <span className="inline-flex items-center gap-1.5 font-bold banner-violet"><span className="ghost-dot" aria-hidden="true" />{card.seen > 0 ? checkWords(card.seen) : 'Waiting for players to check'}</span>}
+          : <span className="inline-flex items-center gap-1.5 font-bold banner-violet"><span className="ghost-dot" aria-hidden="true" />Waiting for players to check</span>}
       </span>
     </>
   );

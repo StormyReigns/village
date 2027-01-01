@@ -116,14 +116,14 @@ test('the talk opens over the app: read, quick reply, write, close and Back', as
   await expect(sheet).toContainText('The old name was wrong anyway.');
   await expect(page).toHaveURL(/\/units/);
 
-  await sheet.getByRole('group', { name: 'Quick replies' }).getByRole('button', { name: 'Matches mine' }).click();
-  await expect(sheet).toContainText('Matches mine');
+  await sheet.getByRole('group', { name: 'Quick replies' }).getByRole('button').click();
+  await expect(sheet.locator('li', { hasText: 'Where is this from?' }).first()).toBeVisible();
   const box = sheet.getByRole('combobox', { name: 'Message about Eshmel' });
   await box.click();
   await box.pressSequentially('Mine says chapter 4 on hard mode.');
   await expect(box).toHaveValue('Mine says chapter 4 on hard mode.');
   await sheet.getByRole('button', { name: 'Send', exact: true }).click();
-  await expect.poll(() => chat.posted).toEqual(['Matches mine', 'Mine says chapter 4 on hard mode.']);
+  await expect.poll(() => chat.posted).toEqual(['Where is this from?', 'Mine says chapter 4 on hard mode.']);
   await expect(sheet.locator('li', { hasText: 'Mine says chapter 4 on hard mode.' }).first()).toBeVisible();
   await shoot(page, 'discussion-sheet');
 
@@ -144,7 +144,7 @@ test('the talk opens over the app: read, quick reply, write, close and Back', as
   await page.goto(`/g/${GAME}/workshop?msg=${chat.messages.at(-1)!.id}`);
   const thread = page.getByRole('region', { name: 'Thread: Eshmel' }).or(page.locator('section[aria-label="Thread: Eshmel"]')).first();
   await expect(thread).toContainText('Mine says chapter 4 on hard mode.');
-  await expect(thread).toContainText('Matches mine');
+  await expect(thread).toContainText('Where is this from?');
   expect(errors).toEqual([]);
 });
 
@@ -157,7 +157,7 @@ test('signed out: the talk reads, and writing asks to sign in', async ({ page })
   await card(page).getByRole('button', { name: 'Discussion (2)' }).click();
   const sheet = page.getByRole('dialog', { name: 'Discussion: Eshmel' });
   await expect(sheet).toContainText('Saw the Vandhal line in chapter 3.');
-  await sheet.getByRole('button', { name: 'Matches mine' }).click();
+  await sheet.getByRole('button', { name: 'Where is this from?' }).click();
   const signIn = page.getByRole('dialog', { name: 'Sign in' });
   await expect(signIn).toBeVisible();
   await signIn.getByRole('button', { name: 'Close' }).click();

@@ -141,11 +141,25 @@ hurt themselves**, **A child's safety** and **Private information**.
   it names are Matt's to choose**, and what's there now is a stand-in.
 - The tone is serious, quiet and quick, and calm for whoever's message it is.
 
+### Without an account
+
+Build 86, 2027-01-01, Matt's pick 3B. `20270131000000_visitor_reports.sql`: until it's run, the form says it couldn't be sent and keeps what was written.
+
+- Signed out, a message's menu has **Report**. It opens `/concern?message=<number>` with the message in it: what's wrong (Mean or hateful, Spam, A spoiler, Private
+  details, Something else), anything to add, and an email if they'd like to hear back. Messages only. **Taps**: hold, Report, the reason, Send: 4.
+- **The same way in as the rights form**: Cloudflare's check, then the site's server (`/api/report`), the only one that may write it (`send_visitor_report`).
+  A day: 5 from a device, 20 from an address, 200 checked ones in all, 50 more from people nobody could check. "Private details" at most 40 of those (30 and 10), because they
+  stand above villagers' ordinary reports. A message with 3 open ones takes no more
+  (private details counted apart, and one with an email always comes through), and villagers' reports always stand above visitors'.
+- **It reaches the same staff as any report**, marked "Reported without an account". "Private details" goes to the ArchMods and the Admin, first. **It never hides a message by
+  itself**: only a villager's report does. The email shows to the ArchMods and the Admin only; answering it is by hand.
+  It's deleted 14 days after the report closes, with the scrambled number of the device (`forget_visitors`, each night).
+
 ### Reporting a person
 
 - **Their name, username or picture**: "Report" on their profile, or "Their name or picture" in the report form of any of their messages. It goes to the ArchMods and the
   Admin, with the name they had at that moment.
-- **Taps**, from a message: hold, Feedback or report, the reason, Send: 4, the same as any report. From a profile: Report, the reason, Send: 3.
+- **Taps**, from a message: hold, Report, the reason, Send: 4, the same as any report. From a profile: Report, the reason, Send: 3.
 - Staff answer with **Reset name** ("Names", below) or Handled. A reset from the report closes it.
 
 ## Concerns

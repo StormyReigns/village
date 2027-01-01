@@ -403,7 +403,6 @@ function TimelineRow({ e, block, ctx, extra, name }: { e: Entry; block: Block; c
       {ghost.cue}
       <article ref={box} data-capture {...ghost.swipe} className={'group relative rounded-2xl bg-card-2 p-4 ring-1 ring-line ' + (ghostOpen ? 'mt-4 touch-pan-y pt-7' : '')}>
         {ghost.bar}
-        {ghost.head}
         {ghost.wrap(
           <>
             <div className="flex items-start justify-between gap-3">

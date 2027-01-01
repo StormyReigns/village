@@ -3,6 +3,7 @@
 // in, or when our answer can't be had, the browser asks the very same question itself: both run what's here, so they can't drift apart.
 
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { VOTE_COLUMNS, votesOf, type VoteRow } from './checks.ts';
 import { RISING_DAYS } from './forum.ts';
 import { QUESTION_COLUMNS } from './questions.ts';
 import { blockThread, draftThread, type ThreadKey } from './threads.ts';
@@ -67,14 +68,14 @@ export const ASKED = {
     ]);
     return { list: got(list) as Row[], tallies: got(tallies) as Row[] };
   },
-  /** The updates waiting on these Blocks' entries, and how many players saw each. */
+  /** The updates waiting on these Blocks' entries, and each one's votes. */
   waiting: async (db: Db, { game, blocks }: About) => {
     const rows = got(await db.from('drafts')
-      .select('id, card_id, block_key, base_revision_id, action, kind, theory, created_at, content, author_id, author:profiles!drafts_author_id_fkey(display_name, username)')
+      .select('id, card_id, block_key, base_revision_id, action, kind, theory, created_at, content, source, author_id, author:profiles!drafts_author_id_fkey(display_name, username)')
       .eq('game_id', game).in('block_key', blocks).in('status', ['open', 'checking']).in('action', ['edit', 'remove'])
       .not('card_id', 'is', null).order('created_at', { ascending: true }).limit(300)) as Row[];
-    const scores = rows.length ? got(await db.from('draft_scores').select('draft_id, ups').in('draft_id', rows.map((r) => r.id as string))) as { draft_id: string; ups: number }[] : [];
-    return { rows, seen: Object.fromEntries(scores.map((s) => [s.draft_id, Number(s.ups) || 0])) };
+    const scores = rows.length ? got(await db.from('draft_scores').select(VOTE_COLUMNS).in('draft_id', rows.map((r) => r.id as string))) as VoteRow[] : [];
+    return { rows, votes: votesOf(scores) };
   },
   /** How many messages these Blocks' chats have. */
   talk: async (db: Db, { game, blocks }: About) => Object.fromEntries(await countTalk(db, game, new Map(blocks.map((b) => [blockThread(b), []])))),

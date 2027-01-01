@@ -153,13 +153,13 @@ test('Report on theirs; Edit and Remove on your own', async ({ page }) => {
   await openMenu(page, THEIRS);
   await expect(pick(page, 'Edit')).toHaveCount(0);
   await expect(pick(page, 'Remove')).toHaveCount(0);
-  await pick(page, 'Feedback or report').click();
+  await pick(page, 'Report').click();
   await expect(page.getByText('What’s wrong with it?')).toBeInViewport();
   await page.getByRole('radiogroup', { name: 'Reason' }).getByRole('radio').first().click();
   await page.getByRole('button', { name: 'Send report' }).click();
   await expect.poll(() => w.report.length).toBe(1);
   // It says so, in view, long enough to read, then goes by itself.
-  const thanks = page.getByText('Thanks. It went to the Village Staff');
+  const thanks = page.getByText('Sent. The moderators will look at it.');
   await expect(thanks).toBeInViewport();
   await page.waitForTimeout(3000);
   await expect(thanks).toBeVisible();
@@ -172,7 +172,7 @@ test('Report on theirs; Edit and Remove on your own', async ({ page }) => {
   await row(page, MINE).scrollIntoViewIfNeeded();
   await page.waitForTimeout(400);
   await openMenu(page, MINE);
-  await expect(pick(page, 'Feedback or report')).toHaveCount(0);
+  await expect(pick(page, 'Report')).toHaveCount(0);
   await shoot(page, 'message-menu-own');
   await pick(page, 'Edit').click();
   const box = row(page, MINE).getByLabel('Edit your message');
@@ -201,7 +201,7 @@ test('a serious report says who reads it and what happens; the writer’s name c
   const w = await talk(page);
   await open(page);
   await openMenu(page, THEIRS);
-  await pick(page, 'Feedback or report').click();
+  await pick(page, 'Report').click();
   const reason = (name: string) => page.getByRole('radio', { name, exact: true }), form = page.locator('form', { has: page.getByRole('radiogroup', { name: 'Reason' }) });
   await expect(page.getByRole('radio')).toHaveCount(10);
   await reason('Private information').click();
@@ -221,7 +221,7 @@ test('a serious report says who reads it and what happens; the writer’s name c
 
   const other = LINE(39);
   await openMenu(page, other);
-  await pick(page, 'Feedback or report').click();
+  await pick(page, 'Report').click();
   await reason('Their name or picture').click();
   await page.getByRole('button', { name: 'Send report' }).click();
   await expect.poll(() => w.report[1]).toMatchObject({ profile_id: KESTREL, reason: 'rude' });
@@ -261,13 +261,44 @@ test('a moderator reads the earlier wording of an edited message', async ({ page
   expect(errors).toEqual([]);
 });
 
-test('signed out: the copies only', async ({ page }) => {
+test('signed out: the copies and Report, which opens the form with the message in it', async ({ page }) => {
+  const errors = watch(page), sent: Record<string, unknown>[] = [];
   await talk(page, { signedIn: false });
+  let fails = true;
+  // Cloudflare's check, standing in for it: it goes through at once.
+  await page.route('https://challenges.cloudflare.com/**', (r) => r.fulfill({ contentType: 'text/javascript',
+    body: "window.turnstile = { render(box, o) { setTimeout(() => o.callback('tok')); return '1'; }, remove() {} };" }));
+  await page.route('**/api/report', (r) => { sent.push(r.request().postDataJSON()); return fails ? json(r, { error: 'It couldn’t be sent. What you wrote is still here: try again in a moment, or sign in to send it.' }, 503) : json(r, { sent: true }); });
   // A visitor who has read this chat before, so it opens at its newest (a first visit starts at the question).
   await page.addInitScript(() => localStorage.setItem('village:read-marks', JSON.stringify({ who: '', at: { 'site||post:800005': 1e12 } })));
   await open(page);
   await openMenu(page, THEIRS);
-  await expect(menu(page).getByRole('button')).toHaveText(['Copy link', 'Copy text']);
+  await expect(menu(page).getByRole('button')).toHaveText(['Copy link', 'Copy text', 'Report']);
+  await shoot(page, 'message-menu-signed-out');
+  await pick(page, 'Report').click();
+  await expect(page).toHaveURL(new RegExp(`/concern\\?message=${THEIRS}$`));
+  await expect(page.getByRole('heading', { level: 1, name: 'Report this message' })).toBeVisible();
+  await expect(page.locator('[data-reported]')).toContainText('about the second key');
+  const go = page.getByRole('button', { name: 'Send report' });
+  await go.click();
+  await expect(page.getByRole('alert').filter({ hasText: 'Pick what’s wrong' })).toBeVisible();
+  await page.getByRole('radio', { name: 'Private details' }).click();
+  await expect(page.getByRole('status')).toHaveText('Only the people who run the village see this one, and it comes first.');
+  await page.getByRole('radio', { name: 'Mean or hateful' }).click();
+  await page.getByLabel(/Anything to add/).fill('He means me');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  await shoot(page, 'report-signed-out');
+  // While the database can't take it (its SQL waits for Matt), what was written stays.
+  await go.click();
+  await expect(page.getByRole('alert').filter({ hasText: 'What you wrote is still here' })).toBeVisible();
+  await expect(page.getByLabel(/Anything to add/)).toHaveValue('He means me');
+  fails = false;
+  await go.click();
+  await expect(page.getByRole('status')).toContainText('The moderators will look at it.');
+  expect(sent[1]).toMatchObject({ message: THEIRS, reason: 'rude', note: 'He means me', email: '' });
+  await page.getByRole('link', { name: 'Back to the chat' }).click();
+  await expect(row(page, THEIRS)).toBeVisible();
+  expect(errors.filter((e) => !/503/.test(e))).toEqual([]);
 });
 
 test.describe('on a phone', () => {
@@ -372,7 +403,7 @@ test.describe('on a phone', () => {
   const hint = (page: Page) => page.locator('[data-peek]');
   const counted = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('village:hints') ?? '{}')['message-hold'] ?? null);
 
-  test('the hint peeks at the reactions, and stops once the menu was opened', async ({ page }) => {
+  test('the hint: a message gives a little and says it can be held, and stops once the menu was opened', async ({ page }) => {
     const errors = watch(page);
     await talk(page);
     await open(page);
@@ -381,12 +412,12 @@ test.describe('on a phone', () => {
     expect(Math.abs((await hint(page).boundingBox())!.height - tall), 'the row keeps its height').toBeLessThanOrEqual(1);
     // Held at the middle of its motion, whatever the test's own timing.
     const moved = await hint(page).evaluate((el) => {
-      for (const a of el.getAnimations({ subtree: true })) { a.pause(); a.currentTime = 700; }
-      const x = (s: string) => new DOMMatrix(getComputedStyle(el.querySelector(s)!).transform).m41;
-      return { words: x(':scope > .min-w-0'), seen: Number(getComputedStyle(el.querySelector('.msg-peek')!).opacity), pictures: el.querySelectorAll('.msg-peek img').length };
+      for (const a of el.getAnimations({ subtree: true })) { a.pause(); a.currentTime = 400; }
+      const size = new DOMMatrix(getComputedStyle(el.querySelector(':scope > .min-w-0')!).transform).a, says = el.querySelector('.msg-peek')!;
+      return { size, seen: Number(getComputedStyle(says).opacity), says: says.textContent };
     });
-    expect(moved.words).toBeLessThan(-40);
-    expect(moved).toMatchObject({ seen: 1, pictures: 3 });
+    expect(moved.size).toBeLessThan(1);
+    expect(moved).toMatchObject({ seen: 1, says: 'Hold a message for more' });
     await shoot(page, 'message-hint-peek');
     await expect(hint(page)).toHaveCount(0);
     expect(await counted(page)).toEqual({ shown: 1, done: false });
@@ -400,11 +431,18 @@ test.describe('on a phone', () => {
     expect(errors).toEqual([]);
   });
 
-  for (const [why, set] of [['after three showings', { shown: 3, done: false }], ['with reduced motion', null]] as const) {
+  test('signed out it teaches too; with reduced motion its words show and nothing moves', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await talk(page, { signedIn: false });
+    await page.goto(SITE);
+    await expect(page.locator('.msg-peek')).toHaveText('Hold a message for more', { timeout: 15000 });
+    expect(await hint(page).evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0);
+  });
+
+  for (const [why, set] of [['after two showings', { shown: 2, done: false }]] as const) {
     test(`no hint ${why}`, async ({ page }) => {
-      if (!set) await page.emulateMedia({ reducedMotion: 'reduce' });
       await talk(page);
-      if (set) await page.addInitScript((s) => localStorage.setItem('village:hints', JSON.stringify({ 'message-hold': s })), set);
+      await page.addInitScript((s) => localStorage.setItem('village:hints', JSON.stringify({ 'message-hold': s })), set);
       await open(page);
       for (let i = 0; i < 8; i++) { await page.waitForTimeout(500); expect(await hint(page).count()).toBe(0); }
       expect(await counted(page)).toEqual(set);

@@ -205,7 +205,7 @@ test('a villager is reported from their page; someone signed out is asked in fir
   await page.getByRole('radio', { name: 'Pretends to be someone else' }).click();
   await shoot(page, 'report-person');
   await page.getByRole('button', { name: 'Send report' }).click();
-  await expect(page.getByText('Thanks. It went to the Village Staff')).toBeVisible();
+  await expect(page.getByText('Sent. The moderators will look at it.')).toBeVisible();
   expect(sent).toEqual([{ profile_id: KESTREL, reason: 'wrong', note: null, reporter_id: ME }]);
   expect(errors).toEqual([]);
 });
@@ -378,4 +378,16 @@ test('a moderator seeing the site as a villager has no red number or outline', a
   await page.waitForTimeout(1000);
   await expect(page.locator('[data-flagged]')).toHaveCount(0);
   await expect(badge(page)).toHaveCount(0);
+});
+
+test('a report sent without an account says so in the Staff room, with where to answer', async ({ page }) => {
+  const errors = watch(page), w = await desk(page);
+  await page.route(`${supabaseUrl()}/rest/v1/rpc/staff_reports*`, (r) => json(r, [{
+    id: 50, at: at(0.4), reason: 'rude', note: 'He means me', game_id: GAME, reporter_id: null, reporter_name: null, can_act: true, message_id: RUDE, draft_id: null, question_id: null, video_id: null,
+    tier_placement_id: null, community_id: null, body: w.rows.find((m) => m.id === RUDE)!.body, spoiler: false, hidden: false, attachments: [], author_id: KESTREL, author_name: 'Kestrel', visitor: true, contact_email: 'jo@example.com' }]));
+  await page.goto('/staff');
+  await expect(report(page, 50)).toContainText('Reported without an account, answer to jo@example.com');
+  await expect(report(page, 50)).toContainText('He means me');
+  await expect(report(page, 50)).not.toContainText('Reported by');
+  expect(errors).toEqual([]);
 });
