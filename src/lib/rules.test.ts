@@ -60,7 +60,7 @@ test('one logo: header-mark.svg, everywhere. The six-gem hive and its badge are 
 test("a game's screens don't fetch other parts of the site ahead: those links are SoonLink, or a plain one a sheet catches (audit A9-2)", () => {
   const src = new URL('../', import.meta.url);
   // Where a link leads, as it's written in the code.
-  const AWAY = /\/workshop\b|fixHref|forums?Href\(/;
+  const AWAY = /\/workshop\b|fixHref|forums?Href\(|href="\/(me|inbox|staff)?"/;
   const game = /^(components\/(app|chat|fix|planner|questions|sheets|tiers|videos|world)\/|app\/g\/\[game\]\/\(app\)\/|components\/(PageLinks|PageLine|Logo|AccountButton|ModPowers|Inbox)\.tsx$)/;
   const ahead = (readdirSync(src, { recursive: true }) as string[]).map((f) => f.replaceAll('\\', '/')).filter((f) => f.endsWith('.tsx') && game.test(f))
     .flatMap((f) => readFileSync(new URL(encodeURI(f), src), 'utf8').split(/<Link\b/).slice(1)

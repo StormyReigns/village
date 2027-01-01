@@ -46,9 +46,9 @@ export function StaffQueue({ gameId }: { gameId: string }) {
   return (
     // On a phone it's a line in "Waiting on you" (Workshop.tsx).
     <Tip text="Staff Room" className="shrink-0 max-sm:hidden">
-      <Link href="/staff" aria-label={`Staff Room, ${badgeText(staff)} waiting`} className="work-button tap">
+      <SoonLink href="/staff" aria-label={`Staff Room, ${badgeText(staff)} waiting`} className="work-button tap">
         <ShieldCheck size={20} aria-hidden="true" /><span aria-hidden="true" className="count-badge">{badgeText(staff)}</span>
-      </Link>
+      </SoonLink>
     </Tip>
   );
 }

@@ -98,9 +98,9 @@ export function AppNav({ game, pages, bar = false }: { game: NavGame; pages: Nav
             <WorkshopLink gameId={game.id} className="flex items-center gap-2 rounded-xl px-2 py-1.5 text-muted hover:bg-card hover:text-ink">
               <Hammer size={16} className="text-leaf" aria-hidden="true" /> Workshop
             </WorkshopLink>
-            <Link href="/" className="flex items-center gap-2 rounded-xl px-2 py-1.5 text-muted hover:bg-card hover:text-ink">
+            <SoonLink href="/" className="flex items-center gap-2 rounded-xl px-2 py-1.5 text-muted hover:bg-card hover:text-ink">
               <ArrowLeft size={16} aria-hidden="true" /> Village square
-            </Link>
+            </SoonLink>
           </div>
         </div>
       </aside>}

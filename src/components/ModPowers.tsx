@@ -1,8 +1,8 @@
 'use client';
 
-import Link from 'next/link';
 import { Check, Eye, Users } from 'lucide-react';
 import { setViewAs, type ViewAs } from './viewAs';
+import { SoonLink } from '@/components/SoonLink';
 
 const VIEWS: { key: ViewAs; label: string; note: string }[] = [
   { key: 'self', label: 'Yourself', note: 'Your account, with your moderator powers.' },
@@ -20,9 +20,9 @@ export function ModPowers({ view, staff, close }: { view: ViewAs; staff: boolean
       <p className="px-3 pb-1 pt-2 text-xs font-bold uppercase tracking-wide text-muted">Moderator</p>
       {/* The staff's shared room: tools, the staff chat and the site feed (docs/staff.md). */}
       {staff && (
-        <Link href="/staff" onClick={close} className="flex items-center gap-2 rounded-xl px-3 py-2 font-bold hover:bg-card-2">
+        <SoonLink href="/staff" onClick={close} className="flex items-center gap-2 rounded-xl px-3 py-2 font-bold hover:bg-card-2">
           <Users size={16} className="text-leaf" aria-hidden="true" /> Staff room
-        </Link>
+        </SoonLink>
       )}
       <p className="px-3 pb-1 pt-2 font-bold">See the site as</p>
       <ul role="radiogroup" aria-label="See the site as" className="grid gap-1">
