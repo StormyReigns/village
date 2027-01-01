@@ -76,17 +76,20 @@ stood half above the bar in a raised notch and covered the last tab, and only th
 Matt, 2026-12-31, picked from three rounds of pictures. The Forum was the last tab of a row that goes round and round, so the way to the
 chats was often out of sight. Now it has one place.
 
-- **The header's green chat bubble, in a lobe of Home's own outline**: 29 px wide, its middle on the bar's top line, 93 px in from Home's edge of
-  the screen, on the game's home, every Page and the forums. It stands 19 px above the bar. The outline runs 13 px off the stick and eases
-  back into the top line over 40 px. Home on the left turns it all round; the bubble itself keeps facing the same way.
+- **The header's green chat bubble, in a lobe of Home's own outline**: 29 px wide, its middle on that outline's top line, 93 px in from Home's edge of
+  the screen, on the game's home, every Page and the forums. It stands 28 px above the tabs' line (19 before 2027-01-01). The outline runs 13 px off the stick and eases
+  back into the top line over 40 px. Home on the left turns it all round.
+- **Home's whole end is 8.5 px higher than the tabs** (Matt, 2027-01-01): the stick, the outline, the bubble and Pixel's tile, so the stick's middle is level with the middle of the tabs' symbols, not of symbol and word. One number, `--rise` in
+  globals.css (5.5 on a 320 px phone, whose stick is smaller). In Pixel that end of the shelf is a taller block of the same wood. Under the stick a low tap is still Home's.
+- **The bubble's tail points to Home**, on either side; the header's keeps pointing at the "e". `TAIL` in `ForumLobe.tsx` turns it back.
 - **Fantasy** has the same outline in its dark glass and gold leaf. **Pixel** has a small parchment tile up on the joystick's corner instead, wood
-  showing all round the joystick, 24 px above the bar.
+  showing all round the joystick, 33 px above the tabs' line.
 - **On it ride** the number of what's new for you (and a moderator's reports, in red) and the dot while someone's talking there (docs/forums.md).
 - **On the forum** it's a white bubble in a green gem (`CHAT_GREEN`), as a Page's tab gets its gem, and no tab is lit. A tap then goes to the top.
 - **A tap only**, on a 44 px circle of its own, clear of the stick's. A gesture belongs to where the finger lands: one that starts on the
   bubble never reaches Home, and one that starts on Home can pass over the bubble. What's left of the outline takes a touch and does
   nothing, so a tab hidden under it is never opened by mistake.
-- **The chip and the hold menu** open above it (34 and 36 px over the bar; 10 and 8 before), so neither covers it.
+- **The chip and the hold menu** open above it (34 and 36 px over Home's end), so neither covers it.
 - **Gone for it**: the Forum tab, in all seven copies of the row, and its word; the divider beside Home in Clean and Fantasy, and the shadow
   strip that went with Clean's. The Pages' row is one tab shorter, so each Page comes round sooner.
 - **On an iPhone with a home bar** the outline goes on down past the stick, in a soft bend.

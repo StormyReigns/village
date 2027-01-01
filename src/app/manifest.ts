@@ -16,7 +16,7 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
     scope: '/',
     display: 'standalone',
     background_color: '#f4f5f7',
-    theme_color: '#15171c',
+    // No theme_color: one color for the whole app is what an iPhone painted behind the clock whatever the look. Each page says its own (HeaderColor).
     icons: [
       { src: `/icons/icon-192.png?v=${ICONS}`, sizes: '192x192', type: 'image/png', purpose: 'any' },
       { src: `/icons/icon-512.png?v=${ICONS}`, sizes: '512x512', type: 'image/png', purpose: 'any' },

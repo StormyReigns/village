@@ -3,6 +3,15 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2027-01-01: The Forum bubble, after Matt tried it on his phone (Build 89b)
+
+- **Home's end of the bar is 8.5 px higher**: the stick, its outline, the bubble and Pixel's tile. The stick's middle is now level with the middle of the tabs' symbols. The bar itself and the page's room for it are as they were.
+- **The bubble by Home is turned round**, its tail toward Home. One constant turns it back (`TAIL`, `ForumLobe.tsx`). The header's is untouched.
+- **The phone app's strip behind the clock**: on an iPhone it was ink in every look. The app asked for a black strip and gave one color for the whole app, which can't follow a look. Both are gone: the page's own color is the only one it's given
+  (`HeaderColor`), on one tag that stays from page to page.
+- **Areas**: `ForumLobe.tsx`, `HomeStick.tsx`, `HeaderColor.tsx`, `manifest.ts`; shared: `globals.css`, `layout.tsx`. **Migrations**: none. **Spec**: docs/home-button.md, "The Forum bubble".
+- **Open**: the strip can only be proved on a real iPhone, and the app may have to be taken off the home screen and added again first. The full suite and a built copy haven't been run on this.
+
 ## 2027-01-01: A shared link opens the card, and the card shows its hold (Build 85)
 
 - **A link to an entry opens its card over its Page** (Matt's pick 5A), the one a tap in a list opens. Closing it leaves you at that entry's row, ringed for a moment. Before, a link to a character turned the cast to

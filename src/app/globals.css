@@ -1504,8 +1504,14 @@ html:has([data-skin="pixel"] .top-bar:not([data-away])) { --above-header: #93592
 /* The forum's bubble is on a small parchment tile up on the joystick's corner, wood showing all round the joystick; the
    slot is all wood, so all of it is Home's to tap. */
 [data-skin="pixel"] .home-lobe { display: none; }
+/* Home's end of the shelf stands that much higher, a block of the same wood with the post up its side. */
+[data-skin="pixel"] .hb-slot::after {
+  content: ""; position: absolute; z-index: -1; inset: calc(-2 * var(--px) - var(--rise)) 0 0; background: var(--wood); border-top: calc(2 * var(--px)) solid var(--wood-dk);
+  box-shadow: inset 0 var(--px) 0 var(--wood-hi); pointer-events: none;
+}
+[data-skin="pixel"] .hb-slot::before { top: calc(-2 * var(--px) - var(--rise)); }
 [data-skin="pixel"] :is(nav[aria-label="Pages"], nav[data-home-side]) .hb-btn { width: 100%; border-radius: 0; }
-[data-skin="pixel"] .home-forum { --badge-edge: var(--wood-dk); top: -27px; right: calc(74px + env(safe-area-inset-right)); }
+[data-skin="pixel"] .home-forum { --badge-edge: var(--wood-dk); top: calc(-27px - var(--rise)); right: calc(74px + env(safe-area-inset-right)); }
 [data-skin="pixel"] nav[data-home-side="left"] .home-forum { right: auto; left: calc(74px + env(safe-area-inset-left)); }
 [data-skin="pixel"] .home-forum-tile {
   width: 38px; height: 38px; border-radius: 5px; background: var(--parchment);
@@ -1730,6 +1736,9 @@ nav.fixed[aria-label="Pages"] {
      show (--tabs-room, AppNav). The stick's middle is 43.5 px in from the edge, where the outline wraps it. */
   --slot: clamp(4rem, 100vw - var(--tabs-room, 0px), 7rem);
   --stick: min(65px, var(--slot) - 16px);
+  /* How far all of Home's end stands above the tabs: what puts the stick's middle level with the middle of their symbols, 24 px down
+     a tile, not of symbol and word (Matt, 2027-01-01). The outline and the bubble go up with it. */
+  --rise: calc(var(--stick) / 2 - 24px);
   /* How far the row of tabs runs on under the outline. None once every tab fits (tabWidths). */
   --run-on: calc(var(--slot) - 40px);
   --lobe-from: var(--card);
@@ -1767,7 +1776,7 @@ nav[data-home-side="left"] .app-tabs { margin-left: calc(-1 * var(--under)); scr
 /* The way to the forum on a phone (Build 89, ForumLobe.tsx): the header's green chat bubble (its color per skin is with
    .chat-bubble above) in a lobe of Home's outline, the same place on every Page. On the forum it's white in a green gem. The
    outline takes a finger that lands on it, so a tab hidden under it is never opened by mistake. */
-.home-lobe { position: absolute; z-index: 1; top: -34.5px; right: env(safe-area-inset-right); overflow: visible; pointer-events: none; filter: var(--lobe-shadow); will-change: transform; }
+.home-lobe { position: absolute; z-index: 1; top: calc(-35px - var(--rise)); right: env(safe-area-inset-right); overflow: visible; pointer-events: none; filter: var(--lobe-shadow); will-change: transform; }
 .home-lobe stop { stop-color: var(--lobe-from); }
 .home-lobe stop + stop { stop-color: var(--lobe-to); }
 .home-lobe-fill { pointer-events: fill; }
@@ -1777,7 +1786,7 @@ nav[data-home-side="left"] .home-lobe { right: auto; left: env(safe-area-inset-l
 /* Its touch is a 44 px circle, clear of the stick's. */
 .home-forum {
   --badge-edge: var(--lobe-to);
-  position: absolute; z-index: 3; top: -21.5px; right: calc(71px + env(safe-area-inset-right)); display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
+  position: absolute; z-index: 3; top: calc(-21.5px - var(--rise)); right: calc(71px + env(safe-area-inset-right)); display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
   touch-action: manipulation; -webkit-tap-highlight-color: transparent;
 }
 nav[data-home-side="left"] .home-forum { right: auto; left: calc(71px + env(safe-area-inset-left)); }
@@ -1785,6 +1794,8 @@ nav[data-home-side="left"] .home-forum { right: auto; left: calc(71px + env(safe
 .home-forum-tile { position: relative; display: grid; place-items: center; }
 .home-forum .forum-bubble:not([data-on]) { margin-top: 2px; }
 .home-forum:active .forum-bubble { transform: scale(0.94); }
+/* Its tail toward Home (ForumLobe.tsx, TAIL): drawn pointing left, so it's turned round when Home is on the right. */
+nav:not([data-home-side="left"]) .home-forum[data-tail="home"] .forum-bubble svg { transform: scaleX(-1); }
 .home-forum .count-badge { right: -0.625rem; top: -0.5rem; }
 .home-forum .live-dot { position: absolute; left: -0.125rem; top: -0.125rem; width: 0.625rem; height: 0.625rem; box-shadow: 0 0 0 2px var(--badge-edge); }
 .forum-bubble svg { display: block; overflow: visible; }
@@ -1837,16 +1848,18 @@ nav[data-home-side="left"] .hb-slot::before { left: auto; right: 0; }
   position: relative;
   z-index: 1;
   display: grid;
-  align-items: center;
+  align-items: start;
   justify-items: end;
   width: min(100%, 84px);
-  margin-left: auto;
+  /* Up with the outline, and still down to where it was, so a low tap is Home's too. */
+  margin: calc(-1 * var(--rise)) 0 0 auto;
   padding-right: calc(43.5px - var(--stick) / 2);
+  padding-bottom: var(--rise);
   border-radius: 46px 0 0 46px;
   pointer-events: auto;
   -webkit-tap-highlight-color: transparent;
 }
-nav[data-home-side="left"] .hb-btn { justify-items: start; margin-left: 0; padding: 0 0 0 calc(43.5px - var(--stick) / 2); border-radius: 0 46px 46px 0; }
+nav[data-home-side="left"] .hb-btn { justify-items: start; margin-left: 0; padding: 0 0 var(--rise) calc(43.5px - var(--stick) / 2); border-radius: 0 46px 46px 0; }
 .hb-btn:focus-visible { outline: none; }
 .hb-btn:focus-visible .hb-stick { outline: 2px solid var(--signal); outline-offset: 2px; border-radius: 50%; }
 /* As tall as a tab's tile; a little smaller on a tiny phone, where the slot gives way. */
@@ -1877,7 +1890,7 @@ nav[data-home-side="left"] .hb-btn { justify-items: start; margin-left: 0; paddi
 .hb-chip {
   position: absolute;
   right: 10px;
-  bottom: calc(100% + 34px);
+  bottom: calc(100% + 34px + var(--rise));
   z-index: 2;
   padding: 8px 13px;
   border-radius: 999px;

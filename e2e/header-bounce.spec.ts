@@ -71,6 +71,30 @@ test('the new home, pulled past the top, shows only the header\'s color above it
   await shoot(page, 'header-pull-home');
 });
 
+test('the phone app: the strip behind the clock is the page\'s own color, on one tag that is never taken away', async ({ page, request }) => {
+  // What an iPhone does with it can only be seen on one; this is what it's told.
+  expect((await (await request.get('/manifest.webmanifest')).json()).theme_color).toBeUndefined();
+  await page.addInitScript(([k, v]) => localStorage.setItem(k, v), [`village:${GAME}:skin`, JSON.stringify('pixel')]);
+  await page.goto('/');
+  await expect(page.locator('meta[name="apple-mobile-web-app-status-bar-style"]')).toHaveAttribute('content', 'default');
+  await expect.poll(() => status(page)).toBe(SKINS.clean);
+  await page.evaluate(() => {
+    const w = window as unknown as { gone: number };
+    w.gone = 0;
+    new MutationObserver(() => { if (!document.head.querySelector('meta[data-header]')) w.gone++; }).observe(document.head, { childList: true });
+  });
+  // By links, as in the app: no page is loaded anew.
+  await page.locator(`a[href="/g/${GAME}"]`).locator('visible=true').first().click();
+  await expect(page).toHaveURL(new RegExp(`/g/${GAME}$`));
+  await expect.poll(() => status(page)).toBe(SKINS.pixel);
+  await page.goBack();
+  await expect.poll(() => status(page)).toBe(SKINS.clean);
+  await page.goForward();
+  await expect.poll(() => status(page)).toBe(SKINS.pixel);
+  expect(await page.locator('meta[data-header]').count()).toBe(1);
+  expect(await page.evaluate(() => (window as unknown as { gone: number }).gone)).toBe(0);
+});
+
 test('the status bar follows the page and the look; the old front page is as it was', async ({ page }) => {
   await page.goto('/builders');
   await expect.poll(() => status(page)).toBe(SKINS.clean);
