@@ -30,7 +30,11 @@ Taps: putting two together, or taking them apart, is a hold and 2 ("Use with…"
 - **The Planner** wears it too: its symbol when you're on its Page, beside "Your party", and pale on its empty places (they were the split outline).
 - **The card says it in one quiet line** under the name: "You have it", "In your party", "With Anna" (put with her, or planned for her: then it opens her card on the Planner), with **Undo** for 7 seconds after a change.
   The pills ("Mark as got", "Mark as recruited", "In your party", "Planned for") are gone.
-- **The hint**: on a phone, 2.5 seconds without a touch and the first icon in view presses itself in while the menu peeks. Twice ever, never after a hold (`useHint`).
+- **The hint**: on a phone, the icon presses itself in and says why: "Hold to say you have it" ("Hold to add to your party", "Hold to use it with another" where that's all there is; `holdWords`).
+  Words in place of the picture of a menu it showed before (Build 85). Never after a hold, or a tap on a card's picture (`useHint`). Nothing stays on screen.
+  - **On a card** (Matt's pick 1B, 2027-01-01): once the card has been still for 1.5 seconds with its picture in view, beside the picture. Only on one that isn't marked yet. On two cards at most, in a
+    count of its own, so a list can't use it up.
+  - **In a list**: after 2.5 seconds, on the first icon in view, at the end of its row (under a tile's icon). Twice ever. It waits while a card is open.
 
 ## Where it's kept
 

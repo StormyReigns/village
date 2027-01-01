@@ -11,7 +11,7 @@ import { KinProvider } from '@/components/classes/kin';
 import { EntryPanel, preloadEntryCard, type RouteOption } from './EntryPanel';
 import { LinksProvider } from './EntryLinks';
 import { clearKey } from '@/components/world/PictureMap';
-import { onRoute, rememberEntry } from './entries';
+import { OpenFirst, onRoute, rememberEntry } from './entries';
 import { peekEntry } from './peek-action';
 import { WithPlay } from './MyPlay';
 import { usePeekHere, type OpenCard } from './peek-here';
@@ -76,7 +76,12 @@ export function PeekProvider({ gameId, page, pages, route, routes, spoilers, chi
   pages?: Page[];
 }) {
   const router = useRouter();
-  const param = useAddress().get('peek');
+  const address = useAddress(), first = useContext(OpenFirst);
+  // A reload or a shared address has both cards: this one waits for the one it's on top of, which the address names a moment later
+  // (PageView). The one drawn last is on top.
+  const [under, setUnder] = useState(!first);
+  if (!under && address.get('e')) setUnder(true);
+  const param = under ? address.get('peek') : null;
   // "page/item", and "~step" for a place in a walkthrough.
   const [at, item, step] = useMemo(() => {
     if (!param) return [null, null];

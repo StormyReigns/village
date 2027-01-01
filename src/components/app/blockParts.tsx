@@ -6,12 +6,13 @@
 
 import type { Roster } from '@/lib/planner';
 import type { QPage } from '@/components/questions/Questions';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Block, Entry, Page, Route, Tint } from '@/data/pages';
 import { type Mention } from '@/data/pages/links';
 import { entrySharePath } from '@/components/shareVersions';
 import { EntryPanel, type RouteOption } from './EntryPanel';
-import { onRoute, rememberEntry, useOpenEntry } from './entries';
+import { onRoute, rememberEntry, tappedOpen, useOpenEntry } from './entries';
+import { showEntry } from './find-entry';
 import { clearKey } from './MapBlock';
 import { TINT } from './tint';
 import { KeptMiss } from '@/components/Kept';
@@ -91,8 +92,12 @@ export function HiddenNote({ out, spoilers, ctx }: { out: Entry[]; spoilers: num
 const listed = new Map<string, string[]>();
 export const listedNow = (block: string) => listed.get(block);
 
-/** The details panel for whichever of this Block's entries is open. */
-export function OpenPanel({ block, list, ctx }: { block: Block; list: Entry[]; ctx: BlockContext }) {
+/**
+ * The details panel for whichever of this Block's entries is open. Come to by a link (shared, or from elsewhere in the app), closing it
+ * leaves the player on the Page at that entry's row (Build 85); opened from its row, they're there already. `onLeave`: what closing a
+ * linked one does instead of only closing it.
+ */
+export function OpenPanel({ block, list, ctx, onLeave }: { block: Block; list: Entry[]; ctx: BlockContext; onLeave?: (e: Entry) => void }) {
   const { open, set, close } = useOpenEntry();
   useEffect(() => { listed.set(block.id, list.flatMap((e) => (e.ref?.card ? [e.ref.card] : []))); }, [block.id, list]);
   const [blockId, entryId] = open?.split('.') ?? [];
@@ -102,11 +107,27 @@ export function OpenPanel({ block, list, ctx }: { block: Block; list: Entry[]; c
     if (entry) rememberEntry(ctx.gameId, { href: `${window.location.pathname}?e=${block.id}.${entry.id}`, name: entry.name, where: `${ctx.pageTitle} · ${block.title}` });
   }, [entry, block, ctx.gameId, ctx.pageTitle]);
 
+  // How it was come to, kept from when it opened: posting a fix or a chat over it changes the history's mark.
+  const [came, setCame] = useState({ open: false, linked: false });
+  if (came.open !== Boolean(entry)) setCame({ open: Boolean(entry), linked: Boolean(entry) && !tappedOpen() });
+  const left = useRef<string | null>(null);
+  const shut = () => {
+    if (entry && came.linked) left.current = entry.id;
+    if (entry && onLeave && came.linked && !tappedOpen()) onLeave(entry); else close();
+  };
+  // Before the Page is seen without the card, and after the card has let go of it.
+  useLayoutEffect(() => {
+    if (entry || !left.current) return;
+    const id = left.current;
+    left.current = null;
+    showEntry(block.id, id, () => {});
+  }, [entry, block.id]);
+
   if (!entry) return null;
   return (
     <EntryPanel entry={entry} block={block} list={list} route={ctx.route} routes={ctx.routes} gameId={ctx.gameId} sharePath={entrySharePath(ctx.gameId, ctx.page, block, entry)} color={`var(--${ctx.tint})`}
       place={block.look === 'map' ? { clearKey: clearKey(block, entry), here: ctx.mentions?.[entry.name.toLowerCase()] ?? [] } : undefined}
-      onGo={(e) => set(`${block.id}.${e.id}`, 'replace')} onClose={close} />
+      onGo={(e) => set(`${block.id}.${e.id}`, 'replace')} onClose={shut} />
   );
 }
 

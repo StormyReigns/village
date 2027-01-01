@@ -42,14 +42,14 @@ test('people open as a list, and Child and Adult both keep whoever is both', asy
   expect(errors, 'console errors').toEqual([]);
 });
 
-test('a link to someone opens their profile, and List goes back to everyone', async ({ page }) => {
+test('a link to someone opens their card over the cast, and closing it is at their row', async ({ page }) => {
   await page.goto(`${PEOPLE}?e=people.darunia`);
-  await expect(page.locator('#people [data-capture]').getByRole('heading', { level: 2, name: 'Darunia' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Profiles', exact: true }).first()).toHaveAttribute('aria-pressed', 'true');
-  await expect(async () => {
-    await page.locator('#people').getByRole('button', { name: 'List', exact: true }).click({ timeout: 1000 });
-    expect(await rows(page).count()).toBeGreaterThan(12);
-  }).toPass({ timeout: 20_000 });
+  const card = page.getByRole('dialog', { name: 'Darunia', exact: true });
+  await expect(card.getByRole('heading', { level: 2, name: 'Darunia' })).toBeVisible();
+  await card.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(page.locator('#people').getByRole('button', { name: 'List', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  expect(await rows(page).count()).toBeGreaterThan(12);
+  await expect(page.locator('#people [data-entry="people.darunia"]')).toBeInViewport();
 });
 
 test('the Page\'s search finds someone Child or Adult leaves out', async ({ page }) => {

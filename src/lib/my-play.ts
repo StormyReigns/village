@@ -83,6 +83,8 @@ export interface Marks {
 export const holds = (m: Marks) => m.have !== undefined || m.joins || m.uses;
 /** Whether it's marked as anything. */
 export const marked = (m: Marks) => Boolean(m.have || m.party.length || m.who.length || m.ties.length);
+/** What the hint says a hold is for: the first thing the entry's menu offers. */
+export const holdWords = (m: Marks) => (m.have !== undefined ? 'Hold to say you have it' : m.joins ? 'Hold to add to your party' : 'Hold to use it with another');
 /** Everything it's with, named once each: put together, or planned in a party. */
 export const withNames = (m: Marks) => [...new Set([...m.who, ...m.ties.map((t) => t.name)])].filter(Boolean);
 

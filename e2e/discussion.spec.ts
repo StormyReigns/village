@@ -95,7 +95,7 @@ async function stand(page: Page, chat: Chat) {
   });
 }
 
-const card = (page: Page) => page.locator('#units [data-capture]').filter({ has: page.getByRole('heading', { level: 2 }) }).first();
+const card = (page: Page) => page.locator('[role="dialog"][data-capture]').filter({ has: page.getByRole('heading', { level: 2 }) }).first();
 async function openGhost(page: Page) {
   await card(page).getByRole('button', { name: '1 update waiting' }).click();
   await expect(page.getByRole('toolbar', { name: 'Waiting updates' })).toBeVisible();

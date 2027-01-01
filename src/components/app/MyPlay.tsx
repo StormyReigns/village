@@ -7,10 +7,12 @@ import type { Block, Entry, Page, Route } from '@/data/pages';
 import { Popover } from '@/app/g/[game]/workshop/chat/Popover';
 import { holdsItself, useHold } from '@/components/chat/useHold';
 import { Piece } from '@/components/Piece';
+import { useAddress } from '@/components/useAddress';
 import { useHint } from '@/components/useHint';
 import { useVillager } from '@/components/useVillager';
 import { gemCss } from '@/lib/gem-cut';
-import { haveKey, holds, marked, markWords, partyMarks, runsFor, runsSeen, some, withNames, type Marks, type PartyPlace, type Run } from '@/lib/my-play';
+import { hintDone } from '@/lib/hints';
+import { haveKey, holds, holdWords, marked, markWords, partyMarks, runsFor, runsSeen, some, withNames, type Marks, type PartyPlace, type Run } from '@/lib/my-play';
 import type { PartyIndex } from '@/lib/planner';
 import { gearOf, goWith, withWhom, type Named } from '@/lib/together';
 import type { RouteOption } from './EntryPanel';
@@ -25,8 +27,10 @@ import { putTogether, takeApart, type Half } from './put-together';
 // icon is cut like a gem where there's something to hold (`cut` on Piece and EntryPiece), and wears a small mark once it's marked. One
 // listener for a whole Page: a list of 394 has none of its own. On a card the same rows sit on top of the card's own hold menu (Talk.tsx).
 
-/** The hint: an icon presses itself in and the menu peeks, after this long without a touch (ms), twice ever, never again after a hold. */
+/** The hint in a list: an icon presses itself in and says what holding it is for, after this long without a touch (ms), twice ever, never again after a hold. */
 export const PLAY_HINT = { name: 'my-play', afterMs: 2500, max: 2, polite: true } as const;
+/** The same on an entry's card, where it's read one at a time: a little sooner, with a count of its own, so a list can't use it up (Build 85). */
+const CARD_HINT = { name: 'my-play-card', afterMs: 1500, max: 2, polite: true, known: PLAY_HINT.name } as const;
 /** The icon gives this soon under a finger (ms), so it's seen within a tenth of a second on a slow phone too; a flick has mostly moved by then. */
 export const PRESS_MS = 30;
 /** How long Undo stays after a change (ms). */
@@ -286,8 +290,9 @@ const MenuTop = ({ name }: { name: string }) => <p className="flex min-w-0 items
 function PageHold({ page, more }: { page: Page; more?: Block[] }) {
   const spot = useRef<HTMLSpanElement>(null), field = useRef<HTMLElement | null>(null), finger = useRef({ x: 0, y: 0 });
   const [menu, setMenu] = useState<Open | null>(null);
+  const play = usePlay(), address = useAddress();
   useLayoutEffect(() => { field.current = spot.current?.closest<HTMLElement>('.page-field') ?? null; }, []);
-  const hint = useHoldHint(field, page.id, menu !== null);
+  const hint = useHoldHint(field, page.id, menu !== null || address.has('e') || address.has('peek'));
   const show = (row: HTMLElement, at: { x: number; y: number }, from?: HTMLElement) => {
     const key = row.dataset.entry;
     if (!key) return;
@@ -297,10 +302,11 @@ function PageHold({ page, more }: { page: Page; more?: Block[] }) {
   const { touched } = useHold(field, (row) => show(row, finger.current), NOT_ROW, { within: heldRow, pressMs: PRESS_MS });
   useMenuKeys(field, NOT_ROW, heldRow, show, touched, finger);
   const close = useCallback(() => setMenu((was) => { if (was?.from) setTimeout(() => was.from!.focus({ preventScroll: true })); return null; }), []);
-  const at = useMemo(() => {
-    const [b, e] = menu?.key.split('.') ?? [], block = page.blocks.find((x) => x.id === b) ?? more?.find((x) => x.id === b), entry = block?.entries.find((x) => x.id === e);
+  const find = useCallback((key?: string) => {
+    const [b, e] = key?.split('.') ?? [], block = page.blocks.find((x) => x.id === b) ?? more?.find((x) => x.id === b), entry = block?.entries.find((x) => x.id === e);
     return block && entry ? { block, entry } : null;
-  }, [menu?.key, page, more]);
+  }, [page, more]);
+  const at = find(menu?.key), hinted = find(hint.peek?.key), says = hinted && play?.of(hinted.block, hinted.entry);
   return (
     <>
       <span ref={spot} hidden />
@@ -312,7 +318,7 @@ function PageHold({ page, more }: { page: Page; more?: Block[] }) {
           </div>
         </Popover>
       )}
-      {hint.peek && <Peeking at={hint.peek} />}
+      {hint.peek && says && <Peeking at={hint.peek} words={holdWords(says)} />}
     </>
   );
 }
@@ -383,12 +389,15 @@ function PieceRows({ play, menu: { key, hold, found }, onDone }: { play: Play; m
 
 // ------------------------------------------------------------------ The hint
 
-/** Once the player pauses on a list: the first icon in view that can be held presses itself in, and the menu peeks out from it. */
+/** A finger's gesture, so its hint is a finger's too; a mouse has the right-click everyone knows. */
+const useFinger = () => useSyncExternalStore(() => () => {}, () => matchMedia('(hover: none)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches, () => false);
+
+interface Peek { key: string; style: React.CSSProperties }
+/** Once the player pauses on a list: the first icon in view that can be held presses itself in, and says what for. Not under an open card (`busy`), which has its own. */
 function useHoldHint(field: RefObject<HTMLElement | null>, pageId: string, busy: boolean) {
-  // A finger's gesture; a mouse has the right-click everyone knows.
-  const touch = useSyncExternalStore(() => () => {}, () => matchMedia('(hover: none)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches, () => false);
+  const touch = useFinger();
   const { showing, done } = useHint(PLAY_HINT.name, touch && !busy ? pageId : null, PLAY_HINT);
-  const [peek, setPeek] = useState<{ x: number; y: number } | null>(null);
+  const [peek, setPeek] = useState<Peek | null>(null);
   useEffect(() => {
     if (!showing) return;
     const over = document.querySelector('[role="dialog"][aria-modal="true"]');
@@ -399,19 +408,30 @@ function useHoldHint(field: RefObject<HTMLElement | null>, pageId: string, busy:
     const icon = row?.querySelector('[data-cut]')?.getBoundingClientRect();
     if (!row || !icon) return;
     row.dataset.pressing = '';
+    // At the end of its row, level with the icon; under the icon of a tile, which has no room beside it.
+    const r = row.getBoundingClientRect(), wide = r.width > 280;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- where the icon is, known only once it's time
-    setPeek({ x: icon.left + icon.width / 2, y: icon.bottom });
+    setPeek({ key: row.dataset.entry ?? '', style: wide ? { right: window.innerWidth - r.right + 8, top: icon.top + icon.height / 2 - 20 } : { left: Math.max(8, Math.min(icon.left, window.innerWidth - 232)), top: icon.bottom } });
     return () => { delete row.dataset.pressing; setPeek(null); };
   }, [showing, field]);
   return { peek, done };
 }
-/** The top of the menu, showing for a moment: a picture of it, nothing to press. */
-function Peeking({ at }: { at: { x: number; y: number } }) {
-  return (
-    <div data-play-peek aria-hidden="true" className="play-peek pointer-events-none fixed z-(--z-sticky) flex items-center gap-2.5 rounded-2xl bg-card py-2 pl-3 pr-4 text-sm font-bold shadow-soft ring-1 ring-line" style={{ left: at.x, top: at.y }}>
-      <MarkPiece kind="have" size={24} on={false} /> I have it
-    </div>
-  );
+/** What a hold is for, in words beside the icon for a moment: nothing to press. */
+const PEEK = 'play-peek pointer-events-none flex h-10 w-max items-center whitespace-nowrap rounded-2xl bg-card px-3.5 text-sm font-bold text-ink shadow-soft ring-1 ring-line';
+const Peeking = ({ at, words }: { at: Peek; words: string }) => <div data-play-peek aria-hidden="true" className={PEEK + ' fixed z-(--z-sticky)'} style={at.style}>{words}</div>;
+
+/** The same on a card (Build 85): its picture presses itself in once the player has looked at the card for a moment. `turn`: the entry, or null when there's nothing to say. */
+function useCardHint(icon: RefObject<HTMLElement | null>, turn: string | null) {
+  const touch = useFinger(), [seen, setSeen] = useState(false), on = touch && turn !== null;
+  // Only while it's all in view, so it's never counted as shown where it wasn't.
+  useEffect(() => {
+    const el = icon.current;
+    if (!on || !el) return;
+    const io = new IntersectionObserver((now) => setSeen(now.at(-1)!.isIntersecting), { threshold: 1 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [icon, on]);
+  return useHint(CARD_HINT.name, on && seen ? turn : null, CARD_HINT).showing;
 }
 
 // ------------------------------------------------------------------ The marks
@@ -439,19 +459,21 @@ export function IconMarks({ marks, size = 18, className = '' }: { marks: Marks |
 export function CardIcon({ block, entry, live, children }: { block: PlayBlock; entry: { name: string }; /** In the app, not a preview. */ live: boolean; children: (cut: ReturnType<typeof cutOf>) => React.ReactNode }) {
   const play = usePlay(), m = live && play && 'id' in entry ? play.of(block, entry as Entry) : null;
   const btn = useRef<HTMLButtonElement>(null), [own, setOwn] = useState<{ x: number; y: number } | null>(null), close = useCallback(() => setOwn(null), [setOwn]);
+  const pressing = useCardHint(btn, m && holds(m) && !marked(m) && !own ? `${block.id}.${(entry as Entry).id}` : null);
   if (!m) return <>{children(undefined)}</>;
   // Nothing to open where it's only marked from elsewhere (an item planned for someone).
   const does = holds(m);
   const inside = <>{children(cutOf(m))}<IconMarks marks={m} size={26} className="right-0 top-[9%]" /></>;
   if (!does) return <span className="relative inline-block">{inside}</span>;
   return (<>
-    <button ref={btn} type="button" {...{ 'data-hold-too': '' }} data-card-icon aria-haspopup="dialog" aria-label={`My play: ${entry.name}`} className="relative inline-block rounded-2xl"
+    <button ref={btn} type="button" {...{ 'data-hold-too': '' }} data-card-icon data-pressing={pressing ? '' : undefined} aria-haspopup="dialog" aria-label={`My play: ${entry.name}`} className="relative inline-block rounded-2xl"
       onClick={(e) => {
         const r = e.currentTarget.getBoundingClientRect(), at = { x: r.left + 12, y: r.bottom };
         // The card's own menu takes it. One with no chat (nothing in the database behind it) has none, so it opens here.
-        if (e.currentTarget.dispatchEvent(new CustomEvent(CARD_MENU, { bubbles: true, cancelable: true, detail: at }))) setOwn(at);
+        if (e.currentTarget.dispatchEvent(new CustomEvent(CARD_MENU, { bubbles: true, cancelable: true, detail: at }))) { void hintDone(PLAY_HINT.name); setOwn(at); }
       }}>
       {inside}
+      {pressing && <span data-play-peek aria-hidden="true" data-capture-hide className={PEEK + ' absolute left-full top-1/2 z-10 -mt-5 ml-3'}>{holdWords(m)}</span>}
     </button>
     {own && (
       <Popover anchor={btn} at={own} open onClose={close} label={`My play: ${entry.name}`}>

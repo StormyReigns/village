@@ -67,7 +67,7 @@ async function stand(page: Page, db: Db) {
   });
 }
 
-const card = (page: Page) => page.locator('#units [data-capture]').filter({ has: page.getByRole('heading', { level: 2 }) }).first();
+const card = (page: Page) => page.locator('[role="dialog"][data-capture]').filter({ has: page.getByRole('heading', { level: 2 }) }).first();
 const editor = (page: Page) => page.locator('[data-card-editor]');
 /** Fix on Eshmel's card, once the page shows Eshmel (it opens on the first character until it reads the address). */
 async function fixEshmel(page: Page) {

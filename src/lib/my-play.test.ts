@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Block, Page } from '../data/pages/types.ts';
 import type { Plan } from './planner.ts';
-import { classInPlan, classInSaved, gearInPlan, gearInSaved, haveKey, holds, itemInIndex, marked, markWords, partyMarks, partyPlaces, runsFor, setInIndex, setInPlan, setInSaved, slotsFor, type Marks, type PartyPlace } from './my-play.ts';
+import { classInPlan, classInSaved, gearInPlan, gearInSaved, haveKey, holds, holdWords, itemInIndex, marked, markWords, partyMarks, partyPlaces, runsFor, setInIndex, setInPlan, setInSaved, slotsFor, type Marks, type PartyPlace } from './my-play.ts';
 
 const recruit = [{ key: 'Recruit', label: 'How to recruit', kind: 'longtext' as const }];
 const block = (type: Block['type'], more: Partial<Block> = {}): Block => ({ id: 'b', type, title: 'B', icon: 'Users', entries: [], ...more });
@@ -130,4 +130,9 @@ test('a planned class taken out from another Page, and back as it was with Undo'
   assert.deepEqual([gone.party, gone.left], [[{ card: 'A', gear: [{ slot: 'w', cards: ['S'] }] }], { band: 'Beginner', done: true }]);
   assert.deepEqual(classInSaved(gone.party, 'A', 'M', gone.left)!.party, saved.map((m) => ({ card: m.card, gear: m.gear, classes: m.classes })));
   assert.equal(classInSaved(saved, 'B', 'M'), null);
+});
+
+test('the hint says the first thing a hold offers', () => {
+  const words = (m: Partial<Marks>) => holdWords({ ...none, ...m });
+  assert.deepEqual([words({ have: false, joins: true }), words({ joins: true, uses: true }), words({ uses: true })], ['Hold to say you have it', 'Hold to add to your party', 'Hold to use it with another']);
 });

@@ -95,7 +95,7 @@ async function stand(page: Page, db: Db) {
   });
 }
 
-const card = (page: Page) => page.locator('#units [data-capture]').filter({ has: page.getByRole('heading', { level: 2 }) }).first();
+const card = (page: Page) => page.locator('[role="dialog"][data-capture]').filter({ has: page.getByRole('heading', { level: 2 }) }).first();
 const openGhost = async (page: Page, n: number) => {
   await card(page).getByRole('button', { name: /^\d+ updates? waiting$/ }).click();
   const bar = page.getByRole('toolbar', { name: 'Waiting updates' });

@@ -8,7 +8,7 @@ import { blockMore, blockTool, fakeSignIn, shoot, watch } from './helpers';
 // (forum-world.ts): Eshmel's has one message, everything else none.
 const UNIT = `/g/${GAME}/units?e=units.eshmel`;
 const phone = () => test.info().project.name === 'phone';
-const card = (page: Page) => page.locator('#units [data-capture]').filter({ has: page.getByRole('heading', { level: 2 }) }).first();
+const card = (page: Page) => page.locator('[role="dialog"][data-capture]').filter({ has: page.getByRole('heading', { level: 2 }) }).first();
 /** An entry's bubble with a number on it. */
 const icon = (page: Page) => page.locator('[data-ghost-talk]:not([data-quiet])');
 const menu = (page: Page) => page.locator('[data-hold-menu]');
@@ -84,7 +84,6 @@ test('an entry with none has a quiet bubble with no number: one tap starts a cha
   const counted = page.waitForResponse((r) => r.url().includes('/chat_messages') && r.url().includes('thread_key.in'));
   await page.goto(UNIT);
   await counted;
-  // The page opens on the first character until it has read the address.
   await expect(card(page).getByRole('heading', { level: 2 }).first()).toHaveText('Eshmel');
   await expect(card(page).getByRole('link', { name: 'Fix', exact: true })).toBeVisible();
   const quiet = card(page).getByRole('button', { name: 'Start a chat', exact: true });
@@ -148,8 +147,7 @@ test('the quiet bubble shows clearly in every skin, on an entry and a Block', as
     await page.goto(UNIT);
     if (skin !== 'plain') await expect(page.locator(`[data-skin="${skin}"]`).first()).toBeAttached();
     const quiet = card(page).getByRole('button', { name: 'Start a chat', exact: true });
-    // The page opens on the first character until it has read the address.
-    await expect(card(page).getByRole('heading', { level: 2 }).first()).toHaveText('Eshmel');
+      await expect(card(page).getByRole('heading', { level: 2 }).first()).toHaveText('Eshmel');
     await expect(quiet).toBeVisible();
     // An outline: nothing inside, and a line that shows.
     const look = await quiet.evaluate((el) => { const p = getComputedStyle([...el.querySelectorAll('path')].find((x) => getComputedStyle(x).display !== 'none')!); return [p.fill, p.stroke, p.strokeWidth]; });
