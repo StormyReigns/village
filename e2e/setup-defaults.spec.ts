@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { GALLERY, SIZES, SKINNED } from '../scripts/test-gallery.mjs';
-import { fakeSignIn, json, shoot, supabaseUrl, watch } from './helpers';
+import { asksItself, fakeSignIn, json, shoot, supabaseUrl, watch } from './helpers';
 import { openLook } from './where';
 
 // What a builder can set as a default (Build 53): a game's skin (docs/skins.md), the view a Block opens in, and how big
@@ -188,6 +188,7 @@ async function setUp(page: Page, tab: string, name: string) {
 /** What a suggestion sends, kept here instead of the database. */
 async function drafts(page: Page) {
   const sent: { block_key: string; action: string; content: Record<string, never> }[] = [];
+  await asksItself(page);
   await page.route(`${supabaseUrl()}/rest/v1/drafts*`, (r) => {
     if (r.request().method() !== 'POST') return r.fallback();
     sent.push(r.request().postDataJSON());

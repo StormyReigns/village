@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { fakeSignIn, json, shoot, supabaseUrl, watch } from './helpers';
+import { asksItself, fakeSignIn, json, shoot, supabaseUrl, watch } from './helpers';
 
 // Build 63b: the small fixes from the brand and ease-of-use review. Words, labels and a few layout repairs.
 const FW = '/g/fortunes-weave';
@@ -170,6 +170,7 @@ test('the Workshop: no Market Day, Add Block in Builder tools', async ({ page })
 test('on a phone the Workshop’s one counter has the hammer’s number, with a label for each kind', async ({ page }) => {
   const base = supabaseUrl();
   await fakeSignIn(page, 30);
+  await asksItself(page);
   await page.route(`${base}/rest/v1/drafts*`, (r) => {
     const q = new URL(r.request().url()).searchParams;
     if (q.get('select')?.includes('mine:draft_votes(voter_id)')) return json(r, [{ id: 'a', mine: [] }, { id: 'b', mine: [] }, { id: 'c', mine: [{}] }]);

@@ -2,7 +2,7 @@ import { test, expect, webkit, devices, type Page } from '@playwright/test';
 import { WALKS, WALK_CARD, stepId, walkVideo, walkWords } from '../scripts/test-gallery.mjs';
 import { findSpot, parseWalkthrough } from '../src/lib/guides';
 import { message, stand, world } from './forum-world';
-import { fakeSignIn, json, shoot, supabaseUrl, watch } from './helpers';
+import { asksItself, fakeSignIn, json, shoot, supabaseUrl, watch } from './helpers';
 
 // Walkthroughs (Build 59, docs/blocks/guides.md, "Walkthroughs"), on the made-up one of 6 sections and 60 steps
 // (scripts/test-gallery.mjs). The database is this PC's stand-in; what would be written is caught here.
@@ -259,6 +259,7 @@ type Sent = { content: { sections: { label: string; text: string }[]; videos?: {
 async function builder(page: Page) {
   const sent: Sent[] = [], base = supabaseUrl();
   await fakeSignIn(page, 30);
+  await asksItself(page);
   await page.route(`${base}/rest/v1/drafts*`, (route) => {
     if (route.request().method() !== 'POST') return json(route, []);
     sent.push(route.request().postDataJSON());

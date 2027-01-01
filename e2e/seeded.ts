@@ -17,6 +17,8 @@ const asks = process.env.NEXT_PUBLIC_SUPABASE_URL ?? url;
 
 export const test = base.extend({
   context: async ({ context }, run) => {
+    // What's read for every visitor at once (src/lib/asked.ts) has nothing only staff see: here the browser asks for itself.
+    await context.route('**/api/asked/**', (route) => route.fulfill({ status: 204 }));
     await context.route(new RegExp(`^${asks.replace(/[.]/g, '\\.')}/rest/v1/(chat_messages|profiles|rpc/forum_list)\\?`), async (route) => {
       const asked = route.request();
       if (asked.method() !== 'GET') return route.fallback();

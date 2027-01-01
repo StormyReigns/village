@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { WALKS } from '../scripts/test-gallery.mjs';
-import { blockMore, shoot, supabaseUrl, watch } from './helpers';
+import { asksItself, blockMore, shoot, supabaseUrl, watch } from './helpers';
 
 // Build 63 (docs/app-design.md, "Page search", "Block chips", "A lighter top"): one search per Page with where it looks beside it,
 // the Page's Blocks as chips that stay under the header, and a Block header that leaves room for its name. On the made-up
@@ -145,6 +145,7 @@ test('a Page with one Block has no chips and says its name once', async ({ page 
 test('on a phone "…" holds Download, Share and Chat, with the chat\'s number; on a computer the three show', async ({ page }) => {
   const errors = watch(page);
   // Three messages in the first Block's chat.
+  await asksItself(page);
   await page.route(`${supabaseUrl()}/rest/v1/chat_messages*`, (route) => {
     const q = new URL(route.request().url()).searchParams;
     if (!q.get('or')?.includes('block:dungeons-and-places')) return route.fallback();

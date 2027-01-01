@@ -1,5 +1,5 @@
 import { test, expect, type Page, type Route } from '@playwright/test';
-import { fakeSignIn, json, shoot, supabaseKey, supabaseUrl, watch } from './helpers';
+import { asksItself, fakeSignIn, json, shoot, supabaseKey, supabaseUrl, watch } from './helpers';
 
 // Build 15 (docs/blocks/ghosts.md): "I saw this in my game", "Show in my app" and Pending in your own view, and
 // withdrawing your own update. The database is stood in by a small in-memory one per test, so votes, ticks and
@@ -45,6 +45,7 @@ const bodyOf = (r: Route) => { const b = r.request().postDataJSON(); return Arra
 /** Routes the stand-in database. Call after fakeSignIn (later routes win). */
 async function stand(page: Page, db: Db) {
   const base = supabaseUrl();
+  await asksItself(page);
   await page.route(`${base}/rest/v1/drafts*`, (route) => {
     const p = q(route.request().url());
     const blocks = inList(p, 'block_key'), ids = inList(p, 'id');

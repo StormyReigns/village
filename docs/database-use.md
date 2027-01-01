@@ -42,6 +42,31 @@ tight ones now.
 10. **A server read gives up after 8 seconds** (`src/lib/supabase/timed.ts`): every one goes through `reader()` or `serverClient()`, never a `createClient` of its own. Writes have no
    limit. A failed read of the games list never replaces the last good one (docs/games.md).
 
+11. **Signed out, a page people read asks nothing every reader would ask alike** (2027-01-01, next).
+
+## Signed out
+
+Every signed-out reader gets the same answer to the same question, so the site asks it once a minute and hands it out: `/api/asked/<what>`, kept by Vercel's edge. What can be asked that way, and the questions
+themselves, are in `src/lib/asked.ts`; a part of a page asks with `asked()` (`src/components/asked.ts`), which signed in, or when that answer can't be had, asks the database the very same thing. A new read on a page people only read goes there.
+
+- **At the edge, not in the shared cache** (`'use cache: remote'`, rule 1), on Vercel's Pro plan too (looked at again 2027-01-01). One kept at the edge is handed out without running our code, and keeping it costs nothing. The shared cache
+  would run our code for every ask, and charges for each thing it's given to keep ($4 to $6.40 a million, per 8 KB): an answer good for a minute is kept again every minute someone asks. Each region keeps its own in both. What the
+  shared cache would give is clearing an answer the moment something is published or taken down. If a minute ever becomes too long, that's the reason to move.
+- **A minute is the most anything is behind**, the time an answer waited at the edge counted in (its `Age`): a count, a question, an update taken down.
+- **One way to write each address** (`askedOf`): anything extra, doubled or out of order, or Blocks of more than one Page, gets "ask yourself" before any read. Nor is anything half-read handed out: if the votes can't be had, neither can the rest. Someone signed in never sees the kept one. Nor does the Workshop, which is live.
+- **The forum home** has no live line signed out, and reads a chat ahead only when it's pointed at or touched. It's read again on coming back to the tab.
+- **Still asked**: an opened entry's videos and its chat's number. The front page and a game's forum aren't done yet.
+
+| Questions as it opens, signed out | Before | After |
+|---|---|---|
+| A game's home | 7 | 0 |
+| Items | 5 | 0 |
+| Units | 8 | 0 |
+| An item's own address | 7 | 2 |
+| The forum home | 3 and a live line | 0, no live line |
+
+After counted on a built copy, before on a dev server without what React asks twice there: `node scripts/perf-signed-out.mjs`. Held by `e2e/database-use.spec.ts`.
+
 A rehearsal on this computer isn't Vercel: after a change to what's kept, ask the live site `/api/find/<game>` and `/api/things?q=...`. The
 quick tests do ("the server finds an entry too"); pages alone don't show it, they were drawn during the build.
 

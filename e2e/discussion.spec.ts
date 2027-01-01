@@ -1,5 +1,5 @@
 import { test, expect, type Page, type Route } from '@playwright/test';
-import { fakeSignIn, json, shoot, supabaseKey, supabaseUrl, watch } from './helpers';
+import { asksItself, fakeSignIn, json, shoot, supabaseKey, supabaseUrl, watch } from './helpers';
 
 // Build 16 (docs/blocks/ghosts.md): a waiting update's talk opens as a sheet over the app. The database's drafts and
 // chat are stood in for Eshmel (Units): kestrel_fw's waiting update, one kestrel withdrew, and two messages in the
@@ -48,6 +48,7 @@ const row = (m: Msg) => ({ ...m, block_key: 'units', spoiler: false, removed_at:
 /** Routes the stand-in drafts and chat. Call after fakeSignIn (later routes win). */
 async function stand(page: Page, chat: Chat) {
   const base = supabaseUrl();
+  await asksItself(page);
   await page.route(`${base}/rest/v1/drafts*`, (route) => {
     const p = q(route.request().url());
     const blocks = /^in\.\((.*)\)$/.exec(p.get('block_key') ?? '')?.[1].split(',');

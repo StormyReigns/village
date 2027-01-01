@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { asked } from '@/components/asked';
 import { browserClient } from '@/lib/supabase/browser';
 import { useAccountLooked } from '@/components/useVillager';
 import { missingTable } from '@/lib/questions';
@@ -30,8 +31,6 @@ const toCommunity = (r: Row, t?: { ups: number; downs: number }): Community => (
   ups: t?.ups ?? 0, downs: t?.downs ?? 0,
 });
 
-const COLUMNS = 'id, game_id, kind, invite, url, name, pitch, listed_by, status, decline_reason, created_at';
-
 /** Asks our server what Discord says about each invite (kept for a day there). */
 const looks = new Map<string, Promise<Look>>();
 export function lookOf(code: string): Promise<Look> {
@@ -54,13 +53,10 @@ export function useCommunities(gameId: string, meId: string | null) {
   const load = useCallback(async () => {
     const db = browserClient();
     if (!db) { setRows([]); return; }
-    const [list, tallies] = await Promise.all([
-      db.from('communities').select(COLUMNS).eq('game_id', gameId).in('status', ['waiting', 'live', 'declined']).order('created_at'),
-      db.rpc('community_tallies', { g: gameId }),
-    ]);
-    if (list.error) { setRows(missingTable(list.error) || list.error.code === 'PGRST205' ? 'missing' : []); return; }
-    const t = new Map(((tallies.data ?? []) as Row[]).map((r) => [r.community_id as string, { ups: r.ups as number, downs: r.downs as number }]));
-    const all = ((list.data ?? []) as Row[]).map((r) => toCommunity(r, t.get(r.id as string)));
+    let got;
+    try { got = await asked('communities', { game: gameId }); } catch (e) { setRows(missingTable(e as Error) ? 'missing' : []); return; }
+    const t = new Map(got.tallies.map((r) => [r.community_id as string, { ups: r.ups as number, downs: r.downs as number }]));
+    const all = got.list.map((r) => toCommunity(r, t.get(r.id as string)));
     setRows(all);
     if (meId) {
       const v = await db.from('community_votes').select('community_id, value').eq('voter_id', meId);

@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { json, supabaseKey, supabaseUrl } from './helpers';
+import { asksItself, json, supabaseKey, supabaseUrl } from './helpers';
 
 // The forums' stand-in database (forum.spec.ts, chat-links.spec.ts): topics, chat and drafts, filters included, so what a
 // page asks for is what it gets; posting adds to it. Pages, Blocks and entries are the real ones.
@@ -110,6 +110,7 @@ export async function stand(page: Page, w: World, who?: Who) {
   const none = (t: string) => page.route(`${base}/rest/v1/${t}*`, (r) => json(r, []));
   await Promise.all(['draft_scores', 'draft_shows', 'chat_reactions', 'chat_poll_votes', 'draft_credits', 'pinned_posts'].map(none));
   await page.route(`${base}/rest/v1/chat_topics*`, (r) => json(r, TOPICS.filter((t) => fits(t.scope, new URL(r.request().url()).searchParams.get('scope') ?? ''))));
+  await asksItself(page);
   await page.route(`${base}/rest/v1/rpc/forum_list*`, (r) => json(r, forumList(w, new URL(r.request().url()).searchParams, who)));
   // Votes and best answers (Build 39), counted as chat_vote_counts counts them: a split only for whoever voted, or from 5.
   const counts = (ids: number[]) => ids.flatMap((id) => {

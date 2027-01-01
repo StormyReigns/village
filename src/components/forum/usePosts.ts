@@ -1,7 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { asked, signedOut } from '@/components/asked';
 import { browserClient } from '@/lib/supabase/browser';
+import { onWhose } from '@/lib/whose';
 import { avatarOf } from '@/lib/avatar';
 import { isPostThread, placeOf, type CameName, type Place } from '@/lib/chat-data';
 import { FIRST_TOPICS, pinnedFirst, RISING_DAYS, splitPost } from '@/lib/forum';
@@ -9,7 +11,7 @@ import { catchUp } from '@/lib/catch-up';
 import { keep, recall } from '@/lib/chat-kept';
 import { LIST } from '@/lib/early-chat';
 import { warmPosts } from '@/app/g/[game]/workshop/useWorkshop';
-import { asksForWords, topicKind, type TopicKind, type VoteCount } from '@/lib/forum-votes';
+import { asksForWords, toCount, topicKind, type TopicKind, type VoteCount } from '@/lib/forum-votes';
 import { isSeed } from '@/lib/seed-lines';
 import { learnNames, nameRefs } from './linked';
 import { readVotes } from './usePostVotes';
@@ -62,7 +64,9 @@ export async function loadPosts(from: From, first?: (list: Listed) => void, olde
   if (!db) throw new Error('offline');
   // What the page's own HTML may have asked already (early-chat.ts): nothing that's as usual is said.
   const args = typeof from === 'string' ? { p_scope: from, ...(older ? {} : { p_days: RISING_DAYS }) } : { p_scope: from.scope, ...(from.scope === 'game' ? { p_game: from.game } : {}) };
-  const { data, error } = await db.rpc(LIST, { ...args, ...(asPlayer ? { p_player: true } : {}) }, { get: true });
+  // Signed out on the forum home: the one answer everyone gets, its votes with it (src/lib/asked.ts).
+  const ours = from === 'everywhere' && !older && !asPlayer && signedOut() ? await asked('forums') : null;
+  const { data, error } = ours ? { data: ours.list, error: null } : await db.rpc(LIST, { ...args, ...(asPlayer ? { p_player: true } : {}) }, { get: true });
   if (error) throw error;
   const { posts: rows, topics, names } = data as Answer;
   learnNames(names);
@@ -77,6 +81,7 @@ export async function loadPosts(from: From, first?: (list: Listed) => void, olde
       ...(count && !asksForWords(said.title) ? { votes: count } : {}),
     }];
   }) });
+  if (ours) return list(new Map(ours.votes.map((r) => [Number(r.message_id), toCount(r)])));
   first?.(list(null));
   return list(await readVotes(rows.filter((r) => topicKind(r.topic?.kind) === 'opinion').map((r) => r.id)).catch(() => null));
 }
@@ -114,6 +119,10 @@ export function usePosts(from: From, line = '', older = false, asPlayer = false)
       if (all.some((p) => !p.spoiler && p.rest.includes('<#'))) nameRefs(all.filter((p) => !p.spoiler).map((p) => p.rest)).then(() => setPosts((p) => [...p]));
     } catch { if (now.current === kept) setState((s) => (s === 'ready' ? s : 'offline')); }
   }, [scope, game, kept, older, asPlayer]);
+  /** Signed out, the forum home is only read: no live line, and no chats fetched before one is pointed at. It's read again on coming back to the tab,
+   *  and if they sign in. */
+  const reading = scope === 'everywhere', [whoseTurn, setTurn] = useState(0);
+  useEffect(() => (reading ? onWhose(() => setTurn((n) => n + 1)) : undefined), [reading]);
   // As it was last seen, before the first frame is drawn.
   // eslint-disable-next-line react-hooks/set-state-in-effect -- reading what this device kept, after hydration
   useLayoutEffect(() => { const had = recall<Post[]>(kept); if (had) setPosts((p) => (p.length ? p : had)); }, [kept]);
@@ -122,6 +131,11 @@ export function usePosts(from: From, line = '', older = false, asPlayer = false)
     now.current = kept;
     load();
     if (!db) return;
+    if (reading && signedOut()) {
+      const back = () => { if (document.visibilityState === 'visible') load(); };
+      document.addEventListener('visibilitychange', back);
+      return () => document.removeEventListener('visibilitychange', back);
+    }
     let timer: ReturnType<typeof setTimeout> | undefined;
     const soon = () => { clearTimeout(timer); timer = setTimeout(load, 400); };
     const filter = scope === 'everywhere' || scope === 'elsewhere' ? undefined : game ? `game_id=eq.${game}` : `scope=eq.${scope === 'games' ? 'game' : scope}`;
@@ -131,7 +145,7 @@ export function usePosts(from: From, line = '', older = false, asPlayer = false)
       .subscribe(back.heard);
     window.addEventListener(PINS_CHANGED, load);
     return () => { clearTimeout(timer); back.stop(); window.removeEventListener(PINS_CHANGED, load); db.removeChannel(ch); };
-  }, [load, kept, scope, game, line]);
+  }, [load, kept, scope, game, line, reading, whoseTurn]);
   // What was read or kept before the page knew it's being seen as someone else.
   const shown = useMemo(() => (asPlayer ? posts.filter((p) => !isSeed(p.author.id)) : posts), [posts, asPlayer]);
   return { posts: shown, topics, state, reload: load };

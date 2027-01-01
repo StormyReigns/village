@@ -1,5 +1,5 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
-import { fakeSignIn, json, shoot, supabaseUrl, watch } from './helpers';
+import { asksItself, fakeSignIn, json, shoot, supabaseUrl, watch } from './helpers';
 
 // Build 48 (docs/blocks/world.md): a map pin opens the place's full card, the same one its card under the map opens, with its pencil.
 // The map stays put behind it, in the page or full screen. A phone 390 px wide, and a computer.
@@ -129,6 +129,7 @@ test('a place is fixed from its pin: the card turns into the editor and posts', 
   const posts: Record<string, unknown>[] = [];
   await fakeSignIn(page, 30);
   // The drafts tables, stood in: nothing reaches the real database.
+  await asksItself(page);
   await page.route(`${base}/rest/v1/drafts*`, async (route) => {
     const r = route.request();
     if (r.method() !== 'POST') return json(route, posts.map((b) => ({ ...b, id: '00000000-0000-4000-8000-000000000901', status: 'open', action: 'edit', created_at: new Date().toISOString(), author: { username: 'newcomer', display_name: 'Newcomer' } })));

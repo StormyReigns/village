@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { CAST } from '../scripts/test-games.mjs';
-import { fakeSignIn, json, pageSearch, shoot, supabaseUrl, watch } from './helpers';
+import { asksItself, fakeSignIn, json, pageSearch, shoot, supabaseUrl, watch } from './helpers';
 
 // Tags that hold several, and filters that combine (docs/blocks/characters.md), on a made-up cast (scripts/test-games.mjs).
 test.skip(() => !process.env.NEXT_PUBLIC_SUPABASE_URL, 'only the test copy of the site has the made-up games');
@@ -91,6 +91,7 @@ test('Fix: tap every job someone has, posted as one update', async ({ page }) =>
   const sent: { content: { categories: Record<string, string> } }[] = [];
   await fakeSignIn(page, 30);
   const base = supabaseUrl();
+  await asksItself(page);
   await page.route(`${base}/rest/v1/drafts*`, (route) => {
     if (route.request().method() !== 'POST') return json(route, []);
     sent.push(route.request().postDataJSON());

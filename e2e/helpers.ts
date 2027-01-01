@@ -122,6 +122,10 @@ export async function fakeSignIn(page: Page, daysOld = 1, id = '99999999-9999-49
 }
 
 
+/** Signed out, a page gets what every reader asks from the site's own answer (src/lib/asked.ts). A spec that stands in for the database's answers
+ *  says there's none to be had, so the browser asks the database itself, as it does when that answer fails. */
+export const asksItself = (page: Page) => page.route('**/api/asked/**', (route) => route.fulfill({ status: 204 }));
+
 /** Types in the Page's search (Build 63) until its list answers: typing before the page has started up is lost. Returns the list. */
 export async function pageSearch(page: Page, words: string) {
   const box = page.locator('[data-page-search]:visible').getByRole('searchbox'), list = page.getByRole('region', { name: 'Search results' });

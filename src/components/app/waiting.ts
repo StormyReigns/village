@@ -2,11 +2,12 @@
 
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import type { Block, Entry, EntryContent } from '@/data/pages';
+import { asked } from '@/components/asked';
 import { browserClient } from '@/lib/supabase/browser';
 import { ghostOf, needsBase, type Ghost, type WaitingDraft } from '@/lib/ghost';
 import type { RouteName } from '@/lib/changes';
 import { useGameSymbols } from '@/components/GameSymbol';
-import { loadChecks, type Checks } from '@/lib/checks';
+import { loadChecks, myChecks, type Checks } from '@/lib/checks';
 
 // Waiting updates for the game app's cards (Build 14, docs/blocks/ghosts.md). Loaded in the browser after the page
 // shows, never in getApp, whose cache holds only what's live: one drafts query for the Page's Blocks (and, batched,
@@ -62,23 +63,17 @@ async function load(gameId: string) {
   s.wantBases.clear();
   if (!db) return;
   if (blocks.length) {
-    const { data, error } = await db.from('drafts')
-      .select('id, card_id, block_key, base_revision_id, action, kind, theory, created_at, content, author_id, author:profiles!drafts_author_id_fkey(display_name, username)')
-      .eq('game_id', gameId).in('block_key', blocks).in('status', ['open', 'checking']).in('action', ['edit', 'remove'])
-      .not('card_id', 'is', null).order('created_at', { ascending: true }).limit(300);
-    if (error) throw new Error(error.message);
-    const found: WaitingDraft[] = ((data ?? []) as Row[]).map((r) => ({
+    const { rows, seen } = await asked('waiting', { game: gameId, blocks });
+    const found: WaitingDraft[] = rows.map((r) => ({
       id: r.id as string, cardId: r.card_id as string, blockKey: r.block_key as string,
       baseRevision: (r.base_revision_id as number | null) ?? null, action: r.action === 'remove' ? 'remove' : 'edit',
       kind: r.kind as string, theory: Boolean(r.theory), createdAt: r.created_at as string,
       content: filled(r.content), author: authorOf(r.author), authorId: r.author_id as string,
     }));
     for (const b of blocks) s.drafts.set(b, found.filter((d) => d.blockKey === b));
-    const ids = found.map((d) => d.id);
-    if (ids.length) {
-      const me = (await db.auth.getSession()).data.session?.user.id;
-      for (const [id, c] of await loadChecks(db, ids, me)) s.checks.set(id, c);
-    }
+    const me = found.length ? (await db.auth.getSession()).data.session?.user.id : undefined;
+    const mine = await myChecks(db, found.map((d) => d.id), me);
+    for (const d of found) s.checks.set(d.id, { seen: seen[d.id] ?? 0, mine: mine.has(d.id) });
     changed(s);
   }
   if (baseIds.length) {
