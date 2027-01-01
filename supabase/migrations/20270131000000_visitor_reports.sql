@@ -8,10 +8,21 @@
 -- 2. visitor_reports: for those, a scrambled number of the device (one open report per device and message) and the email they left, if any.
 --    Nobody can read the table from the site; the email comes only through staff_reports, and only to the ArchMods and the Admin.
 -- 3. send_visitor_report: how the site's server sends one, after its check. Only the server can call it. Messages only, five reasons.
+--    Only about what a visitor can read: not hidden, not made-up content, not in a game that was taken down.
 --    A day: 5 for a device, 20 for an address, 200 from checked visitors and 50 from ones nobody could check, counted apart.
+--    A message with 3 open ones from visitors takes no more (private details are counted apart, so 3 of the others can't keep one out).
 -- 4. report_news and hold_reported: no thank-you where there's no inbox, and a stranger's word never hides a message (staff are told at once,
 --    as for any report). A few words changed inside each, as it is in the database now.
--- 5. staff_reports: as before, plus "visitor" and "contact_email" (new columns, so it's made again).
+-- 5. staff_reports: as before, plus "visitor" and "contact_email" (new columns, so it's made again). Visitors' come after villagers', so a flood
+--    of them can't push those off the list.
+-- 6. forget_visitors: each night, the email and device number of a report closed 14 days ago go, and the scrambled device and address numbers
+--    the daily counts use, once they're a day old (the rights form's too: it cleared them only when the next form came).
+--    The report itself stays. To stop it: select cron.unschedule('village-forget-visitors');
+--
+-- "Private details" is open to visitors and "A child's safety" isn't, on purpose: it's one of the five on the form Matt picked, and whoever's
+--   details they are may well have no account. From a visitor neither could hide a message: hold_reported leaves at once when nobody signed it.
+--
+-- If an earlier migration is run again, run this again after it.
 
 begin;
 
@@ -55,8 +66,10 @@ begin
   if mail <> '' and (char_length(mail) > 200 or mail !~ '^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]{2,}$') then
     raise exception 'That email address doesn''t look right. You can leave it empty.' using errcode = 'P0001';
   end if;
-  -- What a visitor can read, and nothing else.
-  if not exists (select 1 from public.chat_messages m where m.id = p_message and m.kind = 'chat' and m.removed_at is null and m.held_at is null) then
+  -- What a visitor can read, and nothing else: the reading rules don't hold in here, so they're said again.
+  if not exists (select 1 from public.chat_messages m where m.id = p_message and m.kind = 'chat' and m.removed_at is null and m.held_at is null
+      and not public.is_seed(m.author_id) and (m.event ->> 'seed') is distinct from 'true'
+      and (m.scope <> 'game' or exists (select 1 from public.games g where g.id = m.game_id and g.status <> 'archived'))) then
     raise exception 'That message isn''t here any more.' using errcode = 'P0001';
   end if;
 
@@ -65,7 +78,9 @@ begin
   -- Sent before and still waiting: it's there already.
   if exists (select 1 from public.visitor_reports v join public.flags x on x.id = v.flag_id
              where v.device = dev and x.message_id = p_message and x.status = 'open') then return; end if;
-  delete from public.write_log w where w.kind in ('visitor_report_device', 'visitor_report_address') and w.at < now() - interval '1 day';
+  -- Staff know by now: more of them would only bury the rest.
+  if (select count(*) from public.flags x where x.message_id = p_message and x.status = 'open' and x.reporter_id is null
+      and public.serious_reason(x.reason) = public.serious_reason(p_reason)) >= 3 then return; end if;
   if not public.count_write('visitor_report_device', dev, 5, interval '1 day')
      or (addr is not null and not public.count_write('visitor_report_address', addr, 20, interval '1 day')) then
     raise exception 'That''s all the reports you can send today without an account. Sign in to send more.' using errcode = 'P0001';
@@ -143,15 +158,31 @@ begin
   left join public.player_sheets s on s.id = f.sheet_id
   left join public.profiles a on a.id = public.flag_about(f)
   where f.status = 'open' and public.may_know_flag(f)
-  order by public.serious_reason(f.reason) desc, f.created_at desc
+  order by public.serious_reason(f.reason) desc, (f.reporter_id is null), f.created_at desc
   limit 200;
 end $$;
 revoke execute on function public.staff_reports() from public, anon;
 grant execute on function public.staff_reports() to authenticated;
 
+-- 6. Kept no longer than needed --------------------------------------------------------------------------------------------
+create or replace function public.forget_visitors() returns void
+language sql security definer set search_path = public as $$
+  delete from public.visitor_reports v using public.flags f
+  where f.id = v.flag_id and f.status <> 'open' and coalesce(f.handled_at, f.created_at) < now() - interval '14 days';
+  delete from public.write_log w
+  where w.kind in ('visitor_report_device', 'visitor_report_address', 'concern_device', 'concern_address', 'concern_blur_by') and w.at < now() - interval '1 day';
+$$;
+revoke execute on function public.forget_visitors() from public, anon, authenticated;
+do $$
+begin
+  if exists (select 1 from pg_extension where extname = 'pg_cron') then
+    execute $c$ select cron.schedule('village-forget-visitors', '47 4 * * *', 'select public.forget_visitors()') $c$;
+  end if;
+end $$;
+
 commit;
 
--- Readout (every column should say true) -------------------------------------------------------------------------------------
+-- Readout (every column should say true; the last one is false where there's no pg_cron) ------
 select
   (select not attnotnull from pg_attribute where attrelid = 'public.flags'::regclass and attname = 'reporter_id')
     and (select with_check like '%reporter_id = %uid()%' from pg_policies where schemaname = 'public' and tablename = 'flags' and policyname = 'report things') as villagers_still_sign_theirs,
@@ -162,4 +193,7 @@ select
     and coalesce((select has_function_privilege(r.oid, 'public.send_visitor_report(bigint, text, text, text, uuid, text, boolean)', 'execute') from pg_roles r where r.rolname = 'service_role'), true) as only_the_server_sends_it,
   pg_get_functiondef('public.report_news()'::regprocedure) like '%and new.reporter_id is not null then%'
     and pg_get_functiondef('public.hold_reported(public.flags)'::regprocedure) like '%or f.reporter_id is null or not%' as nothing_hides_on_a_strangers_word,
-  has_function_privilege('authenticated', 'public.staff_reports()', 'execute') and not has_function_privilege('anon', 'public.staff_reports()', 'execute') as staff_read_them;
+  has_function_privilege('authenticated', 'public.staff_reports()', 'execute') and not has_function_privilege('anon', 'public.staff_reports()', 'execute')
+    and pg_get_functiondef('public.staff_reports()'::regprocedure) like '%(f.reporter_id is null), f.created_at desc%' as staff_read_them_villagers_first,
+  not exists (select 1 from unnest(array['anon', 'authenticated']) r where has_function_privilege(r, 'public.forget_visitors()', 'execute')) as forgetting_is_private,
+  (select count(*) from pg_extension where extname = 'pg_cron') > 0 as forgotten_each_night;

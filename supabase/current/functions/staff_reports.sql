@@ -36,6 +36,6 @@ begin
   left join public.player_sheets s on s.id = f.sheet_id
   left join public.profiles a on a.id = public.flag_about(f)
   where f.status = 'open' and public.may_know_flag(f)
-  order by public.serious_reason(f.reason) desc, f.created_at desc
+  order by public.serious_reason(f.reason) desc, (f.reporter_id is null), f.created_at desc
   limit 200;
 end $function$;

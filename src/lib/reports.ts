@@ -66,7 +66,7 @@ export interface ReportRow {
   /** One of the four serious reasons; a message that waits out of sight for staff. */
   urgent?: boolean; held?: boolean;
 }
-/** Everything reported about one thing, serious ones first, then newest; the first row speaks for it. */
+/** Everything reported about one thing, serious ones first, those sent without an account last, then newest; the first row speaks for it. */
 export interface OpenReport { key: string; rows: ReportRow[] }
 
 const aboutKey = (r: ReportRow) => [r.message_id, r.draft_id, r.question_id, r.video_id, r.tier_placement_id, r.community_id, r.sheet_id, r.profile_id].map((x) => x ?? '').join('|');
@@ -74,7 +74,7 @@ const aboutKey = (r: ReportRow) => [r.message_id, r.draft_id, r.question_id, r.v
 export function gatherReports(rows: ReportRow[]): OpenReport[] {
   const found = new Map<string, OpenReport>();
   // In one thing's reports too: closing goes by the first, and only a serious one closes them all.
-  for (const r of [...rows].sort((a, b) => Number(b.urgent ?? false) - Number(a.urgent ?? false) || b.at.localeCompare(a.at))) {
+  for (const r of [...rows].sort((a, b) => Number(b.urgent ?? false) - Number(a.urgent ?? false) || Number(a.visitor ?? false) - Number(b.visitor ?? false) || b.at.localeCompare(a.at))) {
     const key = aboutKey(r), had = found.get(key);
     if (had) had.rows.push(r); else found.set(key, { key, rows: [r] });
   }

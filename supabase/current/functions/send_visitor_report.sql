@@ -16,8 +16,10 @@ begin
   if mail <> '' and (char_length(mail) > 200 or mail !~ '^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]{2,}$') then
     raise exception 'That email address doesn''t look right. You can leave it empty.' using errcode = 'P0001';
   end if;
-  -- What a visitor can read, and nothing else.
-  if not exists (select 1 from public.chat_messages m where m.id = p_message and m.kind = 'chat' and m.removed_at is null and m.held_at is null) then
+  -- What a visitor can read, and nothing else: the reading rules don't hold in here, so they're said again.
+  if not exists (select 1 from public.chat_messages m where m.id = p_message and m.kind = 'chat' and m.removed_at is null and m.held_at is null
+      and not public.is_seed(m.author_id) and (m.event ->> 'seed') is distinct from 'true'
+      and (m.scope <> 'game' or exists (select 1 from public.games g where g.id = m.game_id and g.status <> 'archived'))) then
     raise exception 'That message isn''t here any more.' using errcode = 'P0001';
   end if;
 
@@ -26,7 +28,9 @@ begin
   -- Sent before and still waiting: it's there already.
   if exists (select 1 from public.visitor_reports v join public.flags x on x.id = v.flag_id
              where v.device = dev and x.message_id = p_message and x.status = 'open') then return; end if;
-  delete from public.write_log w where w.kind in ('visitor_report_device', 'visitor_report_address') and w.at < now() - interval '1 day';
+  -- Staff know by now: more of them would only bury the rest.
+  if (select count(*) from public.flags x where x.message_id = p_message and x.status = 'open' and x.reporter_id is null
+      and public.serious_reason(x.reason) = public.serious_reason(p_reason)) >= 3 then return; end if;
   if not public.count_write('visitor_report_device', dev, 5, interval '1 day')
      or (addr is not null and not public.count_write('visitor_report_address', addr, 20, interval '1 day')) then
     raise exception 'That''s all the reports you can send today without an account. Sign in to send more.' using errcode = 'P0001';

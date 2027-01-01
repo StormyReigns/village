@@ -52,7 +52,7 @@ console.log('Running it');
 const early = await say(); await as(B, `insert into public.flags (message_id, reason, reporter_id) values (${early}, 'spam', '${B}')`);
 const state = async () => JSON.stringify([await q('select * from public.flags order by id'), await q('select * from public.inbox order by id'), await q('select * from public.chat_messages order by id')]);
 const was = await state();
-for (const when of ['running it', 'running it again']) { const r = await run(mine); is(r && Object.values(r).every((v) => v === true), `${when}: the readout says true on every line`, r); }
+for (const when of ['running it', 'running it again']) { const r = await run(mine); is(r && Object.entries(r).every(([k, v]) => v === true || k === 'forgotten_each_night'), `${when}: the readout says true on every line`, r); }
 is(await state() === was, 'it changes no report, notice or message');
 for (const f of files.filter((f) => f > mine)) await run(f);
 
@@ -95,23 +95,61 @@ console.log('The counts');
 await fresh(); let last = '';
 for (let i = 0; i < 6; i++) last = await send(await say(), { device: device(10) });
 is(/without an account/.test(last), 'a 6th in a day from one device is refused', last);
-await fresh(); for (let i = 0; i < 21; i++) last = await send(o, { device: device(100 + i), address: `2001:db8:1:1::${i + 1}` });
+await fresh(); for (let i = 0; i < 21; i++) last = await send(await say(), { device: device(100 + i), address: `2001:db8:1:1::${i + 1}` });
 is(/without an account/.test(last), 'a 21st from one address is refused, whatever its last half', last);
 await fresh(); await q(`insert into public.write_log (who, kind) select '00000000-0000-0000-0000-000000000000', 'visitor_reports_unchecked' from generate_series(1, 50)`);
-is(/A lot of reports/.test(await send(o, { device: device(200), checked: false })) && await send(o, { device: device(200) }) === 'sent', '50 unchecked ones use up nothing of the checked ones\'');
+is(/A lot of reports/.test(await send(o, { device: device(200), checked: false })) && await send(await say(), { device: device(200) }) === 'sent', '50 unchecked ones use up nothing of the checked ones\'');
 await q(`insert into public.write_log (who, kind) select '00000000-0000-0000-0000-000000000000', 'visitor_reports' from generate_series(1, 199)`);
 is(/A lot of reports/.test(await send(o, { device: device(201) })), '200 checked ones a day');
 is(!JSON.stringify(await q('select * from public.visitor_reports')).includes(device(200)) && !JSON.stringify(await q('select * from public.write_log')).includes('203.0.113'), 'no device number or address is kept as it is');
+
+console.log('A flood');
+await fresh(); { const x = await say(), real = await say();
+  await as(B, `insert into public.flags (message_id, reason, reporter_id) values (${real}, 'rude', '${B}')`); await q('update public.flags set created_at = now() - interval \'2 days\' where message_id = $1', [real]);
+  for (let i = 0; i < 6; i++) last = await send(x, { device: device(300 + i) });
+  is(last === 'sent' && (await flags(x)).length === 3, 'one message takes 3 from visitors, and the rest hear nothing else', (await flags(x)).length);
+  is(await send(x, { device: device(310), reason: 'private' }) === 'sent' && (await flags(x)).length === 4, "...which don't keep out private details");
+  await as(B, `insert into public.flags (message_id, reason, reporter_id) values (${x}, 'rude', '${B}')`); is((await flags(x)).length === 5, '...nor a villager');
+  await q("insert into public.flags (message_id, reason, reporter_id) select $1, 'spam', null from generate_series(1, 250)", [x]);
+  const r = await room(V), calm = r.filter((y) => !y.urgent), first = calm.findIndex((y) => y.visitor);
+  is(r.length === 200 && r.some((y) => y.message_id === real) && first > 0 && calm.slice(first).every((y) => y.visitor), "250 more don't push an older villager's report off the list");
+  await q("delete from public.flags where message_id = $1", [x]); }
+
+console.log('Only what a visitor can read');
+await fresh(); { const lines = async (a) => (await send(a)).replace(/^sent$/, 'SENT');
+  const at = '5eed0000-0000-4000-8000-000000000001';
+  is((await q('select public.is_seed($1) as s', [at]))[0].s === true, 'a made-up villager, as the database knows one');
+  await q('insert into auth.users (id) values ($1)', [at]);
+  const a = (await q("insert into public.chat_messages (game_id, author_id, body) values ($1, $2, 'Made up') returning id", [HADES, at]))[0].id, b = await say();
+  await q(`update public.chat_messages set event = '{"seed": true}' where id = $1`, [b]);
+  for (const [mm, name] of [[a, 'written by one'], [b, 'marked as made up']]) is(!(await as(null, `select id from public.chat_messages where id = ${mm}`)).length && /isn't here/.test(await lines(mm)), `a message ${name} can't be read or reported`);
+  const c = await say(); is((await as(null, `select id from public.chat_messages where id = ${c}`)).length === 1 && await send(c) === 'sent', 'a real one can');
+  const d = await say(); await as(F, `select public.take_down_game('${HADES}')`);
+  is((await q('select status from public.games where id = $1', [HADES]))[0].status === 'archived' && !(await as(null, `select id from public.chat_messages where id = ${d}`)).length && /isn't here/.test(await lines(d)), "one in a game that was taken down can't");
+  await as(F, `select public.restore_game('${HADES}', 'a test')`); is(await send(d, { device: device(2) }) === 'sent', 'and can once it is back'); }
+
+console.log('Forgetting');
+{ await fresh(); const x = await say(), y = await say(); await send(x, { email: 'old@example.com', address: '203.0.113.9' }); await send(y, { email: 'new@example.com' }); const [fx] = await flags(x), [fy] = await flags(y);
+  const kept = async () => (await q("select email from public.visitor_reports where flag_id in ($1, $2) order by 1", [fx.id, fy.id])).map((r) => r.email).join();
+  await q("update public.flags set created_at = now() - interval '60 days' where id in ($1, $2)", [fx.id, fy.id]); await q('select public.forget_visitors()'); is(await kept() === 'new@example.com,old@example.com', 'an open report keeps its email, however old');
+  await as(F, `select public.handle_report(${fx.id})`); await as(F, `select public.handle_report(${fy.id})`); await q("update public.flags set handled_at = now() - interval '15 days' where id = $1", [fx.id]); await q('select public.forget_visitors()');
+  is(await kept() === 'new@example.com' && (await flags(x)).length === 1, '14 days after it closes the email and device go, and the report stays', await kept());
+  await q("update public.write_log set at = now() - interval '25 hours' where kind like 'visitor_report_%' or kind like 'concern_%'"); await q("insert into public.write_log (who, kind, at) values ($1, 'name', now() - interval '5 days')", [A]); await q('select public.forget_visitors()');
+  is(!(await q("select 1 from public.write_log where kind in ('visitor_report_device', 'visitor_report_address')")).length && (await q("select 1 from public.write_log where kind = 'name' and who = $1", [A])).length === 1, 'the day-old numbers of devices and addresses go, and no other count'); }
 
 console.log('Direct ways in');
 const any = (await q('select id from public.flags where reporter_id is null limit 1'))[0].id;
 for (const [who, name] of [[null, 'a visitor'], [X, "another game's starter"], [S, "the game's starter"], [G, 'the appointed mod'], [V, 'the ArchMod'], [B, 'a villager']]) {
   await refused(who, `select public.send_visitor_report(${o}, 'rude', null, null, '${device(1)}', null, true)`, `${name} can't call it`);
   await refused(who, `insert into public.flags (message_id, reason, reporter_id) values (${o}, 'rude', null)`, '...nor write one without a name');
+  await refused(who, 'select public.forget_visitors()', '...nor forget');
   await refused(who, 'select * from public.visitor_reports', '...nor read what visitors left');
   await refused(who, `insert into public.visitor_reports (flag_id, device) values (${any}, '${device(1)}')`, '...nor write there');
   await refused(who, 'update public.visitor_reports set email = null', '...nor change it'); await refused(who, 'delete from public.visitor_reports', '...nor clear it');
 }
+{ const all = async () => JSON.stringify(await q('select * from public.flags order by id')), before = await all();
+  for (const who of [null, X, B]) { for (const what of ["update public.flags set status = 'dismissed'", "update public.flags set note = 'x'", 'update public.flags set reporter_id = null', 'delete from public.flags']) await as(who, what).catch(() => {});
+    is(await all() === before, `${who ? 'a villager' : 'a visitor'} changes and deletes no report directly`); } }
 for (const who of [null, X, B]) is(!(await as(who, `select id from public.flags where id = ${any}`).catch(() => [])).length, 'a report without a name is nobody else\'s to read');
 await refused(B, `insert into public.flags (message_id, reason, reporter_id) values (${o}, 'rude', '${A}')`, "a villager can't sign for another");
 is(await q("insert into public.flags (profile_id, reason) values ($1, 'rude')", [A]).then(() => false, (e) => /flags_visitor_message/.test(e.message)), 'a report without a name is about a message only');
