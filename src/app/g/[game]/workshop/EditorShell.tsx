@@ -141,7 +141,7 @@ export function EditorShell({ floating = false, label, title, block, titleExtra,
             {titleExtra}
           </div>
           {actions && <div id="entry-actions" className="shrink-0">{actions}</div>}
-          <button type="button" onClick={close} className="grid size-9 shrink-0 place-items-center rounded-full bg-card ring-1 ring-line" aria-label="Close"><X size={18} aria-hidden="true" /></button>
+          <button type="button" onClick={close} className="tap grid size-9 shrink-0 place-items-center rounded-full bg-card ring-1 ring-line" aria-label="Close"><X size={18} aria-hidden="true" /></button>
         </div>
         {note && <div className="shrink-0 px-4 pb-1 text-sm @3xl:px-6">{note}</div>}
 

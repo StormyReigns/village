@@ -41,7 +41,7 @@ export function NewHere({ gameId, shortTitle, pages, spoilers, onHide }: {
             {`A guide to the game, made by players. Type any name you see in the game into the search above, or ${guides.length ? 'start with these:' : 'open any Page.'}`}
           </p>
         </div>
-        <button onClick={onHide} aria-label="Hide this" className="grid size-10 shrink-0 place-items-center rounded-full text-muted hover:bg-card-2 hover:text-ink">
+        <button onClick={onHide} aria-label="Hide this" className="tap grid size-10 shrink-0 place-items-center rounded-full text-muted hover:bg-card-2 hover:text-ink">
           <X size={18} aria-hidden="true" />
         </button>
       </div>
@@ -168,7 +168,7 @@ export function NextForYou({ gameId, pages, route, spoilers, hasRoutes, noun }: 
               )}
             </Link>
             <button onClick={() => { const id = `${next.b.id}.${next.e.id}`; toggle(id); setUndo({ id, name: next.e.name }); }} aria-label={`Done: ${next.e.name}`}
-              className="inline-flex h-10 shrink-0 items-center gap-1 rounded-full bg-card px-3 text-sm font-bold ring-1 ring-line hover:ring-ink">
+              className="tap inline-flex h-10 shrink-0 items-center gap-1 rounded-full bg-card px-3 text-sm font-bold ring-1 ring-line hover:ring-ink">
               <Check size={15} aria-hidden="true" /> Done
             </button>
           </li>

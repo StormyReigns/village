@@ -140,7 +140,7 @@ export function Guides({ block, ctx }: { block: Block; ctx: BlockContext }) {
   return (
     <div className="mt-3">
       {chips.length > 1 && (
-        <ScrollRow className="-mx-1 mt-1 flex gap-1.5 px-1 py-1" role="group" label={tag?.label ?? 'Filter'} chips={chips.length}>
+        <ScrollRow className="-mx-1 -mb-1 flex gap-1.5 px-1 py-2" role="group" label={tag?.label ?? 'Filter'} chips={chips.length}>
           <FilterChip on={!pick} tint={ctx.tint} onClick={() => setPick(null)}>All</FilterChip>
           {chips.map((c) => <FilterChip key={c} on={pick === c} tint={ctx.tint} onClick={() => setPick(pick === c ? null : c)}>{c}</FilterChip>)}
         </ScrollRow>
@@ -556,7 +556,7 @@ function Covered({ f, on, small = false, children }: { f: FieldDef; on: boolean;
   if (!f.spoiler || on || shown) return <>{children}</>;
   return (
     <button type="button" onClick={() => setShown(true)} aria-label={`Show ${f.label} (spoiler)`}
-      className={'spoiler-cover inline-flex items-center gap-1.5 font-bold text-muted ring-1 ring-line hover:text-ink '
+      className={'tap spoiler-cover inline-flex items-center gap-1.5 font-bold text-muted ring-1 ring-line hover:text-ink '
         + (small ? 'rounded-full px-2 py-0.5 text-xs' : 'mt-1 w-full justify-center rounded-xl py-2 text-sm')}>
       <EyeOff size={small ? 12 : 14} aria-hidden="true" /> {small ? f.label : `${f.label} is a spoiler. Tap to show`}
     </button>

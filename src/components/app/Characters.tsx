@@ -163,7 +163,7 @@ export function Characters({ block, ctx }: { block: Block; ctx: BlockContext }) 
       <div role="group" aria-label="Show as" className="flex rounded-full bg-card-2 p-0.5 text-sm font-bold ring-1 ring-line">
         {views.map((v) => [v, ...VIEWS[v]] as const).map(([v, label, Icon]) => (
           <button key={v} type="button" onClick={() => switchTo(v)} aria-pressed={view === v} aria-label={label}
-            className={'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 ' + (view === v ? 'bg-signal text-ink' : 'text-muted hover:text-ink')}>
+            className={'tap inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 ' + (view === v ? 'bg-signal text-ink' : 'text-muted hover:text-ink')}>
             <Icon size={15} aria-hidden="true" /><span className="hidden sm:inline">{label}</span>
           </button>
         ))}
@@ -193,7 +193,7 @@ export function Characters({ block, ctx }: { block: Block; ctx: BlockContext }) 
       <div ref={top} className={'mt-2 flex scroll-mt-24 flex-wrap items-center gap-2 sm:mt-3' + (hasChips ? ' max-sm:hidden' : '')}>{controls}</div>
       {hasChips && (
         <div ref={chips}>
-        <ScrollRow className="-mx-1 mt-1.5 flex items-center gap-1.5 px-1 py-1 sm:mt-2" role="group" label={`Filter by ${filterLabel}`} chips={values.length}>
+        <ScrollRow className="-mx-1 -mb-1 mt-0.5 flex items-center gap-1.5 px-1 py-2 sm:mt-1" role="group" label={`Filter by ${filterLabel}`} chips={values.length}>
           <span className="contents sm:hidden [&>*]:shrink-0 [&_select]:h-9 [&_select]:py-0">{controls}</span>
           {/* Which tag the chips filter by, when there's more than one to choose from. */}
           {tags.length > 1 && (
@@ -301,7 +301,7 @@ function Profile({ block, ctx, e, prev, next, n, of, color, onGo, enter, has }: 
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [ghostOpen, ghostKey]);
-  const arrow = 'grid size-9 shrink-0 place-items-center rounded-full bg-card-2 ring-1 ring-line hover:ring-ink disabled:opacity-30';
+  const arrow = 'tap grid size-9 shrink-0 place-items-center rounded-full bg-card-2 ring-1 ring-line hover:ring-ink disabled:opacity-30';
   // The card moves by its style directly, so a swipe never waits on React.
   const place = (dx: number, animate: boolean) => {
     const el = card.current;

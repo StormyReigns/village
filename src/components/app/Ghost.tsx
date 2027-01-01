@@ -309,7 +309,7 @@ export function useGhostView({ gameId, block, entry, routes, host, onEdit }: {
   const cue = ghosts.length > 0 && !open ? (
     <div data-capture-hide className="mb-4 flex flex-wrap items-center gap-2">
       {pending && <span data-pending className="ghost-cue rounded-full px-2.5 py-0.5 text-xs font-bold">Pending · only in your app</span>}
-      <button type="button" onClick={() => show()} className="ghost-cue inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-bold">
+      <button type="button" onClick={() => show()} className="tap ghost-cue inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-bold">
         <span className="ghost-dot" aria-hidden="true" /> {waitingWords(ghosts.length)}
       </button>
     </div>
@@ -319,11 +319,11 @@ export function useGhostView({ gameId, block, entry, routes, host, onEdit }: {
     <div data-capture-hide role="toolbar" aria-label="Waiting updates"
       className="absolute left-1/2 top-0 z-[calc(var(--z-sticky)-1)] flex -translate-x-1/2 -translate-y-1/2 items-center gap-1.5">
       <span className="ghost-bar inline-flex h-8 items-center rounded-full px-1 text-sm font-bold">
-        <button type="button" onClick={() => step(-1)} disabled={i === 0} aria-label="Previous update" className="grid size-7 place-items-center rounded-full hover:bg-white/15 disabled:opacity-30"><ChevronLeft size={16} aria-hidden="true" /></button>
+        <button type="button" onClick={() => step(-1)} disabled={i === 0} aria-label="Previous update" className="tap grid size-7 place-items-center rounded-full hover:bg-white/15 disabled:opacity-30"><ChevronLeft size={16} aria-hidden="true" /></button>
         <span aria-live="polite" className="min-w-8 text-center tabular-nums">{i + 1}/{ghosts.length}</span>
-        <button type="button" onClick={() => step(1)} disabled={i === ghosts.length - 1} aria-label="Next update" className="grid size-7 place-items-center rounded-full hover:bg-white/15 disabled:opacity-30"><ChevronRight size={16} aria-hidden="true" /></button>
+        <button type="button" onClick={() => step(1)} disabled={i === ghosts.length - 1} aria-label="Next update" className="tap grid size-7 place-items-center rounded-full hover:bg-white/15 disabled:opacity-30"><ChevronRight size={16} aria-hidden="true" /></button>
       </span>
-      <button type="button" onClick={close} aria-label="Close updates" className="ghost-bar grid size-8 place-items-center rounded-full hover:opacity-90"><X size={16} aria-hidden="true" /></button>
+      <button type="button" onClick={close} aria-label="Close updates" className="tap ghost-bar grid size-8 place-items-center rounded-full hover:opacity-90"><X size={16} aria-hidden="true" /></button>
     </div>
   ) : null;
 

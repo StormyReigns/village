@@ -415,7 +415,7 @@ export function ReactButton({ m, me, live, className = '' }: { m: ChatMessage; m
     <>
       <Tip text="React">
         <button ref={button} type="button" onClick={() => (open ? close() : setOpen(true))} aria-expanded={open} aria-label="Add a reaction"
-          className={'grid size-7 place-items-center rounded-full text-muted hover:bg-card hover:text-ink ' + className}>
+          className={'tap grid size-7 place-items-center rounded-full text-muted hover:bg-card hover:text-ink ' + className}>
           <SmilePlus size={16} aria-hidden="true" />
         </button>
       </Tip>

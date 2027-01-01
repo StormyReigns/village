@@ -70,7 +70,7 @@ function Account({ villager, quiet, dark, next, powers, staff = false }: { villa
     const signIn = () => (powers === 'visitor' ? setViewAs('self') : setOpen(true));
     return (
       <>
-        <button onClick={signIn} className={quiet ? 'shrink-0 whitespace-nowrap rounded-full px-2 py-2 text-sm font-bold ' + (dark ? 'text-white/85 hover:text-white' : 'text-muted hover:text-ink') : 'btn-primary rounded-full px-4 py-2 text-sm font-bold'}>Sign in</button>
+        <button onClick={signIn} className={quiet ? 'tap shrink-0 whitespace-nowrap rounded-full px-2 py-2 text-sm font-bold ' + (dark ? 'text-white/85 hover:text-white' : 'text-muted hover:text-ink') : 'tap btn-primary rounded-full px-4 py-2 text-sm font-bold'}>Sign in</button>
         {open && (
           <Overlay onClose={() => setOpen(false)}>
             <div role="dialog" aria-modal="true" aria-label="Sign in" onClick={(e) => e.stopPropagation()}

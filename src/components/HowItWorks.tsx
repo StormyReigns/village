@@ -85,7 +85,7 @@ export function HowItWorksButton({ className = 'inline-flex', compact = false }:
     <>
       <Tip text="How a fix reaches the app, step by step">
       <button onClick={() => setOpen(true)} aria-label="How it works" data-howitworks=""
-        className={(ping ? 'ping-pop ' : '') + 'items-center gap-1.5 rounded-full bg-card px-3 py-1.5 text-sm font-bold ring-1 ring-line hover:ring-ink ' + className}>
+        className={(ping ? 'ping-pop ' : '') + 'tap items-center gap-1.5 rounded-full bg-card px-3 py-1.5 text-sm font-bold ring-1 ring-line hover:ring-ink ' + className}>
         <CircleHelp size={16} className="text-sky" aria-hidden="true" />{!compact && 'How it works'}
       </button>
       </Tip>

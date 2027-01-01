@@ -45,7 +45,7 @@ async function LoadedWorkshop({ params }: { params: PageProps<'/g/[game]/worksho
         <>
           <StaffQueue gameId={game.id} />
           <OpenAppLink gameId={game.id} pageIds={pages.map((p) => p.id)} label="Open the app"
-            className="inline-flex items-center gap-2 whitespace-nowrap rounded-full p-2.5 text-sm font-bold ring-1 ring-white/30 hover:ring-white lg:px-4 lg:py-2">
+            className="tap inline-flex items-center gap-2 whitespace-nowrap rounded-full p-2.5 text-sm font-bold ring-1 ring-white/30 hover:ring-white lg:px-4 lg:py-2">
             <span className="hidden lg:inline">Open the app</span> <ExternalLink size={16} aria-hidden="true" />
           </OpenAppLink>
           <AccountButton quiet dark />

@@ -118,7 +118,7 @@ export function BlockView({ block, ctx: page }: { block: Block; ctx: BlockContex
   const addTo = (className: string, inHead: boolean) => (
     <span data-capture-hide className="contents"><Tip text={`Know something missing from ${block.title}? Add it`} className={'shrink-0 ' + className}>
       <Link data-tool={inHead ? 'add' : undefined} href={`/g/${ctx.gameId}/workshop?add=${block.id}`} aria-label={`Add to ${block.title}`}
-        className="btn-add inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-2.5 text-sm font-bold">
+        className="tap btn-add inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-2.5 text-sm font-bold">
         <Plus size={15} strokeWidth={2.5} aria-hidden="true" /><span className="hidden sm:inline">Add</span>
       </Link>
     </Tip></span>
@@ -252,7 +252,7 @@ function Collection({ block, ctx }: { block: Block; ctx: BlockContext }) {
         </p>
       )}
       {values.length > 1 && !isMap && (
-        <ScrollRow className="-mx-1 mt-2 flex gap-1.5 px-1 py-1" role="group" label={`Filter by ${filter}`} chips={values.length}>
+        <ScrollRow className="-mx-1 -mb-1 mt-1 flex gap-1.5 px-1 py-2" role="group" label={`Filter by ${filter}`} chips={values.length}>
           <FilterChip on={!pick} tint={ctx.tint} onClick={() => setPick(null)}>All · {shown.length}</FilterChip>
           {values.map(([v, n]) => <FilterChip key={v} on={pick === v} tint={ctx.tint} onClick={() => setPick(pick === v ? null : v)}>{v} · {n}</FilterChip>)}
         </ScrollRow>
@@ -547,7 +547,7 @@ function Checklist({ block, ctx }: { block: Block; ctx: BlockContext }) {
       // box, a part's link, a game word) sits above that.
       <li key={e.id} data-check-row {...entryMark(block.id, e.id)} className={'relative flex items-start gap-3 rounded-2xl p-3 ring-1 transition-shadow has-[[data-opens]:hover]:ring-ink ' + (next ? 'bg-signal/15 ring-signal' : 'bg-card-2 ring-line') + (on && !plain ? ' opacity-60' : '') + (note ? ' opacity-70' : '')}>
         <Tip text={on ? 'Done. Tap to untick' : 'Tick it once it\'s done'} className="z-10 shrink-0">
-          <button onClick={() => tick(key(e))} role="checkbox" aria-checked={on} aria-label={`Done: ${e.name}`} className="shrink-0">
+          <button onClick={() => tick(key(e))} role="checkbox" aria-checked={on} aria-label={`Done: ${e.name}`} className="tap shrink-0">
             {/* The tick box is a piece: solid with a check when done, the split outline when not. */}
             <Piece size={44} color={`var(--${ctx.tint})`} outline={!on} snap={on && key(e) === snapped}>{on ? <Check size={15} strokeWidth={3} aria-hidden="true" /> : null}</Piece>
           </button>

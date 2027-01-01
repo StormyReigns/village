@@ -133,7 +133,7 @@ export function SheetButton({ block, ctx }: { block: Block; ctx: BlockContext })
 
   const trigger = (
     <button ref={btn} type="button" onClick={toggle} aria-expanded={open} aria-haspopup="dialog" aria-label={`Download ${block.title} as a spreadsheet`}
-      className={'grid size-8 place-items-center rounded-full ring-1 transition ' + (open ? 'text-ink ring-ink' : 'text-muted ring-line hover:text-ink hover:ring-ink')}>
+      className={'tap grid size-8 place-items-center rounded-full ring-1 transition ' + (open ? 'text-ink ring-ink' : 'text-muted ring-line hover:text-ink hover:ring-ink')}>
       <Download size={15} aria-hidden="true" />
     </button>
   );

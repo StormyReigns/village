@@ -83,7 +83,7 @@ export function ForumsHome({ from = null, times }: { /** The game it was opened 
       <div data-topics className="forum-topics forums-top">
         <h1 className="sr-only">Forums</h1>
         <button type="button" aria-haspopup="dialog" onClick={() => openSearch({ here: from ?? '' })}
-          className="flex h-9 min-w-0 flex-1 items-center gap-2.5 rounded-xl bg-card px-3 text-left text-sm text-muted ring-1 ring-line hover:ring-ink pointer-coarse:h-10">
+          className="tap flex h-9 min-w-0 flex-1 items-center gap-2.5 rounded-xl bg-card px-3 text-left text-sm text-muted ring-1 ring-line hover:ring-ink pointer-coarse:h-10">
           <Search size={17} aria-hidden="true" className="shrink-0" /><span className="truncate">Search chats, entries and Blocks</span>
         </button>
       </div>

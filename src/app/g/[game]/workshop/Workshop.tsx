@@ -93,6 +93,8 @@ import { tagsOf } from '@/lib/tags';
 import { glide } from '@/lib/motion';
 
 type Sort = 'standouts' | 'new' | 'needs' | 'shipped';
+/** The view switch's three buttons touch, so on touch they get 44px of height only: `tap`'s width would take taps from the one beside it. */
+const TALL = 'pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-2 ';
 const SORTS: { key: Sort; label: string }[] = [
   { key: 'standouts', label: 'Standouts' },
   { key: 'new', label: 'New' },
@@ -590,7 +592,7 @@ export function Workshop({ game, pages, routes }: {
           {/* The game's own settings: name, date, look, cover, routes (docs/games.md, slice 4). */}
           <Tip text={`${game.shortTitle}'s name, date, look, cover, routes and symbols`} className="shrink-0">
             <button type="button" onClick={() => setGameSettings(true)} aria-label="Game settings"
-              className="inline-flex items-center gap-1.5 rounded-full bg-card px-3 py-1.5 text-sm font-bold ring-1 ring-line hover:ring-ink">
+              className="tap inline-flex items-center gap-1.5 rounded-full bg-card px-3 py-1.5 text-sm font-bold ring-1 ring-line hover:ring-ink">
               <SlidersHorizontal size={14} aria-hidden="true" /><span className="hidden sm:inline">Game settings</span>
             </button>
           </Tip>
@@ -644,7 +646,7 @@ export function Workshop({ game, pages, routes }: {
         <div className={(phoneTab === 'work' ? 'flex' : 'hidden') + ' shrink-0 ' + (chatFolded ? 'lg:flex' : 'lg:hidden')}>
           <Tip text="Open the chat">
             <button onClick={unfoldChat} aria-label={`Open the chat, ${chat.length} messages`}
-              className="flex h-full w-9 flex-col items-center rounded-2xl bg-card py-3 ring-1 ring-line hover:ring-ink lg:w-12">
+              className="tap flex h-full w-9 flex-col items-center rounded-2xl bg-card py-3 ring-1 ring-line hover:ring-ink lg:w-12">
               <span className="sticky top-3 flex flex-col items-center gap-3">
                 <PanelLeftOpen size={18} aria-hidden="true" />
                 <MessageCircle size={18} className="text-sky" aria-hidden="true" />
@@ -791,7 +793,7 @@ export function Workshop({ game, pages, routes }: {
                       <>
                         <Tip text={view === 'drafts' ? 'Search these Drafts' : view === 'questions' ? 'Search these questions' : "Search this Page's entries"} className="shrink-0">
                           <button onClick={() => setSearching(true)} aria-label="Search"
-                            className="grid size-8 place-items-center rounded-full bg-card ring-1 ring-line hover:ring-ink sm:size-9">
+                            className="tap grid size-8 place-items-center rounded-full bg-card ring-1 ring-line hover:ring-ink sm:size-9">
                             <Search size={16} aria-hidden="true" />
                           </button>
                         </Tip>
@@ -803,7 +805,7 @@ export function Workshop({ game, pages, routes }: {
                     <div role="tablist" aria-label="Show" className={'inline-flex shrink-0 rounded-full bg-card p-0.5 ring-1 ring-line' + (searching ? ' max-sm:hidden' : '')}>
                       <Tip text={waiting.length ? `Drafts: ${waiting.length} open for votes` : 'Drafts: changes villagers have suggested'}>
                         <button role="tab" aria-selected={view === 'drafts'} onClick={() => setTab('drafts')} aria-label="Drafts"
-                          className={'relative grid size-7 place-items-center rounded-full sm:size-8 ' + (view === 'drafts' ? 'bg-ink text-paper' : 'text-muted hover:text-ink')}>
+                          className={TALL + 'relative grid size-7 place-items-center rounded-full sm:size-8 ' + (view === 'drafts' ? 'bg-ink text-paper' : 'text-muted hover:text-ink')}>
                           <FileText size={16} aria-hidden="true" />
                           {waiting.length > 0 && (
                             <span aria-hidden="true" className="absolute -right-1 -top-1 hidden min-w-4 place-items-center sm:grid rounded-full bg-signal px-1 text-[10px] font-bold leading-4 text-ink ring-2 ring-card">{waiting.length}</span>
@@ -812,13 +814,13 @@ export function Workshop({ game, pages, routes }: {
                       </Tip>
                       <Tip text="In the app: what's there now, to fix or add to">
                         <button role="tab" aria-selected={view === 'app'} onClick={() => setTab('app')} aria-label="In the app"
-                          className={'grid size-7 place-items-center rounded-full sm:size-8 ' + (view === 'app' ? 'bg-ink text-paper' : 'text-muted hover:text-ink')}>
+                          className={TALL + 'relative grid size-7 place-items-center rounded-full sm:size-8 ' + (view === 'app' ? 'bg-ink text-paper' : 'text-muted hover:text-ink')}>
                           <Hammer size={16} aria-hidden="true" />
                         </button>
                       </Tip>
                       <Tip text={openQuestions ? `Questions: ${openQuestions} players are waiting on` : 'Questions players have asked'}>
                         <button role="tab" aria-selected={view === 'questions'} onClick={() => setTab('questions')} aria-label="Questions"
-                          className={'relative grid size-7 place-items-center rounded-full sm:size-8 ' + (view === 'questions' ? 'bg-ink text-paper' : 'text-muted hover:text-ink')}>
+                          className={TALL + 'relative grid size-7 place-items-center rounded-full sm:size-8 ' + (view === 'questions' ? 'bg-ink text-paper' : 'text-muted hover:text-ink')}>
                           <CircleHelp size={16} aria-hidden="true" />
                           {openQuestions > 0 && (
                             <span aria-hidden="true" className="absolute -right-1 -top-1 hidden min-w-4 place-items-center sm:grid rounded-full bg-card px-1 text-[10px] font-bold leading-4 text-ink ring-1 ring-line">{openQuestions}</span>
@@ -843,7 +845,7 @@ export function Workshop({ game, pages, routes }: {
                         <span className="font-bold text-sky">{basicsDone ? 'You’ve got the basics.' : 'Start here.'}</span>{' '}
                         {basicsDone ? 'Welcome to the village! Close this whenever you like.' : 'Anyone can help. Other players check each change before it goes into the app.'}
                       </p>
-                      <button onClick={dismissIntro} aria-label="Dismiss" className="grid size-7 shrink-0 place-items-center rounded-full text-muted hover:bg-card hover:text-ink">
+                      <button onClick={dismissIntro} aria-label="Dismiss" className="tap grid size-7 shrink-0 place-items-center rounded-full text-muted hover:bg-card hover:text-ink">
                         <X size={15} aria-hidden="true" />
                       </button>
                     </div>
@@ -875,7 +877,7 @@ export function Workshop({ game, pages, routes }: {
                       <span className="flex-1">{posted.removal
                         ? <>Your request to remove <span className="font-bold">{posted.name}</span> is in. Other players check it, then a moderator decides.</>
                         : <>Sent. Others will check <span className="font-bold">{posted.name}</span>, then it goes into the app.</>}</span>
-                      <button onClick={() => setPosted(null)} aria-label="Dismiss" className="grid size-6 shrink-0 place-items-center rounded-full hover:bg-card"><X size={14} aria-hidden="true" /></button>
+                      <button onClick={() => setPosted(null)} aria-label="Dismiss" className="tap grid size-6 shrink-0 place-items-center rounded-full hover:bg-card"><X size={14} aria-hidden="true" /></button>
                     </p>
                     <div className="flex flex-wrap gap-2 pl-6">
                       {posted.draftId && (
@@ -1282,7 +1284,7 @@ function DraftCard({ draft, place, routes, me, chatCount, onChat, live, startOpe
                 </button>
               </Tip>)}
           <Tip text={`Talk about ${draft.title} with other villagers, in its thread`}>
-            <button onClick={onChat} className="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-sm font-bold text-muted hover:bg-card hover:text-ink">
+            <button onClick={onChat} className="tap inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-sm font-bold text-muted hover:bg-card hover:text-ink">
               <MessageCircle size={15} aria-hidden="true" /> Chat · {chatCount}
             </button>
           </Tip>
@@ -1355,7 +1357,7 @@ function ProposalCard({ draft, me, chatCount, onChat, live, startOpen, piece, ba
                 </button>
               </Tip>)}
           <Tip text={`Talk about ${draft.title} with other villagers, in its thread`}>
-            <button onClick={onChat} className="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-sm font-bold text-muted hover:bg-card hover:text-ink">
+            <button onClick={onChat} className="tap inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-sm font-bold text-muted hover:bg-card hover:text-ink">
               <MessageCircle size={15} aria-hidden="true" /> Chat · {chatCount}
             </button>
           </Tip>
@@ -1819,7 +1821,7 @@ function BuilderTools({ title, tools, named = false }: { title: string; /** With
     <>
       <Tip text={`Builder tools for ${title}`} className="shrink-0">
         <button ref={button} type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-haspopup="menu" aria-label={`Builder tools for ${title}`}
-          className={'inline-flex h-8 min-w-8 shrink-0 items-center justify-center gap-1.5 rounded-full bg-card text-sm font-bold ring-1 ring-line hover:ring-ink ' + (named ? 'sm:h-9 sm:px-3' : '')}>
+          className={'tap inline-flex h-8 min-w-8 shrink-0 items-center justify-center gap-1.5 rounded-full bg-card text-sm font-bold ring-1 ring-line hover:ring-ink ' + (named ? 'sm:h-9 sm:px-3' : '')}>
           <Wrench size={14} aria-hidden="true" />{named && <span className="hidden whitespace-nowrap sm:inline">Builder tools</span>}
         </button>
       </Tip>

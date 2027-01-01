@@ -26,7 +26,7 @@ export function EntryMark({ e, tint, size }: { e: SourceRow; tint: Tint; size: n
 /** A soft tint, the same for the same value. */
 export const tinted = (tint: Tint): React.CSSProperties => ({ background: `var(--${tint}-soft)`, color: wordColor(`var(--${tint})`), boxShadow: `inset 0 0 0 1px color-mix(in srgb, var(--${tint}) 32%, transparent)` });
 
-export const pill = 'inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-sm font-bold sm:h-9 sm:px-3 ';
+export const pill = 'tap inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-sm font-bold sm:h-9 sm:px-3 ';
 export const quiet = pill + 'bg-card ring-1 ring-line hover:ring-ink disabled:opacity-50 ';
 
 /** A sheet over the page, from the bottom on a phone: its name, what's in it, and a bar at the end for its main button. */

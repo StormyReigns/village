@@ -27,7 +27,7 @@ function SignInToAsk({ gameId, draft, label, pageKey }: { gameId: string; draft:
   const back = path.startsWith(`/g/${gameId}/`) && path.split('/').length === 4 ? path : `/g/${gameId}/${pageKey}`;
   const href = `/signin?next=${encodeURIComponent(`${back}?ask=1`)}&for=${encodeURIComponent('post your question')}`;
   return (
-    <Link href={href} onClick={() => saveUnsentQuestion(gameId, draft)} className="btn-primary inline-flex rounded-full px-4 py-2 text-sm font-bold">
+    <Link href={href} onClick={() => saveUnsentQuestion(gameId, draft)} className="tap btn-primary inline-flex rounded-full px-4 py-2 text-sm font-bold">
       {label}
     </Link>
   );
@@ -41,7 +41,7 @@ function Sheet({ label, onClose, children }: { label: string; onClose: () => voi
         className="rise flex max-h-[88dvh] w-full max-w-lg flex-col rounded-t-[2rem] bg-card shadow-soft sm:rounded-[2rem]">
         <div className="flex items-center gap-3 px-5 pb-2 pt-5">
           <h2 className="min-w-0 flex-1 font-display text-2xl leading-tight">{label}</h2>
-          <button onClick={onClose} className="grid size-9 shrink-0 place-items-center rounded-full bg-card-2" aria-label="Close"><X size={18} aria-hidden="true" /></button>
+          <button onClick={onClose} className="tap grid size-9 shrink-0 place-items-center rounded-full bg-card-2" aria-label="Close"><X size={18} aria-hidden="true" /></button>
         </div>
         <div className="min-h-0 overflow-y-auto px-5 pb-5">{children}</div>
       </div>
@@ -106,21 +106,21 @@ export function QuestionRow({ q, gameId, data, names, pageTitle }: {
           ) : me ? (
             <button type="button" aria-pressed={waiting}
               onClick={async () => { setNote((await data.meToo(q.id, !waiting)) ?? ''); }}
-              className={'ml-auto rounded-full px-3 py-1 text-xs font-bold ring-1 ' + (waiting ? 'bg-ink text-paper ring-ink' : 'bg-card ring-line hover:ring-ink')}>
+              className={'tap ml-auto rounded-full px-3 py-1 text-xs font-bold ring-1 ' + (waiting ? 'bg-ink text-paper ring-ink' : 'bg-card ring-line hover:ring-ink')}>
               {waiting ? '✓ You’ll get the answer' : 'I want to know too'}
             </button>
           ) : (
             <Link href={`/signin?next=${encodeURIComponent(path)}&for=${encodeURIComponent('say “me too”')}`}
-              className="ml-auto rounded-full bg-card px-3 py-1 text-xs font-bold ring-1 ring-line hover:ring-ink">I want to know too</Link>
+              className="tap ml-auto rounded-full bg-card px-3 py-1 text-xs font-bold ring-1 ring-line hover:ring-ink">I want to know too</Link>
           )}
           {/* Know it? Straight to this question in the Workshop, ready to answer. */}
           <Link href={`/g/${gameId}/workshop?tab=questions&q=${q.id}`}
-            className="inline-flex items-center gap-1 rounded-full bg-card px-3 py-1 text-xs font-bold ring-1 ring-line hover:ring-ink">
+            className="tap inline-flex items-center gap-1 rounded-full bg-card px-3 py-1 text-xs font-bold ring-1 ring-line hover:ring-ink">
             <Hammer size={12} aria-hidden="true" /> Answer it
           </Link>
           {me && !mine && (
             <button type="button" onClick={() => setReporting(!reporting)} aria-label="Report this question" aria-expanded={reporting}
-              className="grid size-7 place-items-center rounded-full text-muted hover:bg-card hover:text-ink">
+              className="tap grid size-7 place-items-center rounded-full text-muted hover:bg-card hover:text-ink">
               <Flag size={13} aria-hidden="true" />
             </button>
           )}
@@ -387,7 +387,7 @@ export function QuestionBarView({ gameId, page, pages, links, data }: { gameId: 
         onFocus={() => setHeld(true)} onBlur={() => setHeld(false)}
         onTouchStart={() => setHeld(true)} onTouchEnd={() => setTimeout(() => setHeld(false), 2500)}>
         <button type="button" onClick={() => setSheet('list')} aria-label={q ? `Open questions about ${page.title}` : `Questions about ${page.title}`}
-          className="flex min-w-0 flex-1 items-center gap-2 rounded-full py-1 pl-2 pr-1 text-left hover:bg-card-2">
+          className="tap flex min-w-0 flex-1 items-center gap-2 rounded-full py-1 pl-2 pr-1 text-left hover:bg-card-2">
           <TimerRing slide={`${at}:${q?.id ?? ''}`} animate={!still && open.length > 1} running={!held && !sheet} onDone={next} className={t.text} />
           {q ? (
             <>
@@ -408,11 +408,11 @@ export function QuestionBarView({ gameId, page, pages, links, data }: { gameId: 
         {/* Reduced motion: it never slides on its own, so the player steps through instead. */}
         {still && open.length > 1 && (
           <span className="flex shrink-0">
-            <button type="button" onClick={() => step(-1)} aria-label="Previous question" className="grid size-8 place-items-center rounded-full text-muted hover:bg-card-2 hover:text-ink"><ChevronLeft size={16} aria-hidden="true" /></button>
-            <button type="button" onClick={() => step(1)} aria-label="Next question" className="grid size-8 place-items-center rounded-full text-muted hover:bg-card-2 hover:text-ink"><ChevronRight size={16} aria-hidden="true" /></button>
+            <button type="button" onClick={() => step(-1)} aria-label="Previous question" className="tap grid size-8 place-items-center rounded-full text-muted hover:bg-card-2 hover:text-ink"><ChevronLeft size={16} aria-hidden="true" /></button>
+            <button type="button" onClick={() => step(1)} aria-label="Next question" className="tap grid size-8 place-items-center rounded-full text-muted hover:bg-card-2 hover:text-ink"><ChevronRight size={16} aria-hidden="true" /></button>
           </span>
         )}
-        <button type="button" onClick={() => { setResume(null); setSheet('ask'); }} className="btn-primary shrink-0 rounded-full px-4 py-1 text-sm font-bold">Ask</button>
+        <button type="button" onClick={() => { setResume(null); setSheet('ask'); }} className="tap btn-primary shrink-0 rounded-full px-4 py-1 text-sm font-bold">Ask</button>
       </div>
       {sheet === 'list' && <PageQuestions gameId={gameId} page={qp} data={data} names={names} onAsk={() => setSheet('ask')} onClose={() => setSheet(null)} />}
       {sheet === 'ask' && <AskSheet gameId={gameId} pages={pages} startPage={page.id} start={resume ?? readUnsentQuestion(gameId)} links={links} data={data} onClose={() => setSheet(null)} />}
@@ -440,7 +440,7 @@ export function AllQuestions({ gameId, pages, allPages }: { gameId: string; page
           <ul className="mt-2 grid gap-2">{list.map((q) => <QuestionRow key={q.id} q={q} gameId={gameId} data={data} names={names} />)}</ul>
         </div>
       )) : <p className="mt-3 text-sm text-muted">Every question has an answer right now.</p>}
-      <Link href={`/g/${gameId}/workshop?tab=questions`} className="mt-4 inline-flex rounded-full bg-card px-4 py-2 text-sm font-bold ring-1 ring-line hover:ring-ink">Answer in the Workshop</Link>
+      <Link href={`/g/${gameId}/workshop?tab=questions`} className="tap mt-4 inline-flex rounded-full bg-card px-4 py-2 text-sm font-bold ring-1 ring-line hover:ring-ink">Answer in the Workshop</Link>
     </section>
   );
 }

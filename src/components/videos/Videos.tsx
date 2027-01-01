@@ -99,7 +99,7 @@ export function Videos({ cardId, size, name, label, color, className = '', addTo
     return addTo && createPortal(
       <>
         <button type="button" onClick={add}
-          className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-bold text-muted ring-1 ring-line hover:text-ink hover:ring-ink">
+          className="tap inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-bold text-muted ring-1 ring-line hover:text-ink hover:ring-ink">
           <Plus size={14} aria-hidden="true" /> Add a video
         </button>
         {adder}
@@ -140,7 +140,7 @@ export function Videos({ cardId, size, name, label, color, className = '', addTo
       )}
       {cardId && <div data-capture-hide className="flex flex-wrap items-center gap-2">
         <button type="button" onClick={add}
-          className={'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-bold ' + (videos.length ? 'text-muted hover:text-ink' : 'btn-quiet')}>
+          className={'tap inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-bold ' + (videos.length ? 'text-muted hover:text-ink' : 'btn-quiet')}>
           <Plus size={14} aria-hidden="true" /> Add a video
         </button>
       </div>}
@@ -583,7 +583,7 @@ function AddVideo({ cardId, name, me, already, whoRemoved, onAdd, onBack, onClos
         className="rise flex max-h-[88dvh] w-full max-w-lg flex-col rounded-t-[2rem] bg-card shadow-soft sm:rounded-[2rem]">
         <div className="flex items-center gap-3 px-5 pb-2 pt-5">
           <h2 className="min-w-0 flex-1 font-display text-2xl leading-tight">Add a video</h2>
-          <button onClick={onClose} className="grid size-9 shrink-0 place-items-center rounded-full bg-card-2" aria-label="Close"><X size={18} aria-hidden="true" /></button>
+          <button onClick={onClose} className="tap grid size-9 shrink-0 place-items-center rounded-full bg-card-2" aria-label="Close"><X size={18} aria-hidden="true" /></button>
         </div>
         <div className="grid min-h-0 gap-3 overflow-y-auto px-5 pb-5">
           <p className="text-sm text-muted">A YouTube video that helps with <span className="font-bold text-ink">{name}</span>. It plays in YouTube’s own player, so the creator keeps the view.</p>

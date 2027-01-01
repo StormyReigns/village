@@ -47,7 +47,7 @@ export function PinPicker({ gameId, shelves, spoilers, onPick, onNote, onClose }
         <div className="mx-auto mt-2 h-1.5 w-10 shrink-0 rounded-full bg-line sm:hidden" aria-hidden="true" />
         <div className="flex shrink-0 items-center gap-3 px-5 pt-3">
           <h2 className="min-w-0 flex-1 font-display text-2xl leading-tight">What&apos;s here?</h2>
-          <button type="button" onClick={onClose} aria-label="Close" className="grid size-9 shrink-0 place-items-center rounded-full bg-card-2 ring-1 ring-line"><X size={18} aria-hidden="true" /></button>
+          <button type="button" onClick={onClose} aria-label="Close" className="tap grid size-9 shrink-0 place-items-center rounded-full bg-card-2 ring-1 ring-line"><X size={18} aria-hidden="true" /></button>
         </div>
         <div className="shrink-0 px-5 pt-3">
           {onNote && (

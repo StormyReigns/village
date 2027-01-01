@@ -95,7 +95,7 @@ export function Classes({ block, ctx }: { block: Block; ctx: BlockContext }) {
         <div role="group" aria-label="Show as" className="flex rounded-full bg-card-2 p-0.5 text-sm font-bold ring-1 ring-line">
           {views.map(([v, label, Icon]) => (
             <button key={v} type="button" onClick={() => setView(v)} aria-pressed={view === v} aria-label={label}
-              className={'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 ' + (view === v ? 'bg-signal text-ink' : 'text-muted hover:text-ink')}>
+              className={'tap inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 ' + (view === v ? 'bg-signal text-ink' : 'text-muted hover:text-ink')}>
               <Icon size={15} aria-hidden="true" /> <span className="hidden sm:inline">{label}</span>
             </button>
           ))}
@@ -112,7 +112,7 @@ export function Classes({ block, ctx }: { block: Block; ctx: BlockContext }) {
     <>
       <div className={'mt-2 flex flex-wrap items-center gap-2 sm:mt-3' + (hasChips ? ' max-sm:hidden' : '')}>{controls}</div>
       {hasChips && chipTag && (
-        <ScrollRow className="-mx-1 mt-1 flex items-center gap-1.5 px-1 py-0.5 sm:mt-2 sm:py-1" role="group" label={`Filter by ${chipTag.label}`} chips={chipValues.length}>
+        <ScrollRow className="-mx-1 -mb-1.5 -mt-0.5 flex items-center gap-1.5 px-1 py-2 sm:-mb-1 sm:mt-1" role="group" label={`Filter by ${chipTag.label}`} chips={chipValues.length}>
           <span className="contents sm:hidden [&>*]:shrink-0 [&_button]:py-1 [&_select]:h-8 [&_select]:py-0">{controls}</span>
           <FilterChip on={!pick} tint={ctx.tint} onClick={() => setPick(null)}>All · {shown.length}</FilterChip>
           {chipValues.map(([v, n]) => <FilterChip key={v} on={pick === v} tint={ctx.tint} onClick={() => setPick(pick === v ? null : v)}>{v} · {n}</FilterChip>)}
@@ -142,7 +142,7 @@ export function Classes({ block, ctx }: { block: Block; ctx: BlockContext }) {
             )}
             {b.hidden > 0 && (
               <button type="button" onClick={() => setOpened(new Set([...opened, b.tier]))}
-                className="spoiler-cover mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-xl py-2 text-sm font-bold text-muted ring-1 ring-line hover:text-ink">
+                className="tap spoiler-cover mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-xl py-2 text-sm font-bold text-muted ring-1 ring-line hover:text-ink">
                 <EyeOff size={14} aria-hidden="true" /> {b.hidden} {b.hidden === 1 ? 'class' : 'classes'} hidden as spoilers. Tap to show {b.hidden === 1 ? 'it' : 'them'}
               </button>
             )}

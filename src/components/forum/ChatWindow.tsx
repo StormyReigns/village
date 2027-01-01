@@ -55,7 +55,7 @@ function VoteRow({ draft, live, me, href }: { draft: LiveDraft; live: Pick<Works
   return (
     <div className="mt-2.5 flex flex-wrap items-center gap-2">
       <DraftVotes draft={draft} me={me} onVote={async (v) => setError((await live.vote(draft.id, v)) ?? '')} />
-      <Link href={href} className="ml-auto rounded-full px-2 py-1.5 text-sm font-bold text-muted hover:text-ink">See it</Link>
+      <Link href={href} className="tap ml-auto rounded-full px-2 py-1.5 text-sm font-bold text-muted hover:text-ink">See it</Link>
       {error && <p role="status" className="basis-full text-sm text-berry">{error}</p>}
     </div>
   );
@@ -133,7 +133,7 @@ export function ChatWindow({ gameId, info, messages, live, me, at, onSent }: {
       </div></div>
       {talk.length > 0 && <ul className="mt-2.5 grid gap-2 [&_a]:relative" aria-label="Latest messages">{talk.slice(-3).map((m) => <Message key={m.id} m={m} me={me} live={live} compact />)}</ul>}
       <div className={'relative mt-2.5' + (me === null ? ' w-fit' : '')}>
-        {me === null ? <SignInPrompt next={home} forWhat="join the talk" className="text-sm font-bold underline underline-offset-2">Sign in to reply</SignInPrompt>
+        {me === null ? <SignInPrompt next={home} forWhat="join the talk" className="tap text-sm font-bold underline underline-offset-2">Sign in to reply</SignInPrompt>
           : <Composer me={me} compact placeholder={talk.length ? 'Reply' : 'Say something'} label={`Reply in ${title}'s chat`} onSend={send} here={talk.map((m) => m.author)} about={info} keep={info ? keepNames(gameId, info) : [chatId(gameId, MAIN_CHAT)]} />}
       </div>
       {draft && <div className="relative"><VoteRow draft={draft} live={live} me={me} href={subjectHref(gameId, info!, draft)!} /></div>}

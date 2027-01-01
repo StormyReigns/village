@@ -448,7 +448,7 @@ export function AppHome({ game, pages, builders = 0 }: { game: AppGame; pages: P
         )}
         {/* Who built this app: how many builders, opening its Builders page (docs/rewards.md). The page lists the same people. */}
         {builders > 0 && (
-          <Link href={`/g/${game.id}/credits`} data-built-by={builders} className="inline-flex w-fit items-center gap-1 px-1 text-xs font-bold text-muted hover:text-ink hover:underline">
+          <Link href={`/g/${game.id}/credits`} data-built-by={builders} className="tap inline-flex w-fit items-center gap-1 px-1 text-xs font-bold text-muted hover:text-ink hover:underline">
             <Users size={13} aria-hidden="true" /> {builtByCount(builders)} <ChevronRight size={13} aria-hidden="true" />
           </Link>
         )}

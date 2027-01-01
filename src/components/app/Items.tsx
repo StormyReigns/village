@@ -186,13 +186,13 @@ export function Items({ block, ctx }: { block: Block; ctx: BlockContext }) {
       {/* The slim row of sections, pinned under the top bar: tap one to jump there. */}
       {listed.length > 1 && (
         <div data-chips className="sticky z-20 flex items-center bg-card" style={{ top: 'var(--items-top)', height: 'var(--types-h)' }}>
-        <ScrollRow as="nav" label={`Jump to a kind of ${block.title.toLowerCase()}`} progress={phone === false} className="flex min-w-0 items-center gap-1.5 px-0.5 py-1">
+        <ScrollRow as="nav" label={`Jump to a kind of ${block.title.toLowerCase()}`} progress={phone === false} className="flex min-w-0 items-center gap-1.5 px-0.5 py-1 max-sm:pointer-coarse:py-3">
           {listed.map((s) => {
             const on = s.name === current;
             const sym = catKey && block.symbols?.[s.name];
             return (
               <button key={s.name} type="button" onClick={() => jump(s.name)} aria-current={on || undefined}
-                className={'inline-flex h-7 shrink-0 items-center gap-1 rounded-full px-2.5 text-xs font-bold ring-1 ' + (on ? 'text-white ring-transparent' : 'bg-card ring-line hover:ring-ink')}
+                className={'tap inline-flex h-7 shrink-0 items-center gap-1 rounded-full px-2.5 text-xs font-bold ring-1 ' + (on ? 'text-white ring-transparent' : 'bg-card ring-line hover:ring-ink')}
                 style={on ? { background: color } : undefined}>
                 {sym && <BlockIcon name={sym} size={13} />}{s.name} <span className={on ? 'opacity-80' : 'text-muted'}>{s.n}</span>
               </button>
@@ -212,8 +212,8 @@ export function Items({ block, ctx }: { block: Block; ctx: BlockContext }) {
       {cmp.length > 0 && (
         <div className="sticky z-20 mt-3 flex items-center gap-2 rounded-2xl bg-ink py-2 pl-4 pr-2 text-sm text-white shadow-lg" style={{ bottom: 'calc(var(--items-bottom) + 0.5rem)' }}>
           <span className="min-w-0 flex-1 truncate">Comparing {cmp.length} · {cmp.map((id) => shown.find((e) => e.id === id)?.name).filter(Boolean).join(', ')}</span>
-          <button type="button" onClick={() => setCmp([])} className="rounded-full px-2 py-1 text-xs font-bold text-white/75 hover:text-white">Clear</button>
-          <button type="button" onClick={() => setComparing(true)} disabled={cmp.length < 2} className="btn-primary rounded-full px-4 py-2 text-sm font-bold disabled:opacity-50">
+          <button type="button" onClick={() => setCmp([])} className="tap rounded-full px-2 py-1 text-xs font-bold text-white/75 hover:text-white">Clear</button>
+          <button type="button" onClick={() => setComparing(true)} disabled={cmp.length < 2} className="tap btn-primary rounded-full px-4 py-2 text-sm font-bold disabled:opacity-50">
             Compare
           </button>
         </div>
@@ -329,7 +329,7 @@ const Section = memo(function Section({ first, corner, name, items, pick, holds,
   // first has no header there (its chip is its name), and a later one's is only its name, which scrolls away: a jump lands past it.
   const bare = corner !== undefined && !legend && !holds?.length;
   const sortButton = (
-    <Tip bare text={changed ? `Sort & filter: ${chip}` : 'Sort & filter'}><button type="button" onClick={() => setSheet(true)} aria-label="Sort and filter" className="relative grid size-7 place-items-center rounded-full text-muted hover:bg-card-2 hover:text-ink">
+    <Tip bare text={changed ? `Sort & filter: ${chip}` : 'Sort & filter'}><button type="button" onClick={() => setSheet(true)} aria-label="Sort and filter" className="tap relative grid size-7 place-items-center rounded-full text-muted hover:bg-card-2 hover:text-ink">
       <SlidersHorizontal size={16} aria-hidden="true" />
       {/* Yellow: the player's own choice is on. */}
       {changed && <span className="absolute right-0.5 top-0.5 size-2 rounded-full bg-signal ring-2 ring-card" aria-hidden="true" />}
@@ -371,7 +371,7 @@ const Section = memo(function Section({ first, corner, name, items, pick, holds,
               return (
                 <Tip key={d.key} bare text={on ? (sort.endsWith(':worst') ? `${d.label}, worst first. Tap for the usual order` : `${d.label}, best first. Tap for worst first`) : `Sort by ${d.label}`}>
                   <button type="button" onClick={() => sortBy(d.key)} aria-pressed={on} aria-label={`Sort by ${d.label}`}
-                    className={'h-6 w-8 rounded-md text-[10px] font-bold ' + ROOM[room] + (on ? ' bg-ink text-white' : ' text-muted hover:bg-card-2 hover:text-ink')}>
+                    className={'tap h-6 w-8 rounded-md text-[10px] font-bold ' + ROOM[room] + (on ? ' bg-ink text-white' : ' text-muted hover:bg-card-2 hover:text-ink')}>
                     {statAbbr(d.label)}{on && (sort.endsWith(':worst') ? '↑' : '↓')}
                   </button>
                 </Tip>
