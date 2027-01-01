@@ -289,6 +289,7 @@ Small on purpose:
 - **Dropdowns** (32 to 36 px): the phone's own control can't hold a room, and a taller one would show.
 - **The pinned row of Blocks**: 40 px, the whole height of the row.
 - **The Workshop's view switch**: 44 px tall but 28 wide. Spaced out, it cut the Page's name to "Every…". Words instead of icons would settle it.
+- **The bell**: 44 px tall, 36 wide, with the hammer and your picture on either side. **The inbox page's Keep and Clear** (32 px, 2 px apart) and **a video's Report and Pin** aren't done yet.
 - **Map pins and the letter rail.**
 
 ## With a keyboard (2026-12-31)

@@ -7,9 +7,9 @@ const GAME = 'fortunes-weave';
 test.beforeEach(({}, info) => { test.skip(info.project.name !== 'phone', 'touch screens only'); });
 
 /** What stays small on purpose (docs/app-design.md says why): a map's pins, the letter rail (dragged), the pinned row of Blocks (40 px, the
- *  row's own height), dropdowns (the phone's own control can't hold a room), names and words in a line of text, a card's tags, chips in a sheet's cells, the Workshop's view switch (44 px tall,
+ *  row's own height), dropdowns (the phone's own control can't hold a room), names and words in a line of text, a card's tags, chips in a sheet's cells, the bell (44 px tall, 36 wide, between two others), the Workshop's view switch (44 px tall,
  *  28 wide: more would cut the Page's name). */
-const SMALL = '[data-pin], .leaflet-container, [aria-label="Jump to a letter"], .block-tab, select, a[href^="/u/"], .decoration-dotted, p .underline, [data-tag-pill], [data-match], [aria-label="Show"] > span > [role="tab"], .bar-path [aria-current="page"]';
+const SMALL = '[data-pin], .leaflet-container, [aria-label="Jump to a letter"], .block-tab, select, a[href^="/u/"], .decoration-dotted, p .underline, [data-tag-pill], [data-match], [aria-label="Show"] > span > [role="tab"], .bar-path [aria-current="page"], header [aria-label^="Inbox"]';
 
 const small = (page: Page, root = 'body') => page.evaluate(([root, SMALL]) => {
   const out = new Set<string>();
@@ -70,7 +70,7 @@ const taken = (page: Page) => page.evaluate(() => {
 const PAGES = ['', '/forums', '/forum', '/units', '/units?e=units.anna', '/items', '/classes', '/last-chances', '/party', '/guides', '/workshop'];
 for (const path of PAGES) {
   test(`every control on ${path || 'the home'} takes 44 px`, async ({ page }) => {
-    if (path === '/workshop') await fakeSignIn(page, 90);
+    if (path === '/workshop' || path === '/units') await fakeSignIn(page, 90);
     await page.goto(`/g/${GAME}${path}`);
     await page.waitForLoadState('networkidle').catch(() => {});
     await page.waitForTimeout(800);

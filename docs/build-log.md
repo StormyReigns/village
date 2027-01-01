@@ -3,6 +3,17 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-31: Easier to tap, plainer words, and forums that lead with talk (the experience audit's fixes)
+
+- **Small controls on a phone take a 44 px touch**, looking as they did. What stays small, and why: docs/app-design.md, "Tap room". A test measures 11 screens.
+- **A sent report says so**: the thank-you was written but taken off the page at once. It now stays 6 seconds, on messages and suggestions.
+- **Players' words**: the reply box, the chat search, a section's feedback, How it works, the inbox and profiles say list, section and suggestion. A chat with unsent words says "Unsent". The Workshop's own tools keep Block and Draft.
+- **A forum leads with what people said**: a starter nobody has answered sits under it all, without a pin, two at most under All. "Busy now" looks back 14 days when the last 3 have nothing.
+- **Gone**: the line "It shows in the main chat too.", the pin on unanswered starters, and the word Block in most players' paths.
+- **Areas**: small controls across the game app, forums and Workshop; shared: `Chat.tsx`, `bits.tsx`, `Workshop.tsx`, `ScrollRow.tsx`, `ShareButton.tsx`, `forum.ts`, `usePins.ts`, `usePosts.ts`, `parts.tsx`, `inbox.ts`. **Migrations**: none. **Specs**: docs/app-design.md, docs/chat.md, docs/forums.md "Pins".
+- **Checked**: `npm test`, the build, and 15 browser specs on a built copy. The full browser suite waits for its turn.
+- **Open, for Matt**: reporting while signed out, the message menu behind a hold, "Village talk" against "Village forum", Village talk's topic "Blocks", and starter questions as suggestions in the new-post box.
+
 ## 2026-12-31: Recipes: a list you read without opening (Build 83, backlog 44)
 
 - **A Checklist can show as recipes**: a picture grid where each tile says its number, name, what it needs and what it gives. The card adds the large picture and how to make it.

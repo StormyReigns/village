@@ -1279,7 +1279,7 @@ function DraftCard({ draft, place, routes, me, chatCount, onChat, live, startOpe
             ? <span className="px-2 text-xs font-bold text-muted">Reported</span>
             : <Tip text="Report spam, rudeness or a hidden spoiler">
                 <button onClick={() => setReporting(!reporting)} aria-expanded={reporting}
-                  className="grid size-8 place-items-center rounded-full text-muted hover:bg-card hover:text-berry">
+                  className="tap grid size-8 place-items-center rounded-full text-muted hover:bg-card hover:text-berry">
                   <Flag size={15} aria-hidden="true" /><span className="sr-only">Report</span>
                 </button>
               </Tip>)}
@@ -1352,7 +1352,7 @@ function ProposalCard({ draft, me, chatCount, onChat, live, startOpen, piece, ba
             ? <span className="px-2 text-xs font-bold text-muted">Reported</span>
             : <Tip text="Report spam or rudeness">
                 <button onClick={() => setReporting(!reporting)} aria-expanded={reporting}
-                  className="grid size-8 place-items-center rounded-full text-muted hover:bg-card hover:text-berry">
+                  className="tap grid size-8 place-items-center rounded-full text-muted hover:bg-card hover:text-berry">
                   <Flag size={15} aria-hidden="true" /><span className="sr-only">Report</span>
                 </button>
               </Tip>)}

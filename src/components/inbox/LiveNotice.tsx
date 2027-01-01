@@ -37,7 +37,7 @@ export function LiveNotice({ items, ctx, plain, onSeen }: {
 
   return (
     <div role="status" className="surface pop absolute right-0 top-full z-40 mt-2 w-[min(22rem,calc(100vw-2rem))] rounded-2xl p-4 text-sm text-ink">
-      <button onClick={() => onSeen(ids)} aria-label="Close" className="absolute right-2 top-2 grid size-8 place-items-center rounded-full text-muted hover:bg-card-2 hover:text-ink">
+      <button onClick={() => onSeen(ids)} aria-label="Close" className="absolute right-2 top-2 grid size-8 place-items-center rounded-full text-muted pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5 hover:bg-card-2 hover:text-ink">
         <X size={16} aria-hidden="true" />
       </button>
       <p className="flex items-center gap-1.5 pr-8 text-xs font-bold uppercase tracking-wide text-leaf">

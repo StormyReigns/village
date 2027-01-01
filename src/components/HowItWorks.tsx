@@ -112,7 +112,7 @@ export function MarketDayButton({ className = 'inline-flex' }: { className?: str
       {open && (
         <Sheet onClose={() => setOpen(false)}>
           <p className="rounded-2xl bg-sun-soft px-4 py-3 text-sm">
-            <span className="font-bold text-sun">Market Day</span> is the village&apos;s weekly release day: every Sunday, the Drafts villagers
+            <span className="font-bold text-sun">Market Day</span> is the village&apos;s weekly release day: every Sunday, the suggestions villagers
             have checked are reviewed and published to the app.
           </p>
           <div className="mt-5"><HowItWorks /></div>
