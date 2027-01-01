@@ -14,7 +14,8 @@ import { blockLinks, withLinkMentions } from '@/lib/entry-links';
 import { getShareInfo } from '@/lib/share-card';
 import { withVersion } from '@/lib/share-version';
 import { cardPath } from '@/lib/share-embed';
-import { pageMeta } from '@/lib/page-meta';
+import { pageMeta, withCard } from '@/lib/page-meta';
+import { pageCard } from '@/lib/page-cards';
 import { shareFacts } from '@/lib/share-facts';
 import { EntryWords, ListsLater } from '@/components/app/EntryWords';
 import { FRESH } from '@/lib/fresh';
@@ -40,7 +41,11 @@ async function find(params: PageProps<'/g/[game]/[page]/[item]'>['params']) {
 
 export async function generateMetadata({ params, searchParams }: PageProps<'/g/[game]/[page]/[item]'>): Promise<Metadata> {
   const { game: gameId, page: pageId, item } = await params;
-  if (item === FRESH) return pageId === FRESH ? homeMeta({ params, searchParams }) : pageId === 'credits' ? buildersMeta({ params, searchParams }) : appPageMeta({ params, searchParams });
+  if (item === FRESH) {
+    if (pageId === 'credits') return buildersMeta({ params, searchParams });
+    return pageId === FRESH ? withCard(await homeMeta({ params, searchParams }), pageCard('g', gameId, 'app').url)
+      : withCard(await appPageMeta({ params, searchParams }), pageCard('g', gameId, 'page', pageId).url);
+  }
   // Everything the preview says comes from one place (src/lib/share-card.ts), shared with the card
   // picture and Discord's embed: spoiler-safe, dated, and under Discord's length limit.
   const info = await getShareInfo(gameId, pageId, item);

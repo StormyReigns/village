@@ -12,6 +12,8 @@ interface Kept { names: TextName[] | null; at: number; /** They came, or couldn'
 const kept = new Map<string, Kept>();
 const listeners = new Set<() => void>();
 const AGAIN_MS = 10 * 60_000;
+/** The made-up Pages under /lab: no game, so no names but their own. */
+const SAMPLE = 'lab';
 
 function load(gameId: string) {
   const had = kept.get(gameId);
@@ -29,7 +31,7 @@ const listen = (l: () => void) => { listeners.add(l); return () => { listeners.d
 export function useGameNames(gameId: string, page: Page): { names: TextName[]; settled: boolean } {
   const all = useSyncExternalStore(listen, () => kept.get(gameId)?.names ?? null, () => null);
   const settled = useSyncExternalStore(listen, () => kept.get(gameId)?.settled ?? false, () => false);
-  useEffect(() => load(gameId), [gameId]);
+  useEffect(() => { if (gameId !== SAMPLE) load(gameId); }, [gameId]);
   const own = useMemo(() => entryLinks(gameId, [page]), [gameId, page]);
-  return { names: all ?? own, settled };
+  return { names: all ?? own, settled: settled || gameId === SAMPLE };
 }

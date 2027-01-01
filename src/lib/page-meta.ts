@@ -47,5 +47,11 @@ export function pageMeta({ title, shared = title, line, at, picture, game, unlis
   };
 }
 
+/** The same words with a picture at its own address, for a page drawn away from the opengraph-image file beside it (src/lib/fresh.ts). */
+export const withCard = (meta: Metadata, url: string): Metadata => {
+  const images = [{ url, ...CARD, alt: 'A Village card', type: 'image/png' }];
+  return meta.openGraph ? { ...meta, openGraph: { ...meta.openGraph, images }, twitter: { ...meta.twitter, images } } : meta;
+};
+
 /** A page nobody pastes and no search engine should have: signing in, your own profile, the staff room, the samples. */
 export const privateMeta = (title: string): Metadata => ({ title, robots: { index: false, follow: false } });
