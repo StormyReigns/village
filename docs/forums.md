@@ -50,6 +50,7 @@ chat, in place of the bubble's sheet (Build 36). **Code:** `src/components/forum
 - **Yours is one question** (Build 77, slice 2; three steps before): `my_chats` says which chats, what's new and aimed at you, what each is about, its latest words and the names in
   them. Only a chat about a shared map or a sheet, or a tag of something other than an entry, is asked about after. Your saved chats are read when you open Saved.
   Chats you're only tagged in: as many as the list asks for (60), unread first and then the newest tag.
+  Of everything, the 60 last spoken in, except that a chat with an unread tag or reply always gets in before one without. They're shown newest first either way.
 - **When Yours is read again** (Build 77): when the bubble's number moves, a live line says something was said in a chat you follow or about you, you read something here, or
   you come back to the tab; and every 5 minutes besides. Not when the number is merely counted: that read the list twice on opening and again each minute. So a chat you
   posted in but don't follow, which no line carries, can show new words up to 5 minutes late while you watch the list (1 before).

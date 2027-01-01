@@ -83,7 +83,8 @@ language sql stable set search_path = public as $$
            a.username, a.display_name, a.avatar_url, t.key as topic, t.name as topic_name, t.kind as topic_kind,
            pin.created_at as pinned_at, pin.starter, said.replies, l.created_at as last_at, l.name as last_by,
            (select count(*) from public.chat_reactions r where r.message_id = m.id)::int as reactions,
-           exists (select 1 from public.chat_answers b where b.post_id = m.id) as answered
+           exists (select 1 from public.chat_answers b where b.post_id = m.id and not (p_player and exists (select 1 from public.chat_messages o
+             where o.id = b.message_id and o.author_id between '5eed0000-0000-4000-8000-000000000000' and '5eed0000-0000-4000-8000-ffffffffffff'))) as answered
     from (select id from newest union select id from spoken union select id from pins) k
     join public.chat_messages m on m.id = k.id
     left join pins pin on pin.id = m.id
@@ -189,7 +190,8 @@ language sql stable set search_path = public as $$
       ) m
       where m.removed_at is null and m.scope = c.scope and m.game_id is not distinct from c.game_id
     ) s on true
-    order by coalesce(s.last_at, c.since) desc, coalesce(s.last_id, c.told_id) desc nulls last
+    -- Who gets in: what's unread and aimed at you first, since the bubble counts it. They're still given newest first (the last line).
+    order by coalesce(c.fresh, 0) > 0 desc, coalesce(s.last_at, c.since) desc, coalesce(s.last_id, c.told_id) desc nulls last
     limit least(greatest(coalesce(max_rows, 50), 1), 200)
   )
   select l.scope, l.game_id, l.thread_key, l.follow, l.posted, l.last_read_id, l.unread, l.last_id, l.last_at,

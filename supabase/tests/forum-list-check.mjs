@@ -100,7 +100,8 @@ for (let i = 0; i < 260; i++) { const [thread_key, linked_draft_id = null] = pic
 for (let i = 0; i < 30; i++) say({ scope: 'game', game_id: 'gone', thread_key: pick([null, `card:${card(4)}`, 'block:units']), created_at: ago(50 - i) });
 await put('chat_messages', messages);
 await put('chat_reactions', [...new Map(Array.from({ length: 500 }, () => ({ message_id: pick(messages).id, profile_id: pick([...real, ...seeds]), emoji: pick(['👍', '🔥']) })).map((r) => [Object.values(r).join(), r])).values()]);
-await put('chat_answers', posts.filter((_, i) => i % 5 === 0).flatMap((p) => { const r = messages.find((m) => m.thread_key === p.thread_key && m.id !== p.id); return r ? [{ post_id: p.id, message_id: r.id, game_id: p.game_id }] : []; }));
+const answers = posts.filter((_, i) => i % 5 === 0).flatMap((p) => { const r = messages.find((m) => m.thread_key === p.thread_key && m.id !== p.id); return r ? [{ post_id: p.id, message_id: r.id, game_id: p.game_id }] : []; });
+await put('chat_answers', answers);
 await put('pinned_posts', posts.filter((_, i) => i % 9 === 0).map((p, i) => ({ message_id: p.id, key: i % 2 ? `starter-${i}` : null, scope: p.scope, game_id: p.game_id, created_at: ago(i * 7 + 1), pinned_by: MOD, unpinned_at: i % 5 === 4 ? ago(1) : null })));
 // Everybody follows, has posted in, left and been tagged in a bit of everything.
 const spots = [...new Map(messages.map((m) => [[m.scope, m.game_id, m.thread_key].join('|'), { scope: m.scope, game_id: m.game_id, thread_key: m.thread_key }])).values()];
@@ -131,7 +132,7 @@ async function listBefore(who, scope, game, days, player) {
   const words = (await rows(who, `select m.id, m.thread_key, m.created_at, m.author_id, p.username, p.display_name from public.chat_messages m left join public.profiles p on p.id = m.author_id where ${place} and m.thread_key like 'post:%' and m.removed_at is null order by m.id desc`)).filter((r) => !player || !isSeed(r.author_id));
   const root = `select m.id, m.body, m.spoiler, m.created_at, m.author_id, m.scope, m.game_id, to_jsonb(p) as author,
     (select jsonb_build_object('key', t.key, 'name', t.name, 'kind', t.kind) from public.chat_topics t where t.id = m.topic_id) as topic,
-    (select count(*)::int from public.chat_reactions r where r.message_id = m.id) as reactions, (select a.message_id from public.chat_answers a where a.post_id = m.id) as answer
+    (select count(*)::int from public.chat_reactions r where r.message_id = m.id) as reactions, (select a.message_id from public.chat_answers a where a.post_id = m.id ${player ? `and not exists (select 1 from public.chat_messages o where o.id = a.message_id and o.author_id::text like '5eed0000-%')` : ''}) as answer
     from public.chat_messages m left join public.profiles p on p.id = m.author_id where ${place} and m.removed_at is null`;
   const pins = one ? await rows(who, `select message_id, created_at, key from public.pinned_posts where scope = '${scope}' and game_id is not distinct from ${s(game)}`) : [];
   const since = days ? Date.now() - days * 86400000 : 0, hide = player ? `and m.author_id::text not like '5eed0000-%'` : '';
@@ -179,6 +180,18 @@ for (const scope of ['everywhere', 'elsewhere']) {
   is(await has(false) && !await has(true), `${scope}, 14 days: a post only a made-up villager answered is there for staff, and not as a player sees it`);
 }
 await db.exec(`delete from public.chat_messages where id = 900000; update public.chat_messages set created_at = '${quiet.created_at}' where id = ${quiet.id}`);
+
+// Nor is a best answer of theirs an answer: a player isn't given it.
+await db.exec(`set session_replication_role = replica; delete from public.chat_answers where post_id = ${quiet.id}`);
+for (const [n, by, sees] of [[900001, seeds[0], false], [900002, P1, true]]) {
+  await put('chat_messages', [{ id: n, scope: 'game', game_id: 'fw', thread_key: quiet.thread_key, kind: 'chat', body: 'Best', author_id: by, created_at: ago(1), spoiler: false }]);
+  await put('chat_answers', [{ post_id: quiet.id, message_id: n, game_id: 'fw' }]);
+  const said = async (player) => (await list(ADMIN, 'game', 'fw', null, player)).posts.find((p) => p.id === quiet.id).answered;
+  is(await said(false) === true && await said(true) === sees, sees ? 'a villager\'s best answer is one for everybody' : 'a made-up villager\'s best answer is one for staff, and not as a player sees it');
+  await db.exec(`delete from public.chat_answers where post_id = ${quiet.id}; delete from public.chat_messages where id = ${n}`);
+}
+await put('chat_answers', answers.filter((a) => a.post_id === quiet.id));
+await db.exec('set session_replication_role = origin');
 
 // What must never be in it, said plainly, whatever the old reads did.
 const gone = new Set(messages.filter((m) => m.removed_at).map((m) => m.id)), made = new Set(messages.filter((m) => isSeed(m.author_id)).map((m) => m.id));
@@ -255,12 +268,14 @@ for (const [who, name] of PEOPLE.slice(1)) {
   is(now.length > 20 && only.size > 2 && times.every((t, i) => !i || times[i - 1] >= t), '...newest first', times.slice(0, 5));
   is(!now.some((c) => gone.has(c.last_id) && c.last) && !now.some((c) => c.root && gone.has(Number(c.thread_key.slice(5)))), '...with nothing removed in it');
 }
+/** The 5 that get in, in the order they came. */
+const given = (l) => { const to = new Set([...l.filter((c) => c.fresh), ...l.filter((c) => !c.fresh)].slice(0, 5)); return l.filter((c) => to.has(c)); };
 // Asked for 5: every chat of theirs is in the running, but only 5 they're just tagged in, unread first and then the newest tag.
 for (const who of [P1, MOD, ADMIN]) {
   const told = await q(`select scope, game_id, thread_key, max(message_id) as last, bool_or(read_at is null) as fresh from (select * from public.chat_mentions where profile_id = '${who}' order by message_id desc limit 200) t group by 1, 2, 3`);
   const tag = new Map(told.map((r) => [keyOf(r), r])), every = await rows(who, 'select * from public.my_chats(200)'), tagOnly = (c) => c.follow === null && !c.posted;
   const first = new Set(every.filter(tagOnly).sort((a, b) => Number(tag.get(keyOf(b)).fresh) - Number(tag.get(keyOf(a)).fresh) || tag.get(keyOf(b)).last - tag.get(keyOf(a)).last).slice(0, 5).map(keyOf));
-  same(await rows(who, 'select * from public.my_chats(5)'), every.filter((c) => !tagOnly(c) || first.has(keyOf(c))).slice(0, 5), `asked for 5, it gives the 5 newest, of all theirs and 5 of ${every.filter(tagOnly).length} only tagged in`);
+  same(await rows(who, 'select * from public.my_chats(5)'), given(every.filter((c) => !tagOnly(c) || first.has(keyOf(c)))), `asked for 5, it gives the 5 newest, unread tags before the rest, of all theirs and 5 of ${every.filter(tagOnly).length} only tagged in`);
 }
 const strangers = await rows(STRANGER, 'select * from public.my_chats(200)');
 is(!strangers.some((c) => JSON.stringify(c).includes('5eed0000')&& c.names?.people.some((p) => isSeed(p.id))) && strangers.every((c) => !c.last_id || !made.has(c.last_id) || !c.last), 'a stranger is given no made-up villager\'s words or name');
@@ -312,6 +327,11 @@ await db.exec(`set session_replication_role = replica; insert into auth.users (i
   where m.game_id = 'big-spoken' and m.topic_id is not null and m.removed_at is null order by m.id limit 300; set session_replication_role = origin;`);
 const called = await rows(id(50), 'select * from public.my_chats(60)'), looked = await q(`select thread_key, read_at is null as fresh from public.chat_mentions where profile_id = '${id(50)}' order by message_id desc limit 200`);
 const due = [...looked.filter((r) => r.fresh), ...looked.filter((r) => !r.fresh)].slice(0, 60).map((r) => r.thread_key).sort();
+// The same person follows 70 chats busier than the ones that call them.
+await db.exec(`set session_replication_role = replica; insert into public.chat_thread_marks (profile_id, scope, game_id, thread_key, follow, posted, last_read_id)
+  select '${id(50)}', m.scope, m.game_id, m.thread_key, 'self', false, 99999999 from public.chat_messages m where m.game_id = 'big-words' and m.topic_id is not null and m.author_id::text not like '5eed0000-%' order by m.id desc limit 70; set session_replication_role = origin;`);
+const busy = await rows(id(50), 'select * from public.my_chats(60)'), unread = looked.filter((r) => r.fresh).length, times = busy.map((c) => Date.parse(c.last_at));
+is(unread > 5 && busy.length === 60 && busy.filter((c) => c.fresh).length === unread && times.every((t, i) => !i || times[i - 1] >= t), `following 70 busier chats, all ${unread} with an unread tag still get in, and the list is newest first`, busy.map((c) => [c.fresh, c.last_at]));
 is(called.length === 60 && isDeepStrictEqual(called.map((c) => c.thread_key).sort(), due), 'called into 300 chats and asking for 60: the unread ones, then the newest', { now: called.length, due: due.length });
 
 // 5. The limits' SQL, run again ------------------------------------------------------------------------------------------------------
