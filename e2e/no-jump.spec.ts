@@ -1,10 +1,10 @@
 import { test, expect, type Page } from '@playwright/test';
 import { fakeSignIn, watch } from './helpers';
 
-// Nothing moves once it's drawn (CLAUDE.md, "Motion and loading"; src/lib/first-draw.ts): the front door of a game and of the forums, for
-// someone new, someone who's been here, and someone signed in. Answers come late, as on a phone, so what has no place held shows. What moved,
+// Nothing moves once it's drawn (CLAUDE.md, "Motion and loading"; src/lib/first-draw.ts): the front door of a game and of the forums, a long
+// Page and an entry's own address, for someone new, someone who's been here, and someone signed in. Answers come late, as on a phone, so what has no place held shows. What moved,
 // and for made-up villagers with chats: scripts/perf-shift.mjs.
-const GAME = '/g/fortunes-weave', PAGES = [GAME, '/forums', `${GAME}/forums`];
+const GAME = '/g/fortunes-weave', LISTS = [`${GAME}/items`, `${GAME}/items/silver-shield`, '/g/ocarina-of-time/items'], PAGES = [GAME, '/forums', `${GAME}/forums`, ...LISTS];
 /** Under 0.1 is good, over 0.25 is poor (Google's yardstick). */
 const MOST = 0.1;
 
@@ -16,7 +16,7 @@ async function shift(page: Page, path: string) {
   });
   await page.route('**/rest/v1/**', async (r) => { await new Promise((ok) => setTimeout(ok, 250)); await r.fallback().catch(() => {}); });
   await page.goto(path);
-  await expect(path === GAME ? page.locator('section[aria-labelledby="just-built"]') : page.locator('[data-forum-row] time').first()).toBeVisible({ timeout: 20_000 });
+  await expect(LISTS.includes(path) ? page.locator('.items-section [data-entry]').first() : path === GAME ? page.locator('section[aria-labelledby="just-built"]') : page.locator('[data-forum-row] time').first()).toBeVisible({ timeout: 20_000 });
   await expect(page.locator('main .shimmer:visible')).toHaveCount(0, { timeout: 20_000 });
   await page.waitForTimeout(500);
   return page.evaluate(() => (window as unknown as { moved: number }).moved);

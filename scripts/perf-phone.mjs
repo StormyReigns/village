@@ -68,7 +68,7 @@ async function jump(page, href, ready) {
       const stop = t0 + 15000;
       const tick = () => {
         const h = document.querySelector(ready.sel);
-        const ok = location.pathname === href && h && (!ready.text || h.textContent.includes(ready.text)) && !document.querySelector('main .animate-pulse');
+        const ok = location.pathname === href && h && (!ready.text || h.textContent.includes(ready.text)) && !document.querySelector('main .animate-pulse, main [data-page-place]');
         if (ok) res(performance.now()); else if (performance.now() > stop) res(null); else requestAnimationFrame(tick);
       };
       tick();

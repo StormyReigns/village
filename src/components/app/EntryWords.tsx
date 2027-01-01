@@ -26,7 +26,7 @@ export function EntryWords({ name, facts }: { name: string; facts: ShareFacts })
  * entries, and the Page itself has them, as links. On a Page that waits for the player's route it's the whole Page. Reading the address
  * with Next's own hook keeps it out of a saved page; an entry's page isn't saved, so there it's left out by hand.
  */
-export function ListsLater({ children }: { children: ReactNode }) {
+export function ListsLater({ place, children }: { /** What holds its place (PagePlace). */ place: ReactNode; children: ReactNode }) {
   useSearchParams();
-  return useTakenOver() ? children : <div className="mt-3 h-96 animate-pulse rounded-2xl bg-card" />;
+  return useTakenOver() ? children : place;
 }

@@ -6,6 +6,7 @@ import { browserClient } from '@/lib/supabase/browser';
 import { myChatCounts } from '@/lib/chat-data';
 import { unreadReports } from '@/components/inbox/unread';
 import { useViewAsSetting } from '@/components/viewAs';
+import { YOURS_NONE } from '@/lib/whose';
 
 // The number on the header's bubble (Build 29, docs/forums.md): tags, replies to you, and new posts in chats you follow,
 // as the database counts them (my_chat_counts), never general talk. One copy for the whole page however many headers it
@@ -76,6 +77,8 @@ function start(me: string): () => void {
       .order('updated_at', { ascending: false }).limit(WATCHED);
     if (over || error) return;
     const keys = [...new Set((data ?? []).map((r) => r.thread_key as string))].sort().join(',');
+    // For the forum home's first draw.
+    try { if (keys) localStorage.removeItem(YOURS_NONE); else localStorage.setItem(YOURS_NONE, '1'); } catch { /* it's guessed */ }
     if (line && keys === watching) return;
     if (line) db.removeChannel(line);
     watching = keys;

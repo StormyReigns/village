@@ -2,6 +2,7 @@ import type { Page } from '@/data/pages';
 import { canMiss } from './deadline.ts';
 import { SIGN_IN } from './shelf.ts';
 import { startsOver } from './starts-over.ts';
+import { YOURS_NONE } from './whose.ts';
 
 // What a page is before its code has run. Its HTML is the same for everyone and is drawn for someone new; what only this device knows (been here,
 // signed in) is marked on it by a small script as it arrives, so the right places are held and nothing moves once the code has
@@ -29,6 +30,8 @@ export const homeScript = (gameId: string) => script(
 
 /** How tall Yours was on this device, in pixels, and how wide the screen was: what it's given while it loads. */
 export const YOURS_KEPT = 'village:yours-tall';
+/** Yours with no chats in it (YOURS_NONE): its one line, till it's been measured. */
+const ONE_LINE = '7.375rem';
 /** The forum home: `data-in` for someone signed in, unless they're a moderator seeing it as a visitor. */
 export const forumsScript = script(
-  `if(i&&s.getItem('village:view-as')!=='visitor'){d.in='';var y=j('${YOURS_KEPT}');if(y&&y.w===innerWidth)document.currentScript.parentElement.style.setProperty('--yours-tall',Number(y.h)+'px')}`);
+  `if(i&&s.getItem('village:view-as')!=='visitor'){d.in='';var y=j('${YOURS_KEPT}'),h=y&&y.w===innerWidth?Number(y.h)+'px':s.getItem('${YOURS_NONE}')&&'${ONE_LINE}';if(h)document.currentScript.parentElement.style.setProperty('--yours-tall',h)}`);

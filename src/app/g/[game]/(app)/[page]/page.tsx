@@ -9,6 +9,7 @@ import { classKin } from '@/lib/class-fit';
 import { PageView } from '@/components/app/PageView';
 import { PageIndex } from '@/components/app/EntryAnchor';
 import { ListsLater } from '@/components/app/EntryWords';
+import { PagePlace } from '@/components/app/PagePlace';
 import { mapMentions, movedPagePath, sharePath } from '@/data/pages/links';
 import { blockLinks, withLinkMentions } from '@/lib/entry-links';
 import { shadeHex } from '@/lib/shades';
@@ -38,7 +39,7 @@ export async function generateMetadata({ params }: PageProps<'/g/[game]/[page]'>
 // One Page of the game app. The URL is read inside <Suspense> so navigation is instant.
 export default function AppPage({ params, searchParams }: PageProps<'/g/[game]/[page]'>) {
   return (
-    <Suspense fallback={<div className="mt-3 h-96 animate-pulse rounded-2xl bg-card" />}>
+    <Suspense fallback={<PagePlace />}>
       <Loaded params={params} searchParams={searchParams} />
     </Suspense>
   );
@@ -75,7 +76,7 @@ async function Loaded({ params, searchParams }: { params: PageProps<'/g/[game]/[
   return (
     <>
       <PageIndex gameId={game.id} page={page} />
-      <Suspense fallback={<div className="mt-3 h-96 animate-pulse rounded-2xl bg-card" />}><ListsLater>{view}</ListsLater></Suspense>
+      <Suspense fallback={<PagePlace page={page} />}><ListsLater place={<PagePlace page={page} />}>{view}</ListsLater></Suspense>
     </>
   );
 }

@@ -3,6 +3,15 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2027-01-01: Items and an entry's own address stay put too (no-jump-2)
+
+- **Shift** at phone width, slowed 4x, on a dev server: Items 0.18 to 0.00, an item from its own address 0.11 to 0.00, Units 0.04 to 0.03 at most. The forum home for someone signed in with no chats, 0.32 to 0.04. To be measured again on a built copy.
+- **Items**: a section not drawn yet was guessed at one height for all, so the next one's name showed for a moment, then left. It's guessed from its rows now.
+- **A Page on its way** has its own color and shape (`PagePlace`). **Gone**: the gray box there, which sat lower than the Page.
+- **Areas**: new `PagePlace.tsx`; `EntryWords.tsx`, `Items.tsx`, the Page and entry routes; shared: `badge.ts`, `whose.ts`, `first-draw.ts`, `globals.css`, `fantasy.css`, `perf-phone.mjs`, `perf-shift.mjs`. **Migrations**: none. **Spec**: docs/app-design.md, "Nothing moves once it's drawn".
+- **Checked**: types, unit tests, and the specs of Items, Pages, the Page search, the forum home and `no-jump` on a dev server. The full suite waits for its turn.
+- **Open**: signing in for the first time straight onto the forum home, with no chats, still jumps once. Scrolling down Items isn't timed again yet (`perf-items-scroll`, on a built copy).
+
 ## 2027-01-01: Several maps in one Block, and Map in Add Block (Build 80b-1)
 
 - **A Block can have up to 8 maps**, with a row of their names over the map: the town, the cave under it. Pins, groups, zones and cards follow the map showing. Search, and a link to a place, turn to its map by themselves. With one map nothing changed.
@@ -55,7 +64,6 @@ earlier builds are in git and in each spec.
 - **Areas**: new `first-draw.ts`, `scripts/perf-shift.mjs`, `e2e/no-jump.spec.ts`; `HomeNext.tsx`, `JustBuilt.tsx`, `ForumsHome.tsx`, `PartyHome.tsx`; shared: `PageView.tsx`, `BuilderName.tsx`, `useStored.ts`, `entries.ts`, `play-store.ts`, `shelf.ts`. **Migrations**: none. **Spec**: docs/app-design.md, "Nothing moves once it's drawn".
 - **On a built copy** the forum home was still empty until its code ran: it read the clock even with no posts, and a page built ahead leaves out whatever does. It no longer does (found on train I).
 - **Checked**: types, unit tests, and the specs of the home, credit, the planner and the forum home on a dev server. The full suite waits for its turn.
-- **Open**: Items and an entry's own address (audit A9-1) aren't looked at yet.
 
 ## 2027-01-01: Small fixes 6 (backlog 47 to 50)
 

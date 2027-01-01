@@ -128,8 +128,9 @@ tap or two away.
 - Retired with the redesign: cards, metal tiles and icon rows chosen by count, sideways strips, the Tiles / List /
   Compare switch, "On the tile", standout badges and grouping by any tag.
 
-**Long jumps** (looked into 2027-01-01): a section that hasn't been on screen has a guessed height (30rem, `content-visibility: auto`), and the
-real ones are often several times that. So one bare `scrollIntoView` lands by the guess, the sections then grow, and the row can end 280 to
+**Long jumps** (looked into 2027-01-01): a section that hasn't been on screen has a guessed height (`content-visibility: auto`). It was 30rem for any, and the
+real ones are often several times that; since later that day it's 3.5rem a row, which is right for the long ones and a little short for the
+others (never too tall: the page would shrink under a jump). Measured with the old guess, one bare `scrollIntoView` lands by it, the sections then grow, and the row can end 280 to
 580 px below the screen: on a dev server, 5 of 12 tries into Weapons and magic. Nothing a player taps
 does a bare jump that far: the Page search (8 of 8, also at 4x slower), the Blocks' row and a link to a Block use `landOn` (`src/lib/land.ts`),
 which keeps putting itself right, and picking a tag landed right too (3 of 3, at full speed only). So nothing changed. A script that jumps does it twice, like `scripts/perf-my-play.mjs`; new code that jumps on
