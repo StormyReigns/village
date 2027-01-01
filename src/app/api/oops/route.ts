@@ -3,7 +3,7 @@ import { readOops } from '@/lib/oops';
 import { tellOfOops, visitorMaySend } from '@/lib/oops-server';
 
 // An error in somebody's browser (src/lib/oops-browser.ts), on its way to the team (docs/errors.md). Only from our own pages, only the few
-// short fields of an Oops, a few from one visitor. It reads no cookie, keeps nothing, and says nothing back.
+// short fields of an Oops, a few from one visitor. It reads no cookie, keeps nothing about who sent it, and says nothing back.
 
 const say = (status: number) => new Response(null, { status, headers: { 'cache-control': 'no-store' } });
 const MOST = 4000;

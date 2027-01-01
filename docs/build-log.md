@@ -3,6 +3,15 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2027-01-01: Trouble reaches the staff (Build 88)
+
+- **The Staff room has a "Trouble" line** for the ArchMods and the Admin: what broke on the live site in the last 14 days, on which page, how often, when last and in which deploy. It's the error that goes to Discord, cut down the same
+  way first. Nothing is taken away for it: it's one folded line, only there when something broke. One count for all of Vercel's servers now, instead of one each.
+- **A serious report is told in Discord**, in a channel of its own: that one is waiting, its reason and the link. Off until Matt sets `REPORTS_DISCORD_WEBHOOK` (docs/staff.md, "Serious reports").
+- **Areas**: new `serious*.ts`, `call-staff.ts`, `cron.ts`, `/api/serious`, `TroubleList.tsx`; shared: `oops-send.ts`, `oops-server.ts`, `StaffRoom.tsx`, the seven places a report is sent from, `vercel.json` (a timer every 10 minutes, which
+  needs the Pro plan), `package.json`, `.env.example`. **Migration**: `20270201000000_trouble.sql`. Matt hasn't run it. Before or after the code: without it nothing is kept, and nothing else changes.
+- **Specs**: docs/errors.md, docs/staff.md. **Open**: neither Discord message has been sent to a real channel yet.
+
 ## 2027-01-01: A game's forum doesn't jump as it opens (no-jump-3)
 
 - **A game's forum draws its list once**, when the posts and the Workshop's chats are both here. Since the posts got faster (Build 77, slice 2) they were drawn first, and the newer Workshop chats then pushed

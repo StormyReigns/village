@@ -23,6 +23,7 @@ import { ModLog } from './ModLog';
 import { ModTeam } from './ModTeam';
 import { OpenReports } from './OpenReports';
 import { DecidedConcerns, OpenConcerns } from './Concerns';
+import { TroubleList } from './TroubleList';
 
 // The Staff room (docs/staff.md, Matt 2026-11-22): three panels like the Workshop. Left: tools, the site's
 // numbers, what's waiting in each game, and links. Middle: the staff chat. Right: the site feed, everything
@@ -204,6 +205,8 @@ function Tools({ stats, me, onGames }: { stats: Stats | null; me: Villager; onGa
           </ul>
         )}
       </div>
+
+      {isArchMod(me) && <TroubleList ago={ago} />}
 
       <ModTeam me={me} />
 

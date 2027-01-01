@@ -1,5 +1,6 @@
 'use client';
 
+import { callStaff } from '@/lib/call-staff';
 import { useCallback, useEffect, useState } from 'react';
 import { catchUp } from '@/lib/catch-up';
 import { browserClient } from '@/lib/supabase/browser';
@@ -162,6 +163,7 @@ export function useQuestions(gameId: string, meId: string | null | undefined, li
     const db = browserClient();
     if (!db || !meId) return 'Sign in to report.';
     const { error } = await db.from('flags').insert({ question_id: questionId, reason, note: note.trim() || null, reporter_id: meId });
+    if (!error) callStaff(reason);
     return error ? plainError(error.message) : null;
   }, [meId]);
 

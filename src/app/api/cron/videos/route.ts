@@ -1,18 +1,18 @@
-import { createHash, timingSafeEqual } from 'node:crypto';
+import { fromTimer } from '@/lib/cron';
 import { refreshVideos } from '@/lib/youtube';
 import { serverDb, youTubeKey } from '@/lib/youtube-server';
 
 // The daily refresh of every video's numbers (docs/blocks/videos.md, "The daily refresh"). Vercel calls it once a day
 // (vercel.json, "crons") with CRON_SECRET; anyone else is turned away. How it went is in Vercel's logs.
+// It clears errors past their 14 days first (docs/errors.md).
 
 export const maxDuration = 60;
 
-const hash = (s: string) => createHash('sha256').update(s).digest();
-
 export async function GET(req: Request) {
-  const secret = process.env.CRON_SECRET?.trim();
-  if (!secret || !timingSafeEqual(hash(req.headers.get('authorization') ?? ''), hash(`Bearer ${secret}`))) return new Response('Not for visitors.', { status: 401 });
+  if (!fromTimer(req)) return new Response('Not for visitors.', { status: 401 });
   const key = youTubeKey(), db = serverDb();
+  const tidied = await db?.rpc('tidy_trouble');
+  if (tidied?.error) console.error('Old errors weren’t cleared:', tidied.error.message);
   if (!key || !db) {
     console.error('Videos refresh: YOUTUBE_API_KEY or SUPABASE_SECRET_KEY is missing.');
     return Response.json({ error: 'A key is missing on the server.' }, { status: 503 });

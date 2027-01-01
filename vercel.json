@@ -1,5 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "ignoreCommand": "bash scripts/vercel-ignore.sh",
-  "crons": [{ "path": "/api/cron/videos", "schedule": "20 9 * * *" }]
+  "crons": [{ "path": "/api/cron/videos", "schedule": "20 9 * * *" }, { "path": "/api/serious", "schedule": "*/10 * * * *" }]
 }

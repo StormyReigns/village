@@ -1,5 +1,6 @@
 'use client';
 
+import { callStaff } from '@/lib/call-staff';
 import { useCallback, useEffect, useState } from 'react';
 import { browserClient } from '@/lib/supabase/browser';
 import { useAccountLooked } from '@/components/useVillager';
@@ -127,6 +128,7 @@ export function useCommunities(gameId: string, meId: string | null) {
     const db = browserClient();
     if (!db || !meId) return 'Sign in first.';
     const { error } = await db.from('flags').insert({ community_id: id, reason, reporter_id: meId });
+    if (!error) callStaff(reason);
     if (error && error.code !== '23505') return error.code === 'P0001' ? error.message : 'Couldn’t send the report.';
     return null;
   }
