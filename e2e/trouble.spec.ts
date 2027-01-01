@@ -11,7 +11,10 @@ async function breakable(page: Page) {
     window.IntersectionObserver = class extends real {
       constructor(...a: ConstructorParameters<typeof IntersectionObserver>) {
         // Next's own, for its links, made before any page is: left alone.
-        if (a[1]?.rootMargin !== '200px' && !sessionStorage.getItem('mended')) throw new Error('A secret detail of what broke');
+        if (a[1]?.rootMargin !== '200px' && !sessionStorage.getItem('mended')) {
+          sessionStorage.setItem('broke', String(Number(sessionStorage.getItem('broke')) + 1));
+          throw new Error('A secret detail of what broke');
+        }
         super(...a);
       }
     };
@@ -35,7 +38,11 @@ test('a game’s Page that breaks keeps its frame and skin, and Try again brings
   await expect(trouble(page).getByRole('link', { name: "Back to Fortune's Weave" })).toHaveAttribute('href', '/g/fortunes-weave');
   await shoot(page, 'trouble-game');
   // Still broken: it says so again, and the second press loads the page anew.
+  // The first press has to have failed before it's mended, or it's the one that brings the page back.
+  const tries = () => page.evaluate(() => Number(sessionStorage.getItem('broke')));
+  const before = await tries();
   await trouble(page).getByRole('button', { name: 'Try again' }).click();
+  await expect.poll(tries, 'tried, and broke again').toBeGreaterThan(before);
   await saysSo(page);
   await mend(page);
   await trouble(page).getByRole('button', { name: 'Try again' }).click();

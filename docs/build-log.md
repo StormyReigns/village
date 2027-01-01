@@ -53,6 +53,7 @@ earlier builds are in git and in each spec.
 - **A first visit** reads "New to …?" and the route question at once: they're in the page's own HTML now.
 - **Gone**: the gray bar in place of the route question, and the signed-out flash of an empty "Yours".
 - **Areas**: new `first-draw.ts`, `scripts/perf-shift.mjs`, `e2e/no-jump.spec.ts`; `HomeNext.tsx`, `JustBuilt.tsx`, `ForumsHome.tsx`, `PartyHome.tsx`; shared: `PageView.tsx`, `BuilderName.tsx`, `useStored.ts`, `entries.ts`, `play-store.ts`, `shelf.ts`. **Migrations**: none. **Spec**: docs/app-design.md, "Nothing moves once it's drawn".
+- **On a built copy** the forum home was still empty until its code ran: it read the clock even with no posts, and a page built ahead leaves out whatever does. It no longer does (found on train I).
 - **Checked**: types, unit tests, and the specs of the home, credit, the planner and the forum home on a dev server. The full suite waits for its turn.
 - **Open**: Items and an entry's own address (audit A9-1) aren't looked at yet.
 

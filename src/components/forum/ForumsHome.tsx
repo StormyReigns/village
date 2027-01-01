@@ -73,11 +73,12 @@ export function ForumsHome({ from = null, times }: { /** The game it was opened 
   const order = useMemo(() => forumOrder(from, yourGames.map((g) => g.id), listed(games).map((g) => g.id), times), [from, yourGames, games, times]);
   // Not the ones in Yours, right beside it. Which those are is known first, so the list doesn't change under a finger.
   const known = me === null || yours.failed || yours.rows !== null;
-  // Talk that's only in Yours is talk all the same: then it isn't quiet.
-  const talking = useMemo(() => busyNow(posts, listed(games).map((g) => g.id), 1).length > 0, [posts, games]);
+  // Talk that's only in Yours is talk all the same: then it isn't quiet. With no posts the clock isn't read: the page's own HTML is built
+  // ahead, and whatever reads the clock is left out of it.
+  const talking = useMemo(() => posts.length > 0 && busyNow(posts, listed(games).map((g) => g.id), 1).length > 0, [posts, games]);
   const busy = useMemo(() => {
     const had = new Set(yours.rows?.map((c) => refId(c.ref)));
-    return known ? busyNow(posts.filter((p) => !had.has(refId(p))), listed(games).map((g) => g.id)) : [];
+    return known && posts.length ? busyNow(posts.filter((p) => !had.has(refId(p))), listed(games).map((g) => g.id)) : [];
   }, [posts, yours.rows, games, known]);
   useWatchHere([...new Map([...busy.map((p) => p.place), ...order.near].map((p) => [placeCode(p), p])).values()].slice(0, HOME.watch));
   // The shared times are up to 5 minutes old; a post read just now may be newer.
