@@ -175,6 +175,10 @@ Then write Build 73 from his picks (a database change is likely: a saved link be
   full suite, Build 78a's checks and SQL. One at a time; each merge needs Matt's yes; all done by 7:30am or not started.
 - **Matt picked 1B, 2A, 3B, 4B, 5A from pictures 7** (about 10am; he wrote "Build 77" but meant these). He doesn't know what the bell
   ("Remind me") does: asked him whether to keep it. Build 78b written (`docs/builds.md`), quiet part in the Build 73 chat, stacked on 78a.
+- **Pictures 14 are with Matt (about 11:20pm 2026-12-31):** https://claude.ai/artifact/J4YMBVX4BPbvhCgm9V9U79 (`options-14.html`):
+  six picks from the experience audit. Its own: 1A a worded "Mark as yours" line on the card, 2B "Looks right" / "Looks wrong"
+  under the words that changed, 3A a small "…" on each message with Report for everyone (signed out needs a second kind of form,
+  probably SQL), 4A Forum in its own place across from Home, 5A a shared link opens the card, 6A a "Conversations" group in search.
 - **Midnight, into 2027-01-01 (no silent hours today).** The experience audits A1 to A3 finished on `e5850c2`: three reports and
   a summary in `audit/` (14 distinct findings; these are about feel, not security). Under way from it: `ux-fixes-1` (the Build 74
   chat: the send button in reach when fixing on a phone, Fantasy's bottom bar, things moving under the finger, the Workshop's wordless
