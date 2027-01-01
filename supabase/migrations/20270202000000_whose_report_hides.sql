@@ -19,7 +19,7 @@ do $$
 begin
   if to_regprocedure('public.counts_as_voter(uuid)') is null or to_regprocedure('public.level_of(uuid, text)') is null
      or to_regprocedure('public.holding_reason(text)') is null or to_regclass('public.visitor_reports') is null then
-    raise exception 'Run the migrations before this one first (up to 20270201000000).';
+    raise exception 'Run 20270127000000, 20270128000000 and 20270131000000 before this one.';
   end if;
 end $$;
 
