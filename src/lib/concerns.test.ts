@@ -10,7 +10,7 @@ test('a picture is known by its key, from any address it’s drawn at', () => {
   assert.equal(pictureKey(`/_next/image?url=${encodeURIComponent(URL_)}&w=128&q=75`), KEY);
   assert.equal(pictureKey('/games/ocarina-of-time/cover.webp'), '/games/ocarina-of-time/cover.webp');
   assert.equal(pictureKey(`https://x.supabase.co/storage/v1/object/public/avatars/${WHO}/${PIC}`), `avatars/${WHO}/${PIC}`);
-  for (const no of [null, '', 'https://cdn.discordapp.com/avatars/1/a.png', '/village/logo.png', `https://x/storage/v1/object/public/chat-images/../secret/${WHO}/${PIC}`]) assert.equal(pictureKey(no), null, String(no));
+  for (const no of [null, '', 'https://cdn.discordapp.com/avatars/1/a.png', '/icons/icon-192.png', `https://x/storage/v1/object/public/chat-images/../secret/${WHO}/${PIC}`]) assert.equal(pictureKey(no), null, String(no));
   assert.equal(addedBy(KEY), WHO);
   assert.equal(addedBy('/games/a/b.webp'), null);
   assert.deepEqual(fileOf(KEY), { bucket: 'chat-images', path: `fortunes-weave/${WHO}/${PIC}` });

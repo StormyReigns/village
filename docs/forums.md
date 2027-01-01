@@ -247,7 +247,7 @@ restores the spot), `WayLine.tsx` (the line: its arrows, swipe and hint), `ChatH
   its name. A chat's sheet over a page is a stop of its own; closed, the page is where it was and the chat is ahead.
 - **One pair of arrows on a screen**: the header's. Only a chat's sheet over the app, which covers the header, has its own.
 - **`TopBar` draws it** (`at`: the page's name and game), so a new page has it by itself.
-- **Not there**: the old front page (`/?home=old`), `/embed` and `/lab`.
+- **Not there**: `/embed` and `/lab`.
 - The "‹ Back to …" pill is gone (Build 61): the arrow lands on the exact spot too.
 - **Tests:** `e2e/chat-follow-ups.spec.ts`.
 

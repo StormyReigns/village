@@ -3,6 +3,20 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2027-01-01: The tab's and the app's icon are the current logo (old-logo-out)
+
+- **Every icon is made from the header's mark**, `header-mark.svg`, as it is: the browser tab, the phone's home screen and the phone app. The six-gem badge with the house in its middle was still there. On a phone the mark is on a white
+  square; in a tab it's on nothing.
+- **They reach phones that had the old one**: the icons' addresses carry a number (`ICONS`, `site.ts`), raised whenever they're remade, and the phone app drops its kept pictures once. The pages it kept stay.
+- **Deleted**: the AI-made logo (two files) and hill picture. Village's posts to Discord still ask for the old logo's address, so it gives the app's icon now (`next.config.ts`); Discord may show the old one for a while.
+- **Areas**: `scripts/build-logo.ts`, `manifest.ts`, `sw.js`, `site.ts`, `next.config.ts`, `Logo.tsx`, `og-card.tsx`, `globals.css`, `page.tsx`, the icons. **Migrations**: none.
+- **One mark everywhere** (Matt: "Six-gem logo should not exist"): the footer, builder cards, every share picture, pictures of a Block and the page for when nothing loads wear the header's mark too. The
+  six-gem files are deleted, `LogoMark` and `build-logo.ts` know one file, and `rules.test.ts` fails if a six-gem name comes back.
+- **The old front page is gone** (`/?home=old`), with `/lab/banner`, its own parts and the switch between the two (`home-switch.ts`): only tests opened them. The front page's file is `src/app/page.tsx` again. Tests of
+  asking for a game and Most wanted now run on it.
+- **Open**: `/builders`, the whole village's Builders page, was linked only from the old front page, so nothing on the site leads to it. The search box and the build animation still hold a few
+  old-front-page branches nothing uses (`GameBrowser`, `BannerStage`), and so does `home-data.ts` (`recentVideos`).
+
 ## 2027-01-01: The forum's bubble lives by Home (Build 89)
 
 - **On a phone in a game the way to the forum stays put**: the green chat bubble, with its number, sits in a lobe of the Home button's own outline, in the same spot on the game's home, every Page and the

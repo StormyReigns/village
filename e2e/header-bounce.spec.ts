@@ -87,8 +87,4 @@ test('the status bar follows the page and the look; the old front page is as it 
   await page.getByRole('link', { name: 'Village square' }).locator('visible=true').first().click();
   await expect(page).toHaveURL(/\/$/);
   await expect.poll(() => status(page)).toBe(SKINS.clean);
-  await page.goto('/?home=old');
-  await expect(page.locator('header.home-banner')).toBeVisible();
-  await expect.poll(() => status(page)).toBeUndefined();
-  await expect(page.locator('html')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
 });

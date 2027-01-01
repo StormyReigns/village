@@ -505,12 +505,6 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
   box-shadow: 0 0 0 2px var(--badge-edge, var(--ink));
 }
 
-/* The front page's top line (Build 29, components/home/StickyBar.tsx): over the banner it's see-through and only its own
-   buttons take a tap; stuck, it's a panel. One above the banner, which sits on the sticky layer too. */
-.home-bar { z-index: calc(var(--z-sticky) + 1); pointer-events: none; }
-.home-bar > div > * { pointer-events: auto; }
-.home-bar[data-stuck] { background: var(--card); box-shadow: inset 0 -1px 0 var(--line); pointer-events: auto; }
-
 /* The chat bubble (Build 29, components/chat/ChatBubble.tsx): small and green, beside the wordmark's "e". The button is
    44px each way; the bubble sits at its lower left (--low up from its foot), its tail to the letter, which is where it grows from. */
 :is(.chat-bubble, .talk-icon, .forum-bubble) { --bubble: #35c46a; --bubble-dots: #fff; }
@@ -530,7 +524,6 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
 }
 /* In a game on a phone its number is on the bubble by Home; an open chat puts that bar away, so the bubble is back (Build 61). */
 @media (width < 64rem) { .chat-bubble[data-tabs] { display: none; } .page-layer:has([data-open-chat]:not([data-away])) .chat-bubble[data-tabs] { display: block; } }
-.home-bar .chat-bubble-badge { box-shadow: 0 0 0 2px var(--card); }
 @media (prefers-reduced-motion: no-preference) {
   /* The first visit's hint: one clear pop out of the letter, on the Home button's timing (--hm-*, home-motion.ts). */
   .chat-bubble[data-hint] .chat-bubble-art { animation: bubble-pop var(--hm-hint) var(--hm-ease); }
@@ -971,43 +964,14 @@ html[data-holding], [data-message-menu="hold"] { -webkit-touch-callout: none; -w
 .ghost-pending { background-image: none; outline-style: dotted; }
 .ghost-bar { background: #15171c; color: #fff; box-shadow: 0 2px 10px rgb(0 0 0 / 0.25); }
 
-/* Home banner (Build 19, docs/home.md, components/home/Banner.tsx): the players' side and the builders' side meet on
-   a diagonal on a computer. --lt and --lb are where the line crosses the top and bottom, --lm its middle, as offsets
-   from the centre (the page's and the content column's are the same), so the background and the content agree at
-   every width. The builders' side is the ghost hatch; a ghost card crosses the line there and becomes an entry. */
-.home-banner { --lt: calc(50% + 110px); --lb: calc(50% + 50px); --lm: calc(50% + 80px); --banner-card-h: 124px; box-shadow: inset 0 -1px 0 var(--line); }
-@media (min-width: 80rem) { .home-banner { --lt: calc(50% + 240px); --lb: calc(50% + 170px); --lm: calc(50% + 205px); } }
-.banner-hatch, .banner-builders::before {
+/* The build animation (Build 19, docs/home.md, components/home/BannerStage.tsx): a ghost becoming an entry, on the ghost hatch. */
+.banner-hatch {
   background-color: color-mix(in srgb, #8b3dff 5%, var(--card));
   background-image: repeating-linear-gradient(135deg, color-mix(in srgb, #8b3dff 10%, transparent) 0 2px, transparent 2px 10px);
 }
-.banner-builders-bg { position: absolute; inset: 0; clip-path: polygon(var(--lt) 0, 100% 0, 100% 100%, var(--lb) 100%); }
-.banner-seam {
-  position: absolute; inset: 0; pointer-events: none;
-  clip-path: polygon(calc(var(--lt) - 1px) 0, calc(var(--lt) + 1px) 0, calc(var(--lb) + 1px) 100%, calc(var(--lb) - 1px) 100%);
-  background: repeating-linear-gradient(to bottom, color-mix(in srgb, #8b3dff 55%, transparent) 0 7px, transparent 7px 12px);
-}
 /* The card keeps one height (room for its game and type on two lines), so the banner never jumps between cards. */
 .banner-stage { position: relative; height: var(--banner-card-h); container-type: inline-size; isolation: isolate; }
-/* A phone (Build 21): one card that changes in place, and the strip's hatching is its own layer, so it fades away
-   behind the finished card (it ends as a player's entry) and comes back with the next ghost. */
-@media (max-width: 63.99rem) {
-  .banner-builders { position: relative; isolation: isolate; }
-  .banner-builders::before { content: ""; position: absolute; inset: 0; z-index: -1; }
-  .banner-builders:has(.banner-stage:is([data-step="done"], [data-step="leave"]))::before { opacity: 0; }
-  .banner-stage .banner-card { width: min(100%, 360px); }
-  .banner-stage .banner-moving { transform: none; }
-}
-/* A computer: the account pill keeps the top band of the builders' side (Build 21), the cards sit under it, and
-   "Built by players" and Start building under them, so nothing ever covers a card or a button. */
-@media (min-width: 64rem) {
-  .banner-players { position: absolute; inset-block: 0; left: 1.5rem; width: calc(var(--lm) - 170px - 1.5rem); }
-  .banner-builders { position: static; background: none; }
-  .banner-builders > div:first-child { display: contents; }
-  .banner-builders h2 { position: absolute; bottom: 1.2rem; left: calc(var(--lb) + 1.25rem); width: auto; }
-  .banner-start { position: absolute; bottom: 0.75rem; right: 1.5rem; }
-  .banner-stage { position: absolute; top: 3.5rem; left: calc(var(--lm) - 150px); width: 410px; }
-}
+@media (max-width: 63.99rem) { .banner-stage .banner-moving { transform: none; } }
 .banner-slot { position: absolute; top: 0; right: 0; display: grid; place-items: center; width: 216px; height: var(--banner-card-h); }
 .banner-card {
   position: absolute; left: 0; top: 0; width: min(216px, 100cqw); height: var(--banner-card-h); padding: 9px 12px;
@@ -1050,8 +1014,6 @@ html[data-holding], [data-message-menu="hold"] { -webkit-touch-callout: none; -w
   /* On a computer the next ghost steps up from its place in the stack (it wore the same face there) instead of fading in. */
   @media (min-width: 64rem) { .banner-moving { animation-name: banner-step-up; } }
   .banner-moving::before { transition: opacity var(--pace-solid) ease; }
-  .banner-builders::before { transition: opacity var(--pace-leave) ease; }
-  .banner-builders:has(.banner-stage:is([data-step="done"], [data-step="leave"]))::before { transition-duration: var(--pace-settle); }
   .banner-bar { transition: width var(--pace-fill) cubic-bezier(0.3, 0.8, 0.3, 1); }
   .banner-credit { animation: banner-in var(--pace-solid) ease; }
   .banner-symbol { transition: transform var(--pace-solid) ease, opacity var(--pace-solid) ease; }

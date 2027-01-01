@@ -1,9 +1,9 @@
 # The village square (the front page)
 
 **Status:** Redesigned 2026-12-11; header banner Build 19 and games-first Build 20, 2026-12-20; calmer header, one card on phones, Build 21, 2026-12-21 · **Code:** `src/app/page.tsx`, `src/components/home/`
-(`Banner.tsx`, `BannerParts.tsx`, `BannerStage.tsx`, `BannerVideo.tsx`: the banner; `Asks.tsx`: "No app for … yet" and
-Most wanted; `Square.tsx`: the sections;
-`Continue.tsx` and `RememberGame.tsx`: "Back to …"; `AllGames.tsx`), `src/components/GameBrowser.tsx` (the search),
+(`BannerParts.tsx`, `BannerStage.tsx`: the build animation; `Asks.tsx`: "No app for … yet" and
+Most wanted; `Square.tsx`: an entry's piece;
+`Continue.tsx` and `RememberGame.tsx`: "Back to …"), `src/components/GameBrowser.tsx` (the search),
 `src/lib/home.ts` (what each section picks from the apps; tested in `home.test.ts`), `src/lib/home-data.ts` (the latest
 published Drafts and videos, cached), `src/lib/banner.ts` and `banner-data.ts` (the banner's cards; tested in
 `banner.test.ts`), `src/lib/banner-pace.ts` (the card's timings, all in one place), `e2e/home.spec.ts` · No SQL: everything it reads was already public.
@@ -12,17 +12,14 @@ published Drafts and videos, cached), `src/lib/banner.ts` and `banner-data.ts` (
 
 "I'm still not happy with the home page. The header doesn't feel like a header; it feels like more content and buttons …
 Reddit's landing page pulls me into something of interest instantly" (Matt). So: a plain header, find your game, and what's
-happening right now. It is the home at `/` since 2026-12-24 (Matt: "Make it default"). Everything under this section is the **old home**, kept at `/?home=old`.
+happening right now. It is the home at `/` since 2026-12-24 (Matt: "Make it default"). Everything under this section is the **old home**, deleted 2027-01-01 (nothing linked to it) and kept here for its reasons: the gems, the search, Most wanted
+and the build animation came from it.
 
-**Code:** `src/app/home/new/page.tsx`; `src/components/home/`: `HomeBar`, `HomeFind` (the stage), `HomeStrip`, `HomeTiles`, `HomeFeed`,
-`HomeEarly`, `HomeFooter` (both homes'); `src/lib/home-feed.ts` (which rows, in what order, how much of each),
-`src/lib/home-built.ts` (fresh builds in words; both homes') · **SQL:** `20261231000000_starter_threads.sql` (optional) · **Tests:** `e2e/home-new.spec.ts`, `e2e/home-chats.spec.ts`,
+**Code:** `src/app/page.tsx`; `src/components/home/`: `HomeBar`, `HomeFind` (the stage), `HomeStrip`, `HomeTiles`, `HomeFeed`,
+`HomeEarly`, `HomeFooter`; `src/lib/home-feed.ts` (which rows, in what order, how much of each),
+`src/lib/home-built.ts` (fresh builds in words) · **SQL:** `20261231000000_starter_threads.sql` (optional) · **Tests:** `e2e/home-new.spec.ts`, `e2e/home.spec.ts` (asking for a game, Most wanted), `e2e/home-chats.spec.ts`,
 `src/lib/home-feed.test.ts`
 
-- **The switch** (`src/lib/home-switch.ts`): `/?home=new` and `/?home=old` always show the one they name; `HOME_DEFAULT` says
-  which `/` shows. **To swap, change that one line.** It becomes address rules in `next.config.ts`, so both pages stay ready-made
-  (restart `npm run dev` if it doesn't pick the change up). The staff menu's "New home page"
-  switch and its cookie went on 2026-12-31 (Matt: "no reason to retain that old home page"). Search engines are told to skip whichever isn't the standard one.
 - **The header** (changed 2026-12-24, after Matt tried it: "Chat bubble looks best next to the village, I don't see my avatar, or bell
   which hold critical options"): the bar every page has, 64 px: the logo, the chat bubble out of the "e", the bell and your account.
   One thing more: a search icon, to the big search from anywhere down the page. The wordmark has the slice, as everywhere (2026-12-29). Signing in

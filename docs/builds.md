@@ -607,7 +607,7 @@ colours. A search result reads like the answer, not like a site's name.
 - **Pages with their own tags**: `(app)/page.tsx:14`, `[page]/page.tsx:22`, `[page]/[item]/page.tsx:41`,
   `tiers/[list]:30`, `plans/[plan]:27`, `credits:34`, `(forum)/forum:15`, `workshop/page.tsx:17`.
 - **Pictures**: `src/lib/og-card.tsx` (`villageCard`), `og-tiers`, `og-party`, `og-share.tsx`,
-  `src/app/og/[game]/[page]/[item]/route.tsx`; fonts in `src/lib/og-fonts`, logo `src/lib/og-art/gem-hive.png` (used as it is).
+  `src/app/og/[game]/[page]/[item]/route.tsx`; fonts in `src/lib/og-fonts`, logo `src/lib/og-art/header-mark.png` (used as it is).
   `opengraph-image.tsx:5` says it covers every page without its own; credits and game forums get none.
 - **Why entry text is missing**: `useSearchParams` in `useOpenEntry` (`src/components/app/entries.ts:69`) pushes the
   list out of the server's HTML. Entries are buttons, not links (`Items.tsx:601`, `Characters.tsx:403`, `Guides.tsx:169`).

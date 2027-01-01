@@ -53,9 +53,9 @@ test("the piece is the logo's gem: a pointy-top hexagon with the same proportion
     return (Math.max(...ys) - Math.min(...ys)) / (Math.max(...xs) - Math.min(...xs));
   };
   // The logo's gems are the paths drawn as an outline only.
-  const gems = [...readFileSync('public/brand/gem-hive.svg', 'utf8').matchAll(/<path d="([^"]+)" fill="none" stroke="#/g)].map((m) => numbers(m[1]))
+  const gems = [...readFileSync('public/brand/header-mark.svg', 'utf8').matchAll(/<path d="([^"]+)" fill="none" stroke="#/g)].map((m) => numbers(m[1]))
     .map((n) => n.flatMap((x, i) => (i % 2 ? [] : [[x, n[i + 1]] as Point]))).filter((p) => p.length === 6);
-  assert.equal(gems.length, 6);
+  assert.equal(gems.length, 3);
   for (const g of [...gems, OUTLINE, hexagon(0, 0, 10)]) {
     assert.ok(Math.abs(ratio(g) - 2 / Math.sqrt(3)) < 0.002);
     assert.ok(g[0][1] < g[1][1] && g[0][1] < g[5][1], 'a point on top');

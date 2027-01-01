@@ -42,7 +42,7 @@ export function BannerStage({ live, fallback, max = BANNER_MAX, pending = false,
   live: BannerCard[]; fallback: BannerCard[]; max?: number;
   /** Still loading: the split outline, the loading look, where the first ghost will wait. */
   pending?: boolean;
-  /** The card changes where it is at every width, as on a phone (the new home, Build 37). */
+  /** The card changes where it is at every width, as on a phone (the front page, Build 37). */
   inPlace?: boolean;
   /** Plays one card and rests on it, finished. */
   once?: boolean;
@@ -116,7 +116,7 @@ export function BannerStage({ live, fallback, max = BANNER_MAX, pending = false,
   );
 }
 
-/** `narrow`: the old home's cards on a computer, small enough to cross the diagonal. */
+/** `narrow`: cards small enough to cross a line. */
 function CardFace({ card, solid, filled, narrow }: { card: BannerCard; solid: boolean; filled: boolean; narrow: boolean }) {
   const { part, look } = card;
   return (

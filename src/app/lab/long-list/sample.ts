@@ -13,7 +13,7 @@ const cast = (n: number, bare: boolean): Entry[] => Array.from({ length: n }, (_
   // 11 and 46 share nothing, so every pair comes up once before any repeats.
   const name = i === 7 ? 'Highland Woolly Marmot' : FIRST[(i * 17) % FIRST.length] + LAST[(i * 5 + Math.floor(i / 46) * 3) % LAST.length];
   // Each asks for a file of its own, as 394 real pictures would. One is wide, one a photo.
-  const icon = bare || i % 8 === 3 ? undefined : i === 10 ? '/lab/table-map.jpg' : i === 20 ? '/village/banner.jpg' : `/reactions/${ART[i % ART.length]}.svg?n=${i}`;
+  const icon = bare || i % 8 === 3 ? undefined : i === 10 ? '/lab/table-map.jpg' : i === 20 ? '/lab/table-map.jpg?n=20' : `/reactions/${ART[i % ART.length]}.svg?n=${i}`;
   return {
     id: `c${i + 1}`, name, ...(icon ? { icon } : {}),
     sections: [{ label: 'No', text: String(i + 1) }, { label: 'Tips', text: 'Likes a quiet corner and something warm.' }],
