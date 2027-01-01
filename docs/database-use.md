@@ -102,6 +102,13 @@ A saved page is written the first time it's opened after a deploy, and Vercel co
 - **`await connection()`** there keeps Next from sending the page's data twice.
 - **Pages are saved**, as before: Fortune's Weave's Items is 284 pieces with its links (152 before), all its Pages together about 1,300. The sitemap lists them, not the entries.
 - **Discord and the like** were never given the saved copy: for readers on its list Next draws the page each time.
+- **The home, the forum and the Workshop are saved without the game's entries** (Build 84): only the Pages and Blocks, and a version made from the entries
+  (`src/lib/whole-game.ts`). The browser gets the entries once, from `/api/entries/<game>?v=<version>`, and keeps them (`useWholeGame`). Posts and the home don't
+  wait for them; the home's guides, "Coming up" and search do, as do the forum's Workshop chats and the whole Workshop. If they can't be had, the page says so and offers "Try again". A test keeps them out.
+- **A Page is saved without the game's names** (Build 84): it links its own entries' names at once, and the rest come from `/api/names/<game>` (`entry-names.ts`). A
+  renamed entry used to change every Page. A guide asks for its related videos once those names are in.
+- **Unknown addresses save nothing** (Build 84, `src/lib/fresh.ts`), and neither do shared maps, plans, sheets and tier lists. A new screen under /g/<game>/ with
+  `generateStaticParams` needs its twin there; a test says so. A game or Page added since the last deploy opens as ever, drawn for each visit till the next one.
 
 ## Left for later
 

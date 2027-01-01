@@ -3,6 +3,15 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2027-01-01: Lighter saved pages (Build 84)
+
+- **A game's home, forum and Workshop no longer carry every entry of the game.** The browser gets the entries once and keeps them for all three, so one changed entry doesn't save all of them again.
+- **A Page no longer carries every entry's name.** Names of its own entries link at once, the rest a moment later.
+- **Unknown addresses save nothing.**
+- **What now comes a moment later**: on the home, the first guides (their places are held), "Coming up" and search results; in the forum, Workshop chats and any chat about an entry; the whole Workshop. Posts don't wait. If the entries can't be had, the Workshop, search and those chats say so; the Workshop and search offer "Try again".
+- **Areas**: new `whole-game.ts`, `whole-game-server.ts`, `useWholeGame.ts`, `fresh.ts`, `Fresh.tsx`, `entry-names.ts`, `WorkshopDoor.tsx`, `/api/entries`, `/api/names`; shared: `next.config.ts`, `PageView.tsx`, `PageSearch.tsx`, `HomeNext.tsx`, `GameForum.tsx`, `linked.ts`, `PageLinks.tsx`, `TextLinks.tsx`, `Guides.tsx`, `useVideos.ts`. **Migrations**: none. **Spec**: docs/database-use.md, "Pages Vercel saves".
+- **Checked**: type check, lint, unit tests, and the browser specs for these screens on the dev server, with a new one, `e2e/whole-game.spec.ts`. The production build, the before and after count and the full suite wait for their turn.
+
 ## 2027-01-01: Page colors you can read, in every shade and skin
 
 - **Small words in a Page's color read at 4.5 to 1 or better** on a card, a box inside it, the Page's tint and a tag. Pokopia in Pixel was the worst (3.1 to 4.0). Each Page color has a word color beside it: the same hue, darkened only as far as it needs. Gems, tiles and backgrounds didn't change; nor did Fantasy.
