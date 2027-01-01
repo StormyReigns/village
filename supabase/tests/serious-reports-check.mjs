@@ -50,7 +50,7 @@ const msg = async (m) => (await q(`select removed_at, removed_by, held_at, body 
 const reads = async (who, m) => (await as(who, `select id from public.chat_messages where id = ${m}`)).length === 1;
 const room = async (who) => as(who, 'select * from public.staff_reports()');
 const SERIOUS = ['threat', 'self_harm', 'child', 'private'];
-const state = async () => JSON.stringify([await q('select id, status, reason, note, reporter_id, game_id from public.flags order by id'), await q('select * from public.inbox order by id'), await q('select id, body, removed_at, removed_by from public.chat_messages order by id'), await q('select * from public.profiles order by id'), await q('select * from public.mod_log order by id')]);
+const state = async () => JSON.stringify([await q('select id, status, reason, note, reporter_id, game_id from public.flags order by id'), await q('select * from public.inbox order by id'), await q('select id, body, removed_at, removed_by from public.chat_messages order by id'), await q('select * from public.profiles order by id'), await q("select to_jsonb(l) - 'serious' as l from public.mod_log l order by id")]);
 
 console.log('Running it');
 const early = await flag('message_id', await say(A));
@@ -142,6 +142,52 @@ is(await reads(S, open.child.m), "...and the game's moderators read it like any 
 { const m = await say(A), f = await flag('message_id', m, X, 'private'); await q(`delete from public.flags where id = ${f}`); is(!(await msg(m)).held_at && (await msg(m)).removed_at, 'if the report itself is gone, the message is a hidden one like any other', await msg(m));
   await as(V, `update public.chat_messages set removed_at = null where id = ${m}`); is(await reads(null, m), '...which an ArchMod can bring back'); }
 { await q("delete from public.write_log where kind = 'report_hold'"); const got = []; for (let i = 0; i < 6; i++) { const m = await say(A); await q("update public.flags set created_at = now() - interval '2 hours'"); const f = await flag('message_id', m, B, 'child'); got.push(Boolean((await msg(m)).held_at)); if (i === 5) is(await notices(f) === 'FV', 'the sixth in a day is as urgent'); } is(got.join() === 'true,true,true,true,true,false', '...but five messages a day at most wait for one reporter', got); }
+
+console.log('What the second look asked for');
+const fresh = async () => { await q("delete from public.write_log where kind = 'report_hold'"); await q("update public.flags set created_at = now() - interval '2 hours'"); };
+await fresh();
+await q(`insert into public.app_pages (game_id, page_key, title, short, icon, position) values ('${HADES}', 'zz', 'Zz', 'Zz', 'Users', 9)`);
+await q(`insert into public.game_blocks (game_id, block_key, page_key, title, type) values ('${HADES}', 'sheets', 'zz', 'Sheets', 'guide')`);
+// 1. The log keeps a serious report's line to the ArchMods and the Admin, also once the thing and its report are gone.
+for (const how of ['handle', 'hide', 'dismiss']) for (const why of SERIOUS) {
+  const sh = (await q(`insert into public.player_sheets (id, profile_id, game_id, block_key, title, sheet, shared) values (gen_random_uuid(), '${A}', '${HADES}', 'sheets', 'A sheet ${how} ${why}', '{}', true) returning id`))[0].id;
+  const f = await flag('sheet_id', sh, B, why), words = `Secret ${how} ${why}`;
+  if (how === 'dismiss') await as(V, `update public.flags set status = 'dismissed', handled_by = '${V}' where id = ${f}`); else await as(V, `select public.handle_report(${f}, ${how === 'hide'}, '${words}')`);
+  await as(A, `delete from public.player_sheets where id = '${sh}'`);
+  const gone = !(await q(`select 1 from public.flags where id = ${f}`)).length, ids = (await q(`select id from public.mod_log where flag_id = ${f}`)).map((l) => l.id), lines = async (who) => { const r = await attempt(who, 'select * from public.staff_log(null, 200)'); return typeof r === 'string' ? [] : r.filter((l) => ids.includes(l.id) || l.reason === words); };
+  const want = how === 'hide' ? 2 : 1;
+  is(gone && (await lines(V)).length === want && !(await lines(G)).length && !(await lines(S)).length, `${why}, ${how}: with the sheet and its report gone, only the ArchMod reads the log's line`, [gone, await lines(V), await lines(G)]);
+}
+{ const g = (await as(G, 'select * from public.staff_log(null, 200)')); is(g.some((l) => l.action === 'report_handled' && l.subject === 'spam') && !g.some((l) => SERIOUS.includes(l.subject)), 'the appointed mod still reads the lines about everyday reports'); }
+// 2. Who reports, and who wrote it.
+{ await fresh();
+  for (const [what, game, until, lifted, holds] of [['muted in this game', HADES, "now() + interval '1 day'", 'null', false], ['muted in another game', OTHER, "now() + interval '1 day'", 'null', false], ['muted everywhere, until someone lifts it', null, 'null', 'null', false],
+    ['a mute that ran out', HADES, "now() - interval '1 minute'", 'null', true], ['a mute that was lifted', null, 'null', 'now()', true]]) {
+    await q(`insert into public.mutes (profile_id, game_id, until, reason, muted_by, lifted_at) values ('${B}', ${game ? `'${game}'` : 'null'}, ${until}, 'Spamming', '${V}', ${lifted})`);
+    const m = await say(A), f = await flag('message_id', m, B, 'private'), r = (await room(V)).find((x) => x.id === f);
+    is(Boolean((await msg(m)).held_at) === holds && r?.urgent && await notices(f) === 'FV', `${what}: the report arrives urgent, and the message ${holds ? 'waits' : 'stays'}`, await msg(m)); await q(`delete from public.mutes where profile_id = '${B}'`); await fresh();
+  }
+  for (const [who, name] of [[G, 'the appointed mod'], [S, "the game's starter"]]) { const m = await say(who), f = await flag('message_id', m, B, 'child'); is(!(await msg(m)).held_at && await reads(null, m) && await notices(f) === 'FV', `a message of ${name} in their game stays, and the report arrives urgent`);
+    const o = await say(who, OTHER); await flag('message_id', o, B, 'child'); is(Boolean((await msg(o)).held_at), '...and waits in a game that is not theirs'); } }
+// 3. Words staff brought back, changed since.
+{ await fresh(); const m = await say(A), one = await flag('message_id', m, B, 'private'); await as(V, `select public.handle_report(${one})`); await flag('message_id', m, X, 'private'); is(await reads(null, m), 'the words staff brought back stay when reported again');
+  await as(A, `select public.edit_message(${m}, 'An address, this time')`); const f = await flag('message_id', m, S, 'private'); is(Boolean((await msg(m)).held_at) && !(await reads(null, m)), 'changed since, they wait again', await msg(m));
+  await as(V, `select public.handle_report(${f})`); await flag('message_id', m, F, 'child'); is(await reads(null, m), '...and once staff read those, they stay');
+  const d = await say(A), t = await flag('message_id', d, B, 'child'); await as(V, `update public.flags set status = 'dismissed', handled_by = '${V}' where id = ${t}`); is(Boolean((await q(`select handled_at from public.flags where id = ${t}`))[0].handled_at), 'a report closed in the table says when'); }
+// 4. The words before an edit.
+{ await fresh(); const m = await say(A); await as(A, `select public.edit_message(${m}, 'Tidier')`); const earlier = async (who) => { const r = await attempt(who, `select body from public.chat_message_edits where message_id = ${m}`); return typeof r === 'string' ? 0 : r.length; };
+  is(await earlier(G) === 1 && await earlier(S) === 1 && await earlier(V) === 1 && await earlier(F) === 1 && !(await earlier(X)) && !(await earlier(A)) && !(await earlier(null)), "a message's earlier words are its moderators', the ArchMods' and the Admin's");
+  const f = await flag('message_id', m, B, 'private'); is(!(await earlier(G)) && !(await earlier(S)) && await earlier(V) === 1 && await earlier(F) === 1 && !(await earlier(A)) && !(await earlier(X)) && !(await earlier(null)), 'while it waits, only an ArchMod and the Admin read them', [await earlier(G), await earlier(S), await earlier(V), await earlier(F)]);
+  await as(V, `select public.handle_report(${f})`); is(await earlier(G) === 1, '...and then as before');
+  for (const who of [G, V, A]) await refused(who, `update public.chat_message_edits set body = 'x' where message_id = ${m}`, 'nobody changes them'); }
+// 5. An everyday report closed beside a serious one.
+for (const who of [V, F]) for (const hide of [false, true]) { await fresh(); const m = await say(A), s = await flag('message_id', m, B, 'private'), e = await flag('message_id', m, X, 'spam'), e2 = await flag('message_id', m, S, 'rude');
+  await as(who, `select public.handle_report(${e}, ${hide}, 'An advert')`);
+  is((await row(e)).status === 'resolved' && (await row(e2)).status === 'resolved' && (await row(s)).status === 'open' && await notices(s, true) === 'FV' && (await msg(m)).held_at && !(await reads(null, m)), `${NAME[who]} closing an everyday report${hide ? ', hiding,' : ''} leaves the serious one open and unread, and the message waiting`, [await row(s), await msg(m)]);
+  await as(who, `select public.handle_report(${s}, ${hide})`); is((await row(s)).status === 'resolved' && !(await msg(m)).held_at && await reads(null, m) === !hide, '...until that one is closed', await msg(m)); }
+{ await fresh(); const m = await say(A), s = await flag('message_id', m, B, 'child'), e = await flag('message_id', m, X, 'spam'); await as(V, `select public.handle_report(${s})`); is((await row(e)).status === 'resolved' && await reads(null, m), 'closing the serious one closes the everyday ones with it'); }
+{ await fresh(); const m = await say(A), s = await flag('message_id', m, B, 'threat'), e = await flag('message_id', m, X, 'spam'); await as(V, `select public.handle_report(${e}, true)`); is((await row(s)).status === 'open' && (await msg(m)).removed_by === V, 'the same for a threat: hidden by the everyday one, and still open to be read'); }
+await fresh();
 
 console.log('Reporting a person');
 await q("update public.flags set created_at = now() - interval '2 hours'; ").catch(() => {});

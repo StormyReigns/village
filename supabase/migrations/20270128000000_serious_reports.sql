@@ -13,10 +13,12 @@
 -- What it adds:
 -- 1. chat_messages.held_at: when a message began to wait. While it waits, removed_at holds the same time, so everything that leaves out a
 --    hidden message leaves this one out too. flags.profile_id, and flags.profile_named: what they were called when reported.
+--    mod_log.serious: whether a log line is about a serious report, written with the line.
 -- 2. serious_reason(reason), and one rule for who a report is for: may_know_flag and may_close_flag. The table, the notices, the Staff room,
 --    the feed, the counts and the log all ask them.
--- 3. hold_reported: 5 messages a day for each reporter; after that a report is just as urgent, but the message stays until it's read. Never
---    a second time once staff decided about that message, nor one by an ArchMod or the Admin.
+-- 3. hold_reported: 5 messages a day for each reporter; after that a report is just as urgent, but the message stays until it's read. So it does
+--    when the reporter is muted or banned, when staff decided about those words before, and when its author is an ArchMod, the Admin, or
+--    a moderator or the starter of the game it's in.
 -- 4. reset_name(who, 'name' | 'username' | 'both', why): 60 a day. A name becomes the next free "Villager 2", by the rules every name keeps.
 --
 -- If 20261227000000, 20261230000000, 20261231400000, 20270101000000, 20270112000000, 20270121000000 or 20270124000000 is ever run again,
@@ -38,6 +40,7 @@ alter table public.chat_messages add column if not exists held_at timestamptz;
 alter table public.flags add column if not exists profile_id uuid references public.profiles (id) on delete cascade;
 alter table public.flags add column if not exists profile_named text;  -- written by the database, never by whoever reports
 create index if not exists flags_profile_id_fk_idx on public.flags (profile_id);
+alter table public.mod_log add column if not exists serious boolean not null default false;
 -- One open report each about the same person. Once it's closed they can report them again: a name can change.
 create unique index if not exists flags_reporter_profile_key on public.flags (reporter_id, profile_id) where status = 'open';
 alter table public.flags drop constraint if exists flags_one_target;
@@ -76,6 +79,16 @@ $$;
 revoke execute on function public.may_know_flag(public.flags), public.may_close_flag(public.flags) from public, anon, authenticated;
 grant execute on function public.may_close_flag(public.flags) to authenticated;  -- the table's own rules ask it
 
+-- A log line says for itself whether it's about a serious report, whoever writes it.
+create or replace function public.mod_log_serious() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  new.serious := exists (select 1 from public.flags f where f.id = new.flag_id and public.serious_reason(f.reason));
+  return new;
+end $$;
+revoke execute on function public.mod_log_serious() from public, anon, authenticated;
+create or replace trigger mod_log_serious before insert on public.mod_log for each row execute function public.mod_log_serious();
+
 alter policy "read flags" on public.flags using (reporter_id = (select auth.uid()) or public.may_close_flag(flags));
 alter policy "mods handle flags" on public.flags using (public.may_close_flag(flags))
   with check (public.may_close_flag(flags) and handled_by = (select auth.uid()) and status in ('resolved', 'dismissed'));
@@ -84,6 +97,11 @@ alter policy "mods handle flags" on public.flags using (public.may_close_flag(fl
 -- ArchMods and the Admin read one. Asked with what signed-out readers may already run, so nothing new is granted to them.
 alter policy "read chat" on public.chat_messages
   using ((held_at is null and (removed_at is null or public.is_moderator(game_id))) or (held_at is not null and (select public.is_village_moderator() or exists (select 1 from public.profiles me where me.id = auth.uid() and me.is_founder))));
+
+-- The words before an edit follow their message: while it waits, only an ArchMod or the Admin reads them.
+alter policy "moderators read earlier words" on public.chat_message_edits
+  using (exists (select 1 from public.chat_messages m where m.id = chat_message_edits.message_id
+    and ((m.held_at is null and public.is_moderator(m.game_id)) or (select public.is_village_moderator() or exists (select 1 from public.profiles me where me.id = auth.uid() and me.is_founder)))));
 
 -- Only the functions below write held_at. Nobody arrives with one.
 create or replace function public.chat_hold_guard() returns trigger
@@ -157,8 +175,13 @@ begin
   if f.message_id is null or not public.holding_reason(f.reason) then return; end if;
   select * into m from public.chat_messages where id = f.message_id for update;
   if m.id is null or m.held_at is not null or m.kind <> 'chat' or m.author_id = f.reporter_id or public.runs_village(m.author_id) then return; end if;
-  -- Staff decided about it before: that stands until they read this one.
-  if exists (select 1 from public.flags x where x.message_id = m.id and x.id <> f.id and x.status <> 'open' and public.holding_reason(x.reason)) then return; end if;
+  -- Someone who moderates this game, or started it: the report is just as urgent, and the message stays until it's read.
+  if exists (select 1 from public.moderators o where o.profile_id = m.author_id and o.game_id = m.game_id) then return; end if;
+  -- The same when whoever reports it is muted or banned right now, in any game or everywhere.
+  if exists (select 1 from public.mutes u where u.profile_id = f.reporter_id and u.lifted_at is null and (u.until is null or u.until > now())) then return; end if;
+  -- Staff decided about these words before: that stands until they read this one. Words changed since are new ones.
+  if exists (select 1 from public.flags x where x.message_id = m.id and x.id <> f.id and x.status <> 'open' and public.holding_reason(x.reason)
+    and (m.edited_at is null or x.handled_at > m.edited_at)) then return; end if;
   if not public.count_write('report_hold', f.reporter_id, 5, interval '1 day') then return; end if;
   update public.chat_messages set held_at = now(), removed_at = coalesce(removed_at, now()) where id = m.id;
   if m.removed_at is null then
@@ -252,7 +275,10 @@ $$;
 create or replace function public.flags_closing() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
-  if auth.uid() is null or public.may_close_flag(old) then return new; end if;
+  if auth.uid() is null or public.may_close_flag(old) then
+    if new.status <> 'open' then new.handled_at := coalesce(new.handled_at, now()); end if;
+    return new;
+  end if;
   return null;  -- this report stays as it was; whatever closed it carries on
 end $$;
 
@@ -277,8 +303,8 @@ begin
   end if;
   if p_hide then
     update public.chat_messages set removed_at = now(), removed_by = me where id = f.message_id and removed_at is null;
-    -- One that waits is hidden for good, in the name of whoever decides.
-    if public.runs_village(me) then
+    -- One that waits is hidden for good by closing the report it waits for, in the name of whoever decides.
+    if public.runs_village(me) and public.serious_reason(f.reason) then
       update public.chat_messages set held_at = null, removed_at = now(), removed_by = me where id = f.message_id and held_at is not null and removed_at = held_at;
       if found then
         perform public.hold_news(f.message_id, 'Your message stays hidden', 'The Village Staff read it and decided not to bring it back.');
@@ -291,6 +317,8 @@ begin
   end if;
   update public.flags x set status = 'resolved', handled_by = me, handled_at = now(), handled_note = why
   where x.status = 'open'
+    -- Closing an everyday report leaves the serious ones about the same thing open: they're read for themselves.
+    and (public.serious_reason(f.reason) or not public.serious_reason(x.reason))
     and (x.message_id, x.draft_id, x.question_id, x.video_id, x.tier_placement_id, x.community_id, x.sheet_id, x.profile_id)
         is not distinct from (f.message_id, f.draft_id, f.question_id, f.video_id, f.tier_placement_id, f.community_id, f.sheet_id, f.profile_id);
 end $$;
@@ -353,7 +381,7 @@ begin
     (4, 'public.staff_stats()', 1, 'not ' || mine, 'public.may_know_flag(f)'),
     -- The log: a line about a serious report, and the name somebody had, are for whoever runs the village.
     (5, 'public.staff_log(bigint, int, text, uuid)', 1, 'and not (l.target is not distinct from auth.uid()',
-        'and (public.runs_village(auth.uid()) or not exists (select 1 from public.flags s where s.id = l.flag_id and public.serious_reason(s.reason)))' || E'\n    and not (l.target is not distinct from auth.uid()'),
+        'and (not l.serious or public.runs_village(auth.uid()))' || E'\n    and not (l.target is not distinct from auth.uid()'),
     (6, 'public.staff_log(bigint, int, text, uuid)', 1, 'l.message_id, l.draft_id, l.subject,',
         'l.message_id, l.draft_id, case when l.action <> ''name_reset'' or public.runs_village(auth.uid()) then l.subject end,'),
     (7, 'public.staff_log(bigint, int, text, uuid)', 1, 'f.tier_placement_id, f.community_id)', 'f.tier_placement_id, f.community_id, f.sheet_id, f.profile_id)'),
@@ -372,7 +400,7 @@ begin
         || ' when ''self_harm'' then ''Someone may hurt themselves'' when ''child'' then ''A child''''s safety'' when ''private'' then ''Private information'' else'),
     -- Closing everything on one message: a line for each kind, so a serious one is never told under another's.
     (13, 'public.log_mod_action()', 1, 'l.action = act and l.ref = thing) then', 'l.action = act and l.ref = thing'
-        || E'\n          and (select public.serious_reason(s.reason) from public.flags s where s.id = l.flag_id) is not distinct from public.serious_reason(n ->> ''reason'')) then'),
+        || E'\n          and l.serious = public.serious_reason(n ->> ''reason'')) then'),
     -- What a game's moderators see of its reports leaves the serious ones out.
     (14, 'public.reported_here(text)', 1, 'f.sheet_id is null and public.can_handle_report(g)', 'f.sheet_id is null and not public.serious_reason(f.reason) and public.can_handle_report(g)')
   ) as v (n, fn, places, was, now) order by n loop
@@ -487,15 +515,17 @@ select
     and public.serious_reason('child') and not public.serious_reason('spam')                                                      as the_four_reasons,
   (select count(*) = 2 and bool_and(qual like '%may_close_flag%') from pg_policies
      where schemaname = 'public' and tablename = 'flags' and policyname in ('read flags', 'mods handle flags'))                   as the_table_asks_who_its_for,
-  (select bool_and(pg_get_functiondef(f::regprocedure) ~ 'may_(know|close)_flag|serious_reason')
+  (select bool_and(pg_get_functiondef(f::regprocedure) ~ 'may_(know|close)_flag|serious_reason|l\.serious')
      from unnest(array['public.report_notify(public.flags)', 'public.handle_report(bigint, boolean, text)', 'public.staff_reports()', 'public.flags_closing()',
        'public.staff_feed(timestamptz, int)', 'public.staff_stats()', 'public.staff_log(bigint, int, text, uuid)', 'public.reported_here(text)']) f) as so_do_the_functions,
   (select qual like '%held_at IS NOT NULL%' and qual like '%is_village_moderator%' and qual like '%is_founder%' from pg_policies where schemaname = 'public' and tablename = 'chat_messages' and policyname = 'read chat')
     and not has_column_privilege('authenticated', 'public.chat_messages', 'held_at', 'update')
-    and (select count(*) = 2 from pg_trigger where tgrelid = 'public.flags'::regclass and tgname in ('flags_hold', 'flags_hold_closed'))  as messages_can_wait,
+    and (select count(*) = 2 from pg_trigger where tgrelid = 'public.flags'::regclass and tgname in ('flags_hold', 'flags_hold_closed'))
+    and (select qual like '%held_at IS NULL%' from pg_policies where schemaname = 'public' and tablename = 'chat_message_edits' and policyname = 'moderators read earlier words')  as messages_can_wait,
+  exists (select 1 from pg_trigger where tgrelid = 'public.mod_log'::regclass and tgname = 'mod_log_serious' and tgenabled = 'O')          as the_log_knows_them,
   exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'flags' and column_name = 'profile_id')  as people_can_be_reported,
   has_function_privilege('authenticated', 'public.reset_name(uuid, text, text)', 'execute')
     and not has_function_privilege('anon', 'public.reset_name(uuid, text, text)', 'execute')                                       as names_can_be_reset,
   not exists (select 1 from unnest(array['public.serious_reason(text)', 'public.holding_reason(text)', 'public.flag_about(public.flags)', 'public.may_know_flag(public.flags)',
-      'public.hold_reported(public.flags)', 'public.hold_news(bigint, text, text)', 'public.flags_hold()', 'public.report_notify(public.flags)', 'public.runs_village(uuid)']) f,
+      'public.hold_reported(public.flags)', 'public.hold_news(bigint, text, text)', 'public.flags_hold()', 'public.mod_log_serious()', 'public.report_notify(public.flags)', 'public.runs_village(uuid)']) f,
     unnest(array['anon', 'authenticated']) r where has_function_privilege(r, f, 'execute'))                                        as inner_parts_are_private;

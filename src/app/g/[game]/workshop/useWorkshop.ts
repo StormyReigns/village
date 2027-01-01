@@ -17,7 +17,7 @@ import { optimizedPicture } from '@/components/Piece';
 import { setShown } from '@/components/app/shows';
 import { isPostThread, type Place } from '@/lib/chat-data';
 import { settlePictures } from '@/components/chat/PutAway';
-import { REASONS, holdsMessage, type ReportReason } from '@/lib/reports';
+import { REASONS, SERIOUS, holdsMessage, isSerious, type ReportReason } from '@/lib/reports';
 import { keep, recall } from '@/lib/chat-kept';
 import { MESSAGE, THREAD_MAX } from '@/lib/early-chat';
 import { topicKind, type TopicKind } from '@/lib/forum-votes';
@@ -1000,15 +1000,18 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
   // Each returns an error in plain words, or null. The database refuses them for
   // anyone who isn't a moderator of this game.
 
-  /** Closes the open reports about something: 'resolved' when acted on, 'dismissed' when not. */
-  const closeReports = useCallback(async (t: Target, status: 'resolved' | 'dismissed') => {
+  /** Closes the open reports about something: 'resolved' when acted on, 'dismissed' when not. A serious one only when it was there to be
+   *  read, and never with `everyday`: otherwise it stays open for the ArchMods and the Admin. */
+  const closeReports = useCallback(async (t: Target, status: 'resolved' | 'dismissed', everyday = false) => {
     const db = browserClient();
     if (!db || !meId || !closes) return;
     const q = db.from('flags').update({ status, handled_by: meId, handled_at: new Date().toISOString() }).eq('status', 'open');
+    const known = reports.some((r) => targetKey(r.target) === targetKey(t) && r.reasons.some(isSerious)) || ('messageId' in t && messages.some((m) => m.id === t.messageId && m.held));
+    if (everyday || !known) q.not('reason', 'in', `(${SERIOUS.map((r) => r.key).join(',')})`);
     await ('messageId' in t ? q.eq('message_id', t.messageId) : 'draftId' in t ? q.eq('draft_id', t.draftId) : 'questionId' in t ? q.eq('question_id', t.questionId) : 'videoId' in t ? q.eq('video_id', t.videoId) : 'tierReasonId' in t ? q.eq('tier_placement_id', t.tierReasonId) : q.eq('profile_id', t.profileId));
     // A message that waited is decided now: its pictures come back with it, or stay put away.
     if ('messageId' in t) settlePictures(t.messageId);
-  }, [meId, closes]);
+  }, [meId, closes, reports, messages]);
 
   const finish = useCallback(async (error: { message: string } | null) => {
     if (error) return plainError(error.message);
@@ -1066,7 +1069,7 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
     const db = browserClient();
     if (!db) return 'Sign in first.';
     const { error } = await db.from('chat_messages').update({ spoiler }).eq('id', id);
-    if (!error && spoiler) await closeReports({ messageId: id }, 'resolved');
+    if (!error && spoiler) await closeReports({ messageId: id }, 'resolved', true);
     return finish(error);
   }, [closeReports, finish]);
 

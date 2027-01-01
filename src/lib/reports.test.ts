@@ -28,7 +28,7 @@ test('a reason and a thing in words', () => {
 
 test('serious reasons come first, in their own words, and say who reads them', () => {
   const got = gatherReports([row(1, '2026-12-24T10', { message_id: 5, reason: 'child', urgent: true }), row(2, '2026-12-24T12', { message_id: 6 }), row(3, '2026-12-24T14', { message_id: 5, reason: 'spam', urgent: false })]);
-  assert.deepEqual(got.map((g) => g.rows.map((r) => r.id)), [[3, 1], [2]]);
+  assert.deepEqual(got.map((g) => g.rows.map((r) => r.id)), [[1, 3], [2]]);
   assert.equal(reasonLabel('child'), 'A child’s safety');
   assert.deepEqual(SERIOUS.map((r) => isSerious(r.key)), [true, true, true, true]);
   assert.equal(seriousNote('spam', true), null);

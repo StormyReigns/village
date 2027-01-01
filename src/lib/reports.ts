@@ -56,20 +56,19 @@ export interface ReportRow {
   /** One of the four serious reasons; a message that waits out of sight for staff. */
   urgent?: boolean; held?: boolean;
 }
-/** Everything reported about one thing, newest first; the first row speaks for it. */
+/** Everything reported about one thing, serious ones first, then newest; the first row speaks for it. */
 export interface OpenReport { key: string; rows: ReportRow[] }
 
 const aboutKey = (r: ReportRow) => [r.message_id, r.draft_id, r.question_id, r.video_id, r.tier_placement_id, r.community_id, r.sheet_id, r.profile_id].map((x) => x ?? '').join('|');
 
 export function gatherReports(rows: ReportRow[]): OpenReport[] {
   const found = new Map<string, OpenReport>();
-  for (const r of [...rows].sort((a, b) => b.at.localeCompare(a.at))) {
+  // In one thing's reports too: closing goes by the first, and only a serious one closes them all.
+  for (const r of [...rows].sort((a, b) => Number(b.urgent ?? false) - Number(a.urgent ?? false) || b.at.localeCompare(a.at))) {
     const key = aboutKey(r), had = found.get(key);
     if (had) had.rows.push(r); else found.set(key, { key, rows: [r] });
   }
-  // Serious ones first, whatever their age.
-  const urgent = (g: OpenReport) => Number(g.rows.some((r) => r.urgent));
-  return [...found.values()].sort((a, b) => urgent(b) - urgent(a));
+  return [...found.values()];
 }
 
 /** What kind of thing was reported, in a word. */
