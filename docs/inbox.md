@@ -39,6 +39,8 @@ News is written only by the database. Kinds (`type`), and the filter each sits u
 | `title_up` / `badge_up` (not live) | your title moved up (tenure or role, Keeper stars); a game badge got its color or a leaf | Titles and badges |
 | `badge_new` | a village badge was given to you, e.g. "You're Founding Builder #12" (docs/rewards.md) | Titles and badges |
 | `report_new` | for staff: a player reported something they can act on. Red, and unread until opened or handled (docs/staff.md) | Reports |
+| `message_held` | one of your messages waits for the staff, and then what they decided (docs/staff.md, "Serious reports") | (All) |
+| `name_reset` | the staff reset your name, and why | (All) |
 | `report_sent` | your report reached the staff; asks if you'd like an update, Yes or No (docs/staff.md) | Reports |
 | `ban_review` | for ArchMods and the Admin: a 1-hour ban to extend, keep or retract | Reports |
 | `mod_added` | you were made a mod | (All) |
@@ -82,5 +84,4 @@ News is written only by the database. Kinds (`type`), and the filter each sits u
 - Muting kinds of news, and email or phone notifications for mentions.
 - Names on Draft cards and in thread previews linking to profiles (they sit inside buttons today).
 - A short bio, and a favorite game, on the public profile.
-- Reporting a profile (picture or name) from the profile page, into the moderators' queue.
 - An automatic image check on uploads, like the chat's spam check.

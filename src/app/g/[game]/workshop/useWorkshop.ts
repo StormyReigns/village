@@ -16,7 +16,7 @@ import { allPages, newestRows, reviewDrafts, type Query, type Result } from '@/l
 import { optimizedPicture } from '@/components/Piece';
 import { setShown } from '@/components/app/shows';
 import { isPostThread, type Place } from '@/lib/chat-data';
-import { REASONS, type ReportReason } from '@/lib/reports';
+import { REASONS, holdsMessage, type ReportReason } from '@/lib/reports';
 import { keep, recall } from '@/lib/chat-kept';
 import { MESSAGE, THREAD_MAX } from '@/lib/early-chat';
 import { topicKind, type TopicKind } from '@/lib/forum-votes';
@@ -51,6 +51,8 @@ export interface ChatMessage {
   spoiler: boolean;
   /** Only moderators ever see removed messages. */
   removed: boolean;
+  /** Hidden until staff decide about its report: only ArchMods and the Admin see it (docs/staff.md, "Serious reports"). */
+  held?: boolean;
   createdAt: string;
   /** When its words last changed (20261224000000_own_messages.sql). */
   editedAt: string | null;
@@ -149,11 +151,11 @@ export interface NewDraft {
 
 export { REASONS, type ReportReason };
 
-/** What's being reported: a chat message, a Draft, a question, a video or a tier list reason. */
-export type Target = { messageId: number } | { draftId: string } | { questionId: string } | { videoId: string } | { tierReasonId: string };
-export const targetKey = (t: Target) => ('messageId' in t ? `m:${t.messageId}` : 'draftId' in t ? `d:${t.draftId}` : 'questionId' in t ? `q:${t.questionId}` : 'videoId' in t ? `v:${t.videoId}` : `r:${t.tierReasonId}`);
+/** What's being reported: a chat message, a Draft, a question, a video, a tier list reason or a villager. */
+export type Target = { profileId: string } | { messageId: number } | { draftId: string } | { questionId: string } | { videoId: string } | { tierReasonId: string };
+export const targetKey = (t: Target) => ('profileId' in t ? `p:${t.profileId}` : 'messageId' in t ? `m:${t.messageId}` : 'draftId' in t ? `d:${t.draftId}` : 'questionId' in t ? `q:${t.questionId}` : 'videoId' in t ? `v:${t.videoId}` : `r:${t.tierReasonId}`);
 /** The database column that names a report's target. */
-const targetColumn = (t: Target) => ('messageId' in t ? { message_id: t.messageId } : 'draftId' in t ? { draft_id: t.draftId } : 'questionId' in t ? { question_id: t.questionId } : 'videoId' in t ? { video_id: t.videoId } : { tier_placement_id: t.tierReasonId });
+const targetColumn = (t: Target) => ('profileId' in t ? { profile_id: t.profileId } : 'messageId' in t ? { message_id: t.messageId } : 'draftId' in t ? { draft_id: t.draftId } : 'questionId' in t ? { question_id: t.questionId } : 'videoId' in t ? { video_id: t.videoId } : { tier_placement_id: t.tierReasonId });
 const targetOf = (r: Row): Target | null => (r.message_id ? { messageId: r.message_id as number } : r.draft_id ? { draftId: r.draft_id as string } : r.question_id ? { questionId: r.question_id as string } : r.video_id ? { videoId: r.video_id as string } : r.tier_placement_id ? { tierReasonId: r.tier_placement_id as string } : null);
 
 /** Open reports about one thing, gathered for the Notice Board. For a moderator who doesn't close them, only the thing itself: no reasons, notes, number or time. */
@@ -164,7 +166,7 @@ export interface ReportGroup {
   notes: { by: string; note: string }[];
   count: number;
   firstAt: string | null;
-  message?: { body: string; author: Author; removed: boolean; spoiler: boolean };
+  message?: { body: string; author: Author; removed: boolean; held: boolean; spoiler: boolean };
   draft?: { title: string; status: string; blockKey: string };
   question?: { body: string; pageKey: string | null; status: string; spoiler: boolean };
   /** A reported video: YouTube's id, where it starts, and the entry it's on (docs/blocks/videos.md). */
@@ -183,7 +185,7 @@ const missingColumn = (e: { message?: string } | null) => Boolean(e && /(kind|ev
 
 /** What a report can be about: its column on a report, its table, and what the Notice Board shows of it. */
 const THINGS = {
-  message: ['message_id', 'chat_messages', `body, spoiler, removed_at, author_id, author:profiles!chat_messages_author_id_fkey(${PROFILE})`],
+  message: ['message_id', 'chat_messages', `body, spoiler, removed_at, held_at, author_id, author:profiles!chat_messages_author_id_fkey(${PROFILE})`],
   draft: ['draft_id', 'drafts', 'title, status, block_key'],
   question: ['question_id', 'questions', 'body, page_key, status, spoiler'],
   video: ['video_id', 'videos', 'youtube_id, start_seconds, status, card:cards(slug, block_key)'],
@@ -221,7 +223,7 @@ function groupsOf(rows: Row[]): ReportGroup[] {
       const tc = (Array.isArray(tr?.card) ? tr?.card[0] : tr?.card) as Row | null | undefined;
       g = {
         key, target, reasons: [], notes: [], count: 0, firstAt: (r.created_at as string) ?? null,
-        message: m ? { body: m.body as string, spoiler: Boolean(m.spoiler), removed: Boolean(m.removed_at), author: toAuthor(m.author as Row, m.author_id as string) } : undefined,
+        message: m ? { body: m.body as string, spoiler: Boolean(m.spoiler), removed: Boolean(m.removed_at), held: Boolean(m.held_at), author: toAuthor(m.author as Row, m.author_id as string) } : undefined,
         draft: d ? { title: d.title as string, status: d.status as string, blockKey: d.block_key as string } : undefined,
         question: q ? { body: q.body as string, pageKey: (q.page_key as string) ?? null, status: q.status as string, spoiler: Boolean(q.spoiler) } : undefined,
         video: v ? { youtubeId: v.youtube_id as string, start: (v.start_seconds as number) ?? 0, status: v.status as string, slug: (vc?.slug as string) ?? null, blockKey: (vc?.block_key as string) ?? null } : undefined,
@@ -249,7 +251,7 @@ function toMessage(r: Row, author: Author): ChatMessage {
     kind: r.kind === 'system' ? 'system' : 'chat', event: (r.event as ChatEvent | null) ?? null,
     attachments: Array.isArray(r.attachments) ? (r.attachments as Attachment[]) : [], replyTo: (r.reply_to as number) ?? null,
     poll: toPoll(r.poll),
-    spoiler: Boolean(r.spoiler), removed: Boolean(r.removed_at),
+    spoiler: Boolean(r.spoiler), removed: Boolean(r.removed_at), ...(r.held_at ? { held: true } : {}),
     createdAt: r.created_at as string, editedAt: (r.edited_at as string) ?? null, author,
     ...(r.topic ? { asked: { kind: topicKind((r.topic as Row).kind), best: r.answer ? Number((r.answer as Row).message_id) : null } } : {}),
   };
@@ -988,8 +990,10 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
     });
     if (error) return plainError(error.message);
     setMyReports((s) => new Set(s).add(targetKey(t)));
+    // Hidden now: others reading the chat are told to read again. Whoever reported it keeps it in view till their thank-you goes.
+    if ('messageId' in t && holdsMessage(reason)) { nudge(); setTimeout(() => { reloadAll().catch(() => {}); }, 6000); }
     return null;
-  }, [meId]);
+  }, [meId, nudge, reloadAll]);
 
   // ----------------------------------------------------------- moderator actions
   // Each returns an error in plain words, or null. The database refuses them for
@@ -1000,7 +1004,7 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
     const db = browserClient();
     if (!db || !meId || !closes) return;
     const q = db.from('flags').update({ status, handled_by: meId, handled_at: new Date().toISOString() }).eq('status', 'open');
-    await ('messageId' in t ? q.eq('message_id', t.messageId) : 'draftId' in t ? q.eq('draft_id', t.draftId) : 'questionId' in t ? q.eq('question_id', t.questionId) : 'videoId' in t ? q.eq('video_id', t.videoId) : q.eq('tier_placement_id', t.tierReasonId));
+    await ('messageId' in t ? q.eq('message_id', t.messageId) : 'draftId' in t ? q.eq('draft_id', t.draftId) : 'questionId' in t ? q.eq('question_id', t.questionId) : 'videoId' in t ? q.eq('video_id', t.videoId) : 'tierReasonId' in t ? q.eq('tier_placement_id', t.tierReasonId) : q.eq('profile_id', t.profileId));
   }, [meId, closes]);
 
   const finish = useCallback(async (error: { message: string } | null) => {

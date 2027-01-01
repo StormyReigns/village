@@ -150,6 +150,60 @@ test('Handled, with a reason, and Hide message close a report and its notice', a
   expect(errors).toEqual([]);
 });
 
+test('an urgent report comes first, and its message waits for a decision; a villager’s name is reset from the report', async ({ page }) => {
+  const errors = watch(page);
+  const w = await desk(page), base = supabaseUrl(), resets: unknown[] = [];
+  const more = (id: number, over: Record<string, unknown>) => ({
+    id, at: at(3), reason: 'rude', note: null, game_id: null, reporter_id: 'r', reporter_name: 'Robin', can_act: true, message_id: null, draft_id: null, question_id: null, video_id: null,
+    tier_placement_id: null, community_id: null, body: null, spoiler: false, hidden: false, attachments: [], author_id: KESTREL, author_name: 'Rude Name', author_username: 'kestrel', urgent: false, held: false, profile_id: null, ...over,
+  });
+  let list = [more(50, { at: at(0.1), message_id: RUDE, game_id: GAME, body: 'An everyday one' }),
+    more(61, { reason: 'private', message_id: HIDDEN, game_id: GAME, body: 'Something already hidden', hidden: true, held: true, urgent: true }), more(62, { profile_id: KESTREL, body: 'Rude Name · kestrel' })];
+  await page.route(`${base}/rest/v1/rpc/staff_reports*`, (r) => json(r, list));
+  await page.route(`${base}/rest/v1/rpc/handle_report*`, (r) => { const a = r.request().postDataJSON(); w.handled.push(a); list = list.filter((x) => x.id !== a.p_flag); return json(r, null); });
+  await page.route(`${base}/rest/v1/rpc/reset_name*`, (r) => { resets.push(r.request().postDataJSON()); return json(r, 'Villager 2'); });
+  await page.goto('/staff');
+  const first = block(page).locator('[data-report]').first();
+  await expect(first).toHaveAttribute('data-report', '61');
+  for (const words of ['Urgent', 'Private information', 'Hidden until you decide', 'Something already hidden']) await expect(first).toContainText(words);
+  await expect(block(page).locator('[data-urgent]')).toHaveCount(1);
+  await shoot(page, 'reports-urgent');
+  await first.getByRole('button', { name: 'Keep it hidden' }).click();
+  await first.getByRole('button', { name: 'Keep it hidden and close' }).click();
+  await expect(report(page, 61)).toHaveCount(0);
+
+  const person = report(page, 62);
+  await expect(person).toContainText('Reported as “Rude Name · kestrel”');
+  await expect(person.getByRole('link', { name: 'Open', exact: true })).toHaveAttribute('href', '/u/kestrel');
+  await person.getByRole('button', { name: 'Reset name' }).click();
+  await expect(person.getByRole('button', { name: 'Reset and close' })).toBeDisabled();
+  await person.getByLabel(/^Why/).fill('That name is hurtful');
+  await shoot(page, 'reports-reset-name');
+  await person.getByRole('button', { name: 'Reset and close' }).click();
+  await expect(person).toHaveCount(0);
+  expect(resets).toEqual([{ who: KESTREL, what: 'both', why: 'That name is hurtful' }]);
+  expect(w.handled).toEqual([{ p_flag: 61, p_hide: true, p_why: null }, { p_flag: 62, p_hide: false, p_why: 'That name is hurtful' }]);
+  expect(errors).toEqual([]);
+});
+
+test('a villager is reported from their page; someone signed out is asked in first', async ({ page }) => {
+  const errors = watch(page), base = supabaseUrl(), sent: Record<string, unknown>[] = [];
+  await desk(page, { staff: false });
+  await page.route(`${base}/rest/v1/profiles*`, (r) => (r.request().url().includes('username=eq.kestrel')
+    ? json(r, r.request().headers().accept?.includes('object') ? { ...author(KESTREL), username: 'kestrel', created_at: at(900) } : [{ ...author(KESTREL), username: 'kestrel', created_at: at(900) }]) : r.fallback()));
+  await page.route(`${base}/rest/v1/flags*`, (r) => { if (r.request().method() !== 'POST') return json(r, []); sent.push(r.request().postDataJSON()); return r.fulfill({ status: 201 }); });
+  await page.goto('/u/kestrel');
+  await page.getByRole('button', { name: 'Report', exact: true }).click();
+  await expect(page.getByText('What’s wrong with their name or picture?')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Reset name' })).toHaveCount(0);
+  await page.getByRole('radio', { name: 'Pretends to be someone else' }).click();
+  await shoot(page, 'report-person');
+  await page.getByRole('button', { name: 'Send report' }).click();
+  await expect(page.getByText('Thanks. It went to the Village Staff')).toBeVisible();
+  expect(sent).toEqual([{ profile_id: KESTREL, reason: 'wrong', note: null, reporter_id: ME }]);
+  expect(errors).toEqual([]);
+});
+
 test('a report’s author can be muted from it, where and how long, and a refusal is shown', async ({ page }) => {
   const errors = watch(page), sent: Record<string, unknown>[] = [];
   await desk(page);
@@ -231,7 +285,7 @@ test('a mod chosen for a game reads and closes its reports on the Notice Board',
   const card = page.getByRole('listitem').filter({ hasText: 'You are all terrible at this game' });
   await expect(card).toContainText('1 report');
   await expect(card).toContainText('Rude or hurtful');
-  await expect(card.getByRole('button')).toHaveText(['Remove message', 'Mark as spoiler', 'It\'s fine, dismiss']);
+  await expect(card.getByRole('button')).toHaveText(['Remove message', 'Mark as spoiler', 'It’s fine, dismiss']);
   await shoot(page, 'reports-notice-board');
 });
 

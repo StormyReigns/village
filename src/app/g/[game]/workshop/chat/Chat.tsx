@@ -676,7 +676,7 @@ export function Message({ m, me, live, compact = false, grouped = false, timed =
               : <NameButton card={card} role={role} className="chat-name text-sm font-extrabold">{m.author.name}</NameButton>}
             {!timed && <Tip bare text={fullTime(m.createdAt)}><time dateTime={m.createdAt} className="text-xs text-muted">{timeOf(m.createdAt)}</time></Tip>}
             {isBest && <span className="self-center"><Cheer win={own || votes?.marked === m.id ? `best:${m.id}` : null} me={me}><BestTag /></Cheer></span>}
-            {m.removed && <span className="rounded-full bg-berry-soft px-2 py-0.5 text-xs font-bold text-berry">Removed · only moderators see it</span>}
+            {m.removed && <span className="rounded-full bg-berry-soft px-2 py-0.5 text-xs font-bold text-berry">{m.held ? 'Hidden until its report is decided' : 'Removed · only moderators see it'}</span>}
           </p>
         )}
         {flagged && <p className="mt-0.5 flex items-center gap-1 text-xs font-bold text-report"><Flag size={12} aria-hidden="true" /> Reported · only moderators see this</p>}
@@ -705,7 +705,7 @@ export function Message({ m, me, live, compact = false, grouped = false, timed =
         {opinion && <Agree votes={opinion} id={m.id} me={me} />}
         {error && <p role="status" className="mt-1 text-sm text-berry">{error}</p>}
         {banning && <div className="mt-2"><MuteControl id={m.author.id} name={m.author.name} gameId={place.scope === 'game' ? place.game : null} onClose={() => setBanning(false)} /></div>}
-        {reporting && <ReportForm target={{ messageId: m.id }} live={live} onDone={() => setReporting(false)} />}
+        {reporting && <ReportForm target={{ messageId: m.id }} by={m.author.id} live={live} onDone={() => setReporting(false)} />}
       </div>
       {peek && <Peek />}
       <div data-message-tools className={'absolute right-2 top-1 flex items-center gap-0.5 rounded-lg bg-card p-0.5 shadow-soft ring-1 ring-line '
@@ -773,11 +773,12 @@ export function Message({ m, me, live, compact = false, grouped = false, timed =
               <MenuItem disabled={busy} onClick={() => { step.close(); run(() => live.moderate.markSpoiler(m.id, !m.spoiler)); }} icon={<EyeOff size={15} aria-hidden="true" />}>
                 {m.spoiler ? 'Unmark spoiler' : 'Mark as spoiler'}
               </MenuItem>
-              <MenuItem tone={m.removed ? 'plain' : 'bad'} disabled={busy} onClick={() => { step.close(); run(() => live.moderate.removeMessage(m.id, !m.removed)); }}
+              {/* One that waits for its report comes back, or doesn't, from the report. */}
+              {!m.held && <MenuItem tone={m.removed ? 'plain' : 'bad'} disabled={busy} onClick={() => { step.close(); run(() => live.moderate.removeMessage(m.id, !m.removed)); }}
                 icon={m.removed ? <RotateCcw size={15} aria-hidden="true" /> : <Trash2 size={15} aria-hidden="true" />}
                 note={m.removed ? "The words come back; deleted pictures don't" : m.attachments.length ? 'Its pictures are deleted for good' : undefined}>
                 {m.removed ? 'Restore' : 'Remove'}
-              </MenuItem>
+              </MenuItem>}
               {!own && <MenuItem tone="bad" onClick={() => { step.close(); setBanning(true); }} icon={<MicOff size={15} aria-hidden="true" />}>Ban for 1 hour</MenuItem>}
             </>
           )}

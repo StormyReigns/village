@@ -9,7 +9,7 @@ import { useGame } from '@/components/GamesProvider';
 import { SignInPrompt } from '@/components/SignInPrompt';
 import { usePlayerPrefs } from '@/components/usePlayerPrefs';
 import { useVillager } from '@/components/useVillager';
-import { REASONS } from '@/lib/reports';
+import { REASONS, SERIOUS, reportThanks } from '@/lib/reports';
 import { copyOf, nextSort, sheetHref, type Column, type Sheet, type SheetsHome, type SheetSource } from '@/lib/player-sheets';
 import { browserClient } from '@/lib/supabase/browser';
 import { SheetGrid, useLaidOut } from './SheetGrid';
@@ -84,14 +84,14 @@ function Report({ id }: { id: string }) {
     if (!db || !me) return;
     const { error } = await db.from('flags').insert({ sheet_id: id, reason, reporter_id: me.id });
     setAsking(false);
-    setSaid(!error ? 'Thanks. A moderator will take a look.' : /duplicate key|unique/i.test(error.message) ? 'You already reported it. A moderator will take a look.' : 'Couldn’t send it. Try again.');
+    setSaid(!error ? reportThanks(reason) : /duplicate key|unique/i.test(error.message) ? 'You already reported it. A moderator will take a look.' : 'Couldn’t send it. Try again.');
   };
   if (said) return <span role="status">{said}</span>;
   if (me === null) return <SignInPrompt forWhat="report this sheet" className={look}><Flag size={12} aria-hidden="true" /> Report</SignInPrompt>;
   if (!asking) return <button type="button" onClick={() => setAsking(true)} className={look}><Flag size={12} aria-hidden="true" /> Report</button>;
   return (
     <span role="group" aria-label="What's wrong with it?" className="flex flex-wrap items-center gap-1.5">
-      {REASONS.map((r) => <button key={r.key} type="button" onClick={() => send(r.key)} className="rounded-full bg-card px-2.5 py-1.5 font-bold text-ink ring-1 ring-line hover:ring-ink">{r.label}</button>)}
+      {[...REASONS, ...SERIOUS].map((r) => <button key={r.key} type="button" onClick={() => send(r.key)} className="rounded-full bg-card px-2.5 py-1.5 font-bold text-ink ring-1 ring-line hover:ring-ink">{r.label}</button>)}
       <button type="button" onClick={() => setAsking(false)} className={look}>Cancel</button>
     </span>
   );

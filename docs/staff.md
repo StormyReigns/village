@@ -125,6 +125,28 @@ the Workshop. Every report from a player is urgent for staff, not only the serio
   doesn't see that report in the block, the feed, the counts or the table. A game's moderator sees no other game's reports.
 - While Matt is the only Village-wide moderator, a report about Matt outside another moderator's game reaches nobody.
 
+### Serious reports
+
+2027-01-01, `20270128000000_serious_reports.sql`. Four reasons stand apart in every report list, under "Serious": **Threat or harassment**, **Someone may
+hurt themselves**, **A child's safety** and **Private information**.
+
+- **Only the ArchMods and the Admin** are told, read them and close them. A game's mods and its starter don't see that there is one. One about an ArchMod goes to the
+  others, never to that person.
+- **First, always:** they stand on top of the Staff room's reports with a red "Urgent", whatever their age, and the inbox says "Urgent report".
+- **A child's safety and Private information hide the message at once**, until staff decide: "Bring it back" or "Keep it hidden", two taps each. Its author reads in
+  their inbox that it's being looked at, and then what was decided; never who reported it or why. One villager's reports hide 5 messages a day at most (later ones
+  still reach staff), and a message staff have decided about isn't hidden again by a new report.
+- **Someone may hurt themselves** shows one line with where to get help, before and after sending. It's `HELP_LINE` in `src/lib/reports.ts`: **the words and the service
+  it names are Matt's to choose**, and what's there now is a stand-in.
+- The tone is serious, quiet and quick, and calm for whoever's message it is.
+
+### Reporting a person
+
+- **Their name, username or picture**: "Report" on their profile, or "Their name or picture" in the report form of any of their messages. It goes to the ArchMods and the
+  Admin, with the name they had at that moment.
+- **Taps**, from a message: hold, Feedback or report, the reason, Send: 4, the same as any report. From a profile: Report, the reason, Send: 3.
+- Staff answer with **Reset name** ("Names", below) or Handled. A reset from the report closes it.
+
 ## Concerns
 
 Matt, 2026-12-26: Village is a fan site full of community uploads, so a rights holder or a player must be able to raise a rights or legal
@@ -259,8 +281,11 @@ One name each (Matt, 2026-12-31: no shared display names; `20270124000000_one_na
 - **Someone new** whose Discord name is taken gets the next free number ("Alex 2"). A name that can't be used is left out, and they join as their username. A name never
   stops anyone from joining.
 - **The team's names:** an ArchMod's or the Admin's name is refused alone or beside a staff word ("Matt Admin"), and staff words alone, numbered or not. "Matthew" and "Matt 2" are fine.
+- **Staff can reset a name** (`reset_name`, 2027-01-01): an ArchMod or the Admin, from the profile or a report about the person, picks Name, Username or both and says why. The
+  person becomes "Villager" with the next free number, reads the reason in their inbox, and can pick another after 7 days. An ArchMod's only by the Admin; nobody's own, and never the
+  Admin's. It's in the mod log; the name they had is shown there to ArchMods and the Admin only.
 - **On your own screens** your name is the one others see, never what Discord calls you.
-- Tests: `supabase/tests/one-name-each-check.mjs`, `e2e/names.spec.ts`.
+- Tests: `supabase/tests/one-name-each-check.mjs`, `e2e/names.spec.ts`; the reset: `supabase/tests/serious-reports-check.mjs`, `e2e/reports.spec.ts`.
 
 ## Taking a game down
 

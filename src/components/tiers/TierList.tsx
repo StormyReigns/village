@@ -29,6 +29,7 @@ import { Tip } from '@/components/Tip';
 import { useTrayDrag } from '@/components/useTrayDrag';
 import { Overlay } from '@/components/Overlay';
 import { glide } from '@/lib/motion';
+import { SERIOUS, reportThanks } from '@/lib/reports';
 
 type Tab = 'community' | 'mine';
 
@@ -354,7 +355,7 @@ function TierSheet({ t, i, tiers, shown, counts, ranked, color, title, onPick, o
   );
 }
 
-const REPORTS = [{ key: 'rude', label: 'Rude' }, { key: 'spam', label: 'Spam' }, { key: 'spoiler', label: 'Spoiler' }, { key: 'other', label: 'Something else' }] as const;
+const REPORTS = [{ key: 'rude', label: 'Rude' }, { key: 'spam', label: 'Spam' }, { key: 'spoiler', label: 'Spoiler' }, { key: 'other', label: 'Something else' }, ...SERIOUS];
 
 function ReasonRow({ r, label, meId }: { r: { id: string; text: string; mine: boolean }; label: string; meId?: string }) {
   const [reporting, setReporting] = useState(false);
@@ -373,7 +374,7 @@ function ReasonRow({ r, label, meId }: { r: { id: string; text: string; mine: bo
         <div className="mt-1.5 flex flex-wrap gap-1.5 text-xs">
           {REPORTS.map((x) => (
             <button key={x.key} type="button" className="rounded-full bg-card px-2.5 py-1 font-bold ring-1 ring-line hover:ring-ink"
-              onClick={async () => { const err = await reportReason(r.id, x.key, meId); setReporting(false); setNote(err ?? 'Thanks. A moderator will take a look.'); }}>{x.label}</button>
+              onClick={async () => { const err = await reportReason(r.id, x.key, meId); setReporting(false); setNote(err ?? reportThanks(x.key)); }}>{x.label}</button>
           ))}
         </div>
       )}

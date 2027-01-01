@@ -11,6 +11,7 @@ import { rank } from '@/lib/search';
 import { answerHref, oldestFirst, openFor, openOn, similarQuestions, waitingOn, wantCount } from '@/lib/questions';
 import { readUnsentQuestion, saveUnsentQuestion, useQuestions, type LiveQuestion, type QuestionsData, type UnsentQuestion } from './useQuestions';
 import { Overlay } from '@/components/Overlay';
+import { SERIOUS, reportThanks } from '@/lib/reports';
 
 // Questions in the game app (docs/blocks/questions.md): the slim bar under every Page's title,
 // the Page's questions in a sheet, the Ask sheet, and every open question on the Guides Page.
@@ -65,6 +66,7 @@ function QuestionText({ q, className = '' }: { q: LiveQuestion; className?: stri
 const REASONS = [
   { key: 'spam', label: 'Spam' }, { key: 'rude', label: 'Rude or hurtful' },
   { key: 'spoiler', label: 'Unmarked spoiler' }, { key: 'other', label: 'Something else' },
+  ...SERIOUS,
 ];
 
 /** One question in a list: who wants to know, "me too", and its answer once it has one. */
@@ -128,10 +130,10 @@ export function QuestionRow({ q, gameId, data, names, pageTitle }: {
       )}
       {reporting && (
         <div className="mt-2 flex flex-wrap gap-1.5 text-xs">
-          <span className="w-full font-bold text-muted">What&apos;s wrong with it?</span>
+          <span className="w-full font-bold text-muted">What’s wrong with it?</span>
           {REASONS.map((r) => (
             <button key={r.key} type="button" className="rounded-full bg-card px-2.5 py-1 font-bold ring-1 ring-line hover:ring-ink"
-              onClick={async () => { const err = await data.report(q.id, r.key); setReporting(false); setNote(err ?? 'Thanks. A moderator will take a look.'); }}>
+              onClick={async () => { const err = await data.report(q.id, r.key); setReporting(false); setNote(err ?? reportThanks(r.key)); }}>
               {r.label}
             </button>
           ))}
