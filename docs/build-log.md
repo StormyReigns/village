@@ -9,8 +9,13 @@ earlier builds are in git and in each spec.
   square; in a tab it's on nothing.
 - **They reach phones that had the old one**: the icons' addresses carry a number (`ICONS`, `site.ts`), raised whenever they're remade, and the phone app drops its kept pictures once. The pages it kept stay.
 - **Deleted**: the AI-made logo (two files) and hill picture. Village's posts to Discord still ask for the old logo's address, so it gives the app's icon now (`next.config.ts`); Discord may show the old one for a while.
-- **Areas**: `scripts/build-logo.ts`, `manifest.ts`, `sw.js`, `site.ts`, `next.config.ts`, the icons. **Migrations**: none.
-- **Open**: the six-gem hive is still in the footer, builder cards, share pictures, pictures of a Block, the page for when nothing loads and the old front page. Matt decides whether it goes there too.
+- **Areas**: `scripts/build-logo.ts`, `manifest.ts`, `sw.js`, `site.ts`, `next.config.ts`, `Logo.tsx`, `og-card.tsx`, `globals.css`, `page.tsx`, the icons. **Migrations**: none.
+- **One mark everywhere** (Matt: "Six-gem logo should not exist"): the footer, builder cards, every share picture, pictures of a Block and the page for when nothing loads wear the header's mark too. The
+  six-gem files are deleted, `LogoMark` and `build-logo.ts` know one file, and `rules.test.ts` fails if a six-gem name comes back.
+- **The old front page is gone** (`/?home=old`), with `/lab/banner`, its own parts and the switch between the two (`home-switch.ts`): only tests opened them. The front page's file is `src/app/page.tsx` again. Tests of
+  asking for a game and Most wanted now run on it.
+- **Open**: `/builders`, the whole village's Builders page, was linked only from the old front page, so nothing on the site leads to it. The search box and the build animation still hold a few
+  old-front-page branches nothing uses (`GameBrowser`, `BannerStage`), and so does `home-data.ts` (`recentVideos`).
 
 ## 2027-01-01: A game's forum doesn't jump as it opens (no-jump-3)
 

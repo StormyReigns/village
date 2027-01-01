@@ -54,7 +54,7 @@ export const wclip = (t: string, n: number) => (t.length <= n ? t : t.slice(0, M
 export const fontFile = (name: string) => readFile(join(process.cwd(), 'src/lib/og-fonts', name)).catch(() => null);
 
 // The Village logo for the corner of every picture, kept beside the fonts the same way.
-export const logoFile = () => readFile(join(process.cwd(), 'src/lib/og-art', 'gem-hive.png'))
+export const logoFile = () => readFile(join(process.cwd(), 'src/lib/og-art', 'header-mark.png'))
   .then((b) => `data:image/png;base64,${b.toString('base64')}`).catch(() => null);
 
 // Vercel keeps each picture for a day and hands out the saved copy instantly. Discord
@@ -191,7 +191,7 @@ export function TopLine({ kicker, logo, color = 'white' }: { kicker: string; log
       <div style={{ display: 'flex', alignItems: 'center' }}>
         <div style={{ display: 'flex', width: 64, height: 64, borderRadius: 16, background: 'white', alignItems: 'center', justifyContent: 'center', marginRight: 14 }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          {logo && <img src={logo} width={54} height={49} alt="" />}
+          {logo && <img src={logo} width={51} height={41} alt="" />}
         </div>
         <div style={{ display: 'flex', fontSize: 32 }}>Village</div>
       </div>

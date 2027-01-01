@@ -6,13 +6,13 @@ import { AwayMark } from './AwayMark';
 import { ChatBubble } from './chat/ChatBubble';
 import { PageLine, PageLineRoom, type PagePlace } from './PageLine';
 
-// The Village logo: the Gem hive, six genre gems around a house (in the header, three gems over it), and the "village"
+// The Village logo: one mark, three genre gems over a house, and the "village"
 // wordmark with the slice (brand rules in CLAUDE.md). Works in server and client components.
 
-/** The logo, sized by its height: the approved files in public/brand, as they are (Matt, 2026-12-29). No genre icons under 40px,
- *  by design. Nothing here restyles them: no shadow, no filter. */
+/** The logo, sized by its height: the approved file, public/brand/header-mark.svg, as it is (Matt, 2026-12-29), the
+ *  one mark at every size (2027-01-01). Nothing here restyles it: no shadow, no filter. */
 export function LogoMark({ height, className = '' }: { height: number; className?: string }) {
-  return <Image src={height < 40 ? '/brand/gem-hive-small.svg' : '/brand/gem-hive.svg'} alt="" width={Math.round(height * 90 / 86.2)} height={height} className={`shrink-0 object-contain ${className}`} />;
+  return <Image src="/brand/header-mark.svg" alt="" width={Math.round(height * 77 / 62)} height={height} className={`shrink-0 object-contain ${className}`} />;
 }
 
 /**

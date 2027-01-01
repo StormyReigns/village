@@ -211,16 +211,9 @@ test('the builder card fits a 375px screen and shares as a small picture', async
   }
 });
 
-test('the old front page has a small "Built by the village" row and the Founding spots left', async ({ page }) => {
+test('the village\'s Builders page lists each game\'s own', async ({ page }) => {
   const errors = watch(page);
-  await page.goto('/?home=old');
-  const row = page.locator('section[aria-labelledby="built-by-village"]');
-  await expect(row).toBeVisible();
-  await expect(row).toContainText(/Founding Builder spots left: \d+ of \d+/);
-  await row.scrollIntoViewIfNeeded();
-  await shoot(page, 'home-built-by-village');
-  await row.getByRole('link', { name: /Built by the village/ }).click();
-  await expect(page).toHaveURL(/\/builders$/);
+  await page.goto('/builders');
   await expect(page.getByRole('heading', { name: 'Builders', exact: true })).toBeVisible();
   // Each game's Builders page is listed.
   await expect(page.locator('a[href="/g/fortunes-weave/credits"]').first()).toBeVisible();

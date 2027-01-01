@@ -101,7 +101,6 @@ Soft timeline:
 - Builders should build games without Matt. The plan expects him to add about 90% of them.
 - `blocks/README.md` puts fantasy and adventure first. Pokopia is live; the pilot is multiplayer.
 - CLAUDE.md lists Collection as a Block. Add Block no longer offers it, and offers Sheets.
-- Two front pages exist; the old one is at `/?home=old`.
 
 **Ways of working**
 - When the full suite fails, one CLAUDE.md rule says stop for Matt. Another says rerun until it passes.

@@ -1,4 +1,4 @@
-// Village's one shape: a pointy-top hexagon, the logo's gem (public/brand/gem-hive.svg, Build 54, 2026-12-28; before that
+// Village's one shape: a pointy-top hexagon, the logo's gem (public/brand/header-mark.svg, Build 54, 2026-12-28; before that
 // the old logo's silhouette). Everything with Village's outline comes from `hexagon` here: every entry, the nav's gems,
 // picture frames, map pins, share pictures, the front page's game gems. The logo files have the same proportions (piece.test.ts).
 // Nothing else draws its own. A piece is one plain outline, with no clip masks, so it draws the same in the app, in share

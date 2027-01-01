@@ -347,22 +347,6 @@ test('with reduced motion the strip is the finished card, still', async ({ page 
   await expect(strip(page).locator('[data-banner-card]')).toHaveAttribute('data-state', 'entry');
 });
 
-test('the old home is at /?home=old, for people only, and the new one still has its own address', async ({ page }) => {
-  const robots = page.locator('meta[name="robots"]');
-  await page.goto('/?home=old');
-  await expect(page.locator('header.home-banner')).toBeVisible();
-  for (const name of ['Just built', 'Built by the village', /Know a game/]) await expect(page.getByRole('heading', { name }).or(page.getByRole('link', { name })).first()).toBeAttached();
-  await expect(page.locator('.home-strip')).toHaveCount(0);
-  await expect(box(page)).toHaveCount(0);
-  await expect(robots).toHaveAttribute('content', /noindex/);
-  await shoot(page, 'home-old');
-  for (const path of ['/?home=new', '/']) {
-    await page.goto(path);
-    await expect(box(page)).toBeVisible();
-    await expect(robots).toHaveCount(0);
-  }
-});
-
 test('the logo comes back to the home from anywhere, and the staff menu offers no other one', async ({ page }) => {
   await beenHere(page);
   await fakeSignIn(page, 30);

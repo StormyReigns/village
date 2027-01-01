@@ -30,8 +30,8 @@ const LAST_PX = 96;
 export interface PagePlace { /** A forum's pages: which. */ forum?: Place; here?: string; /** What's between Village and `here`. */ via?: Crumb[]; game?: { id: string; name: string }; pages?: Record<string, string> }
 
 export function PageLine({ forum: inForum, here, via = [], game, pages, front = false, chats = false }: PagePlace & {
-  /** Village's front page. Told, not read from the address: it's built as another one (/home/new), and a line that differs
-   *  between the two is a mismatch for everyone who comes before the page's first refresh. */ front?: boolean;
+  /** Village's front page. Told, not read from the address: a line that differs between the two is a
+   *  mismatch for everyone who comes before the page's first refresh. */ front?: boolean;
   /** A forum or the Workshop: it says itself which chat is open (useChatStop), so the page isn't a stop of its own. */ chats?: boolean;
 }) {
   const path = usePathname(), said = useSaidPath();

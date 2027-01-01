@@ -1,14 +1,13 @@
-// The icons, from the approved logo files in public/brand (Matt, 2026-12-29). Those SVGs are the design, used as they are:
-// nothing here or in the pages redraws or restyles them. They are the drawings on his "Village logo directions" page
-// (https://claude.ai/artifact/Ly3kYdbE3qoEBJoDCyBxFZ), in its colors; gem-hive-small is its hive without symbols. Writes:
-//   from header-mark.svg         src/app/favicon.ico (16 and 32), icon.png, apple-icon.png, public/icons/* (2027-01-01; the six-gem badge before)
-//   from gem-hive.svg            the share cards' picture (src/lib/og-art)
-// Rerun it if one of those files changes: node scripts/build-logo.ts, and raise ICONS in src/lib/site.ts, so phones and browsers ask for
+// The icons, from the one logo file, public/brand/header-mark.svg (Matt, 2026-12-29). That SVG is the design, used as it is:
+// nothing here or in the pages redraws or restyles it. It's a drawing on his "Village logo directions" page
+// (https://claude.ai/artifact/Ly3kYdbE3qoEBJoDCyBxFZ), in its colors. Writes src/app/favicon.ico (16 and 32), icon.png,
+// apple-icon.png, public/icons/* and the share cards' picture (src/lib/og-art/header-mark.png).
+// Rerun it if that file changes: node scripts/build-logo.ts, and raise ICONS in src/lib/site.ts, so phones and browsers ask for
 // the new ones.
 import { readFileSync, writeFileSync } from 'node:fs';
 import sharp from 'sharp';
 
-const MARK = readFileSync('public/brand/header-mark.svg'), HIVE = readFileSync('public/brand/gem-hive.svg');
+const MARK = readFileSync('public/brand/header-mark.svg');
 
 /** The mark as it is, whole, in a clear square: it's wider than tall. */
 const mark = (size: number) => sharp(MARK, { density: 72 * Math.max(2, (size / 77) * 2) }).resize(size, size, { fit: 'contain', background: '#0000' }).png().toBuffer();
@@ -38,5 +37,5 @@ await appIcon(192, 158, 'public/icons/icon-192.png');
 await appIcon(512, 420, 'public/icons/icon-512.png');
 // Android may crop this one to a circle 80% as wide: the mark stays inside it.
 await appIcon(512, 336, 'public/icons/icon-maskable-512.png');
-await sharp(HIVE, { density: 300 }).resize({ width: 216, height: 196, fit: 'contain', background: '#0000' }).png().toFile('src/lib/og-art/gem-hive.png');
-console.log('made every icon from the logo files');
+await sharp(MARK, { density: 300 }).resize(231, 186).png().toFile('src/lib/og-art/header-mark.png');
+console.log('made every icon from the logo file');
