@@ -54,7 +54,7 @@ themselves, are in `src/lib/asked.ts`; a part of a page asks with `asked()` (`sr
   shared cache would give is clearing an answer the moment something is published or taken down. If a minute ever becomes too long, that's the reason to move.
 - **A minute is the most anything is behind**, the time an answer waited at the edge counted in (its `Age`): a count, a question, an update taken down.
 - **One way to write each address** (`askedOf`): anything extra, doubled or out of order, or Blocks of more than one Page, gets "ask yourself" before any read. Nor is anything half-read handed out: if the votes can't be had, neither can the rest. Someone signed in never sees the kept one. Nor does the Workshop, which is live.
-- **The forum home** has no live line signed out, and reads a chat ahead only when it's pointed at or touched. It's read again on coming back to the tab.
+- **The forum home** has no live line signed out (so no "3 here now"), and reads a chat ahead only when it's pointed at or touched. It's read again on coming back to the tab.
 - **The front page** has an answer of its own (`/api/asked/front`, `src/lib/front-answer.ts`), since it puts several questions together: the posts any reader's feed could show (`feedCandidates`; each browser then picks by its own games), their latest
   messages, a poll's votes, and what each thing they hold needs. An entry's card comes from the app's kept copy, without asking. About 10 KB for the made-up content here.
 - **Still asked**: an opened entry's videos and its chat's number. A game's forum isn't done yet.

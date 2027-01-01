@@ -3,6 +3,12 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2027-01-01: Signed out, the forum home listens to nobody (train L)
+
+- **The forum home** opened up to eight live lines for "3 here now" for someone signed out. Now none, as on the front page. Signed in it is as before.
+- **Why no test saw it**: who is here is never listened for in a test browser. The signed-out tests and `perf-signed-out.mjs` now look like a person's browser.
+- **Areas**: `ForumsHome.tsx`, `e2e/database-use.spec.ts`, `scripts/perf-signed-out.mjs`. **Migrations**: none. **Specs**: docs/database-use.md, "Signed out"; docs/forums.md, "The forum home".
+
 ## 2027-01-01: Every post on the front page shows what it holds (Build 90)
 
 - **The real thing in every card** (Matt's note 14, pick 17B): a post's picture, poll, entry card or video, drawn by the chat's own components. Vote, open the picture or the card, and play the video without leaving. What's more than one is a

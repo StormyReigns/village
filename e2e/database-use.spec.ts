@@ -52,6 +52,8 @@ test('the Workshop reads its chat and its Drafts once for someone signed in', as
 for (const [name, path, most] of [["a game's home", `/g/${GAME}`, 0], ['Items', `/g/${GAME}/items`, 0], ['Units', `/g/${GAME}/units`, 0], ["an item's own address", `/g/${GAME}/items/silver-shield`, 2], ['the forum home', '/forums', 0], ['the front page', '/', 0]] as const) {
   test(`${name} asks the database ${most || 'nothing'} for someone signed out, and holds no live line open`, async ({ page }) => {
     let lines = 0, ours = 0;
+    // As a person's browser: who's here now is never listened for in a test's (here.ts), so a line opened for it would go unseen.
+    await page.addInitScript(() => Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false }));
     page.on('websocket', (ws) => { if (ws.url().includes('/realtime/')) lines += 1; });
     page.on('response', (r) => { if (r.url().includes('/api/asked/') && r.status() === 200) ours += 1; });
     const errors = watch(page), seen = trips(page);

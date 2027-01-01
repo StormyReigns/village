@@ -12,6 +12,7 @@ import { useSaves } from '@/components/chat/saves';
 import { openSearch } from '@/components/chat/SearchHost';
 import { openAt } from '@/components/chat/useReading';
 import { loadSaved, loadTagged, loadYourChats, type ChatRow, type MessageRow } from '@/components/chat/your-chats';
+import { signedOut } from '@/components/asked';
 import { useGames } from '@/components/GamesProvider';
 import { SignInPrompt } from '@/components/SignInPrompt';
 import { isStaff, useAccount } from '@/components/useVillager';
@@ -80,7 +81,8 @@ export function ForumsHome({ from = null, times }: { /** The game it was opened 
     const had = new Set(yours.rows?.map((c) => refId(c.ref)));
     return known && posts.length ? busyNow(posts.filter((p) => !had.has(refId(p))), listed(games).map((g) => g.id)) : [];
   }, [posts, yours.rows, games, known]);
-  useWatchHere([...new Map([...busy.map((p) => p.place), ...order.near].map((p) => [placeCode(p), p])).values()].slice(0, HOME.watch));
+  // Signed out the page is only read: no live line, so no "3 here now" either.
+  useWatchHere(signedOut() ? [] : [...new Map([...busy.map((p) => p.place), ...order.near].map((p) => [placeCode(p), p])).values()].slice(0, HOME.watch));
   // The shared times are up to 5 minutes old; a post read just now may be newer.
   const lastAt = useMemo(() => {
     const at: ForumTimes = { ...times };

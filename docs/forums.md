@@ -42,7 +42,7 @@ chat, in place of the bubble's sheet (Build 36). **Code:** `src/components/forum
 - **Nothing busy**: its name is "Start a chat" (Matt, 2026-12-30), with pinned threads instead (Pins, below), each game's starters among them, one of each forum before a second of any, nearest first.
 - **Titles** take a second line before they're cut.
 - **Forums**: the game you came from, your games, Village talk, the site forum, then "More games", last spoken in first. Each says when that was,
-  and how many are there now.
+  and how many are there now (signed in only: signed out the page holds no live line).
 - **Back** from a chat is the same spot, chip and order. The chip and "Show all" are in the address (`?show=unread&all=1`), and a chat you just read
   keeps its place until you come anew.
 - **What it reads**: your chats, the last 14 days' posts in one read, and your games. When each forum was last spoken in is one
