@@ -271,6 +271,8 @@ An ArchMod or the Admin can take any game down, launched or not, and put it back
   the only place. A game that hasn't launched also has "Take it down" on its launch card. Both use `GameDown.tsx`.
 - **Down**, it's off the front page and every list, its app, Workshop and forum don't open, its chats are closed and search leaves them out.
   Its moderators and the ArchMods can still read its data, but nobody posts in its chats.
+- **On a builder's profile** (2027-01-01) their updates there keep their title, with no link and no game named. What's live counts only games that are
+  here, and a suggestion waiting there shows on their own page only. Credit from others stays.
 - **Nothing is deleted.** It comes back with the status it had (`games.status_before`), and everything in it as it was.
 - **Why** is 3 to 300 characters, in the mod log, for staff only.
 - The site shows only the games the database gives a visitor. `src/data/games.ts` fills in only when the database can't be read, for a minute or so.
