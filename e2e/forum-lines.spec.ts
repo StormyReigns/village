@@ -70,9 +70,35 @@ test('the lines stay out of the topics and the Workshop, and one whose comment i
   await expect(page.getByText('Is her chapter 3 line right?').first()).toBeAttached();
   await expect(page.getByText(/getting attention|went live/)).toHaveCount(0);
   w.rows = w.rows.filter((r) => r.id !== 800004);
+  // Not even for a moment: drawn and then taken away, it moved the whole list.
+  await page.addInitScript(() => { const w = window as unknown as { drew: number }; w.drew = 0; new MutationObserver(() => { if (document.querySelector('[data-forum-line="busy"]')) w.drew++; }).observe(document, { childList: true, subtree: true }); });
   await page.goto(`/g/${GAME}/forum`);
   await expect(line(page, 'win').first()).toBeVisible();
   await expect(line(page, 'busy')).toHaveCount(0);
+  expect(await page.evaluate(() => (window as unknown as { drew: number }).drew)).toBe(0);
+  expect(errors).toEqual([]);
+});
+
+test('the lines don’t wait for the game’s entries: they’re in the list’s first draw, and nothing moves when the entries come', async ({ page }) => {
+  const errors = watch(page), rows = list(page).locator(':scope > li');
+  await withLines(page);
+  let go = () => {};
+  const told = new Promise<void>((done) => { go = done; });
+  await page.route('**/api/entries/**', async (r) => { await told; return r.fallback(); });
+  // What the list held when it was first drawn.
+  await page.addInitScript(() => {
+    const w = window as unknown as { first?: number };
+    new MutationObserver(() => { const l = document.querySelector('ul[aria-label="Chats"]'); if (l && w.first === undefined) w.first = l.querySelectorAll('[data-forum-line]').length; }).observe(document, { childList: true, subtree: true });
+  });
+  await page.goto(`/g/${GAME}/forum`);
+  await expect(rows.first()).toHaveAttribute('data-forum-line', 'busy');
+  expect(await page.evaluate(() => (window as unknown as { first?: number }).first)).toBe(4);
+  await expect(line(page, 'win').first().locator('[data-link-card="entry"]')).toContainText('Eshmel');
+  const places = () => rows.evaluateAll((l) => l.map((e) => Math.round(e.getBoundingClientRect().y + scrollY)));
+  const before = await places();
+  go();
+  await expect(page.locator('main h3 .shimmer')).toHaveCount(0);
+  expect(await places()).toEqual(before);
   expect(errors).toEqual([]);
 });
 

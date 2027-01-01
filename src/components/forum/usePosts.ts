@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { asked, signedOut } from '@/components/asked';
+import { ranksReady } from '@/components/BuilderName';
 import { browserClient } from '@/lib/supabase/browser';
 import { onWhose } from '@/lib/whose';
 import { avatarOf } from '@/lib/avatar';
@@ -89,6 +90,9 @@ export async function loadPosts(from: From, first?: (list: Listed) => void, olde
 /** The posts at the top of a list have their chats read ahead, once the page is quiet. */
 const AHEAD = 10;
 
+/** The longest a list's first draw waits for the titles beside its names, from when it's asked for: after it they'd push what's under them down a line. */
+const TITLES_MS = 500;
+
 /** A forum's posts, newest talk first, kept live. `line`: a name for its own live line, where the same list may be on the
  *  page twice (the forum home beside another list Next has kept): two can't share one. */
 export function usePosts(from: From, line = '', older = false, asPlayer = false) {
@@ -103,7 +107,9 @@ export function usePosts(from: From, line = '', older = false, asPlayer = false)
   const load = useCallback(async () => {
     try {
       const quiet = window.requestIdleCallback ?? ((fn: () => void) => setTimeout(fn, 200));
-      const came = (l: Listed) => {
+      const titles = Promise.race([ranksReady(), new Promise((ok) => setTimeout(ok, TITLES_MS))]);
+      const came = async (l: Listed) => {
+        await titles;
         if (now.current !== kept) return;
         if (l.topics.length) setTopics(l.topics);
         setPosts((had) => (had.length ? had : l.posts));
@@ -111,6 +117,7 @@ export function usePosts(from: From, line = '', older = false, asPlayer = false)
         if (scope !== 'elsewhere') quiet(() => { warmPosts(l.posts.slice(0, AHEAD)).catch(() => {}); });
       };
       const { posts: all } = await loadPosts(scope === 'games' || scope === 'everywhere' || scope === 'elsewhere' ? scope : placeOf(scope, game)!, came, older, asPlayer);
+      await titles;
       if (now.current !== kept) return;
       setPosts(all); setState('ready');
       // Without the votes: a split you see because you voted isn't the next person's to see.

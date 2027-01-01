@@ -167,7 +167,7 @@ One conversation that shows up in many places, never copies of it.
 - **In a game's forum the page answers first** (Build 77, `page-offer.ts`): it came with the game's Pages, Blocks and entries, and loads the newest updates and who made them, so
   for its first 30 seconds a card about one of those asks nothing. So a card there can be as old as the page is: an entry changed or taken out in that time shows
   as the page has it, up to a minute in all. A line about a change that just went live never does: only an update that was live already is taken from the page, and when the page's entry isn't newer than what the change began from,
-  the database is asked. What the page hasn't got is asked for as ever.
+  the database is asked. What the page hasn't got is asked for as ever. If the entries are slower than the updates, the page answers for its Blocks, updates and people meanwhile, and an entry is asked for.
 - **Copy link** is in a message's "More" menu.
 - **One size** (Build 42): every link card is 68 px tall, loading, loaded or gone: 12 px corners, 10 px padding, a 44 px picture
   (`LinkCards.tsx`).
@@ -500,7 +500,7 @@ The Village's own lines in a game's All: a comment getting attention, or somethi
   comments, and a timer (`village-forum-lines`, every 10 minutes) posts them as room opens. After 2 days they're dropped.
 - **Where**: only in All. Never in a topic, the Workshop, your chats or the number on the bubble: each line has a thread key
   of its own (`line:<id>`) that only the database can write. They can be reacted to, not replied to.
-- A line whose comment or entry has been removed doesn't show. A spoiler entry isn't named.
+- A line whose comment or entry has been removed doesn't show, not even for a moment: the list waits to hear about its lines (1.2 s at most). A spoiler entry isn't named.
 
 ## Avatar card (Build 33; on a tap only from Build 44)
 
