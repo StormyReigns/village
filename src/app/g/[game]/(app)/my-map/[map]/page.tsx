@@ -1,11 +1,12 @@
 import { Suspense } from 'react';
+import { connection } from 'next/server';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getApp } from '@/lib/app-data';
-import { findGame, getGames } from '@/lib/games-data';
+import { findGame } from '@/lib/games-data';
 import { keepsPins, mapTitle, pinCount, pinsOver } from '@/lib/my-map';
-import { getSharedMap, NO_MAP } from '@/lib/my-map-share';
+import { getSharedMap } from '@/lib/my-map-share';
 import { mapOf } from '@/lib/world-map';
 import { pageCard } from '@/lib/page-cards';
 import { pageMeta, privateMeta } from '@/lib/page-meta';
@@ -15,10 +16,7 @@ import { SharedMapView, type PinnedMap } from '@/components/world/SharedMap';
 
 type Params = Promise<{ game: string; map: string }>;
 
-// Maps are made by players, so none is known at build time: one placeholder per game gives Next a shell to build.
-export async function generateStaticParams() {
-  return (await getGames()).map((g) => ({ game: g.id, map: NO_MAP }));
-}
+// Drawn for each visit and never saved, as entries are (Build 84; docs/database-use.md, "Pages Vercel saves"): no generateStaticParams.
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { game: gameId, map } = await params;
@@ -35,6 +33,8 @@ export default function SharedMapPage({ params }: { params: Params }) {
 }
 
 async function Loaded({ params }: { params: Params }) {
+  // For this visit only, as an entry's page is.
+  await connection();
   const { game: gameId, map } = await params;
   const game = await findGame(gameId);
   if (!game) notFound();

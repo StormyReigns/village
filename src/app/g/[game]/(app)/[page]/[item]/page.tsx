@@ -17,6 +17,10 @@ import { cardPath } from '@/lib/share-embed';
 import { pageMeta } from '@/lib/page-meta';
 import { shareFacts } from '@/lib/share-facts';
 import { EntryWords, ListsLater } from '@/components/app/EntryWords';
+import { FRESH } from '@/lib/fresh';
+import AppHomePage, { generateMetadata as homeMeta } from '../../page';
+import BuildersPage, { generateMetadata as buildersMeta } from '../../credits/page';
+import AppPage, { generateMetadata as appPageMeta } from '../page';
 
 // A shared Block or entry: /g/fortunes-weave/items/paradise-fish. It shows the Page with
 // that entry open (or that Block in view), and gives Discord and other apps a proper
@@ -34,8 +38,9 @@ async function find(params: PageProps<'/g/[game]/[page]/[item]'>['params']) {
   return { game, page, hit };
 }
 
-export async function generateMetadata({ params }: PageProps<'/g/[game]/[page]/[item]'>): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: PageProps<'/g/[game]/[page]/[item]'>): Promise<Metadata> {
   const { game: gameId, page: pageId, item } = await params;
+  if (item === FRESH) return pageId === FRESH ? homeMeta({ params, searchParams }) : pageId === 'credits' ? buildersMeta({ params, searchParams }) : appPageMeta({ params, searchParams });
   // Everything the preview says comes from one place (src/lib/share-card.ts), shared with the card
   // picture and Discord's embed: spoiler-safe, dated, and under Discord's length limit.
   const info = await getShareInfo(gameId, pageId, item);
@@ -57,17 +62,20 @@ export async function generateMetadata({ params }: PageProps<'/g/[game]/[page]/[
  */
 const TO_STEP = `(function(){var s=new URLSearchParams(location.search).get('step'),n=0;if(!/^[a-z0-9]{6}$/.test(s||''))return;(function go(){var e=document.querySelector('[data-spot="'+s+'"]'),b=document.querySelector('.top-bar');if(e&&e.offsetParent)scrollBy({top:e.getBoundingClientRect().top-(b?b.offsetHeight:0)-56,behavior:'instant'});else if(n++<200)requestAnimationFrame(go)})()})()`;
 
-export default function SharedItem({ params }: PageProps<'/g/[game]/[page]/[item]'>) {
+export default function SharedItem({ params, searchParams }: PageProps<'/g/[game]/[page]/[item]'>) {
   return (
     <Suspense fallback={<div className="mt-3 h-96 animate-pulse rounded-2xl bg-card" />}>
-      <Loaded params={params} />
+      <Loaded params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function Loaded({ params }: { params: PageProps<'/g/[game]/[page]/[item]'>['params'] }) {
+async function Loaded({ params, searchParams }: Pick<PageProps<'/g/[game]/[page]/[item]'>, 'params' | 'searchParams'>) {
   // For this visit only: without it Next sends the page's data a second time, for the browser to keep.
   await connection();
+  // The game's home, its Builders page or a Page, which the site wasn't built with (src/lib/fresh.ts).
+  const { page: at, item: part } = await params;
+  if (part === FRESH) return at === FRESH ? <AppHomePage params={params} searchParams={searchParams} /> : at === 'credits' ? <BuildersPage params={params} searchParams={searchParams} /> : <AppPage params={params} searchParams={searchParams} />;
   const { game, page, hit } = await find(params);
   if (!game) notFound();
   if (!page || !hit) {
