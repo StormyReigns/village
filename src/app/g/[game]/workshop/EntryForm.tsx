@@ -38,6 +38,7 @@ import { pinMark } from '@/components/world/PictureMap';
 import { cleanSpot, mapOf } from '@/lib/world-map';
 import { WikiOpen, WikiPageInput, WikiSourceChip } from '@/components/wiki/WikiTools';
 import { glide } from '@/lib/motion';
+import { useKeyboard } from '@/components/forum/useKeyboard';
 
 /** "How to recruit", "How to recruit and Description", "A, B and C". */
 const listOf = (names: string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`);
@@ -144,6 +145,9 @@ export const SEEN = 'I saw it in my game';
 
 const input = 'w-full rounded-2xl bg-card-2 px-3 py-2 ring-1 ring-line outline-none placeholder:text-muted focus:ring-2 focus:ring-sky';
 
+/** The card editor's one way to send, beside Cancel. */
+const POST = 'btn-primary h-11 min-w-0 flex-1 truncate rounded-full px-4 text-sm font-bold sm:ml-auto sm:flex-none sm:px-6';
+
 type EntryFormProps = {
   gameId: string; pages: Page[]; routes: RouteOption[]; start: FormStart;
   /** Unsent work to start from. Without it, the form picks up what was left unsent for this same entry. */
@@ -248,6 +252,17 @@ function EntryFormIn({ gameId, pages, routes, start, restore: given, me, postDra
   // The part being fixed is highlighted, and is where the form scrolls to.
   const hl = (part: string) => (!showAll && focusParts.includes(part) ? ' rounded-2xl bg-sun-soft/50 p-2.5 ring-2 ring-sun' : '');
   const fid = (part: string) => (!showAll && part === firstPart ? 'fix-focus' : undefined);
+  // On the card the page stays where it is when a phone's keyboard opens; this says what's left in view, for the pinned bar.
+  useKeyboard('fit', Boolean(card));
+  // The card's own pencil, on a phone: past the name and picture, which are rarely what's wrong, to the first thing that might
+  // be. Not focused, or the keyboard would cover half the form before a field is picked. Not past a note, either.
+  const skipName = Boolean(card) && !start.field && !restore && !replacing && me !== null;
+  useEffect(() => {
+    if (!skipName || !window.matchMedia('(max-width: 639px)').matches) return;
+    const t = setTimeout(() => document.querySelector('[data-card-editor] [data-after-name]')?.nextElementSibling?.scrollIntoView({ block: 'start', behavior: glide() }), 150);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the card turns into the form
+  }, []);
   useEffect(() => {
     // Bring the part being fixed (or, coming back from signing in, the submit button) into view.
     if (asking) return;
@@ -574,6 +589,7 @@ function EntryFormIn({ gameId, pages, routes, start, restore: given, me, postDra
           onChange={(icon) => set({ icon, iconFrame: undefined })} onFrame={(iconFrame) => set({ iconFrame })}
           upload={me ? (file) => uploadPicture('guide-pictures', gameId, me.id, file, 512) : undefined} />
       )}
+      <span data-after-name hidden />
       {block.type === 'timeline' && show('order') && (
         <label className="grid gap-1">
           <span className="text-sm font-bold">Order <span className="font-normal text-muted">(where it falls in the story)</span></span>
@@ -783,26 +799,30 @@ function EntryFormIn({ gameId, pages, routes, start, restore: given, me, postDra
     const label = changedParts ? `Post my update · ${changedParts} change${changedParts === 1 ? '' : 's'}` : 'Post my update';
     return (
       <div data-card-editor className="editable workbench grid grid-cols-1 gap-3 rounded-2xl p-3 sm:p-4">
-        <div className="flex items-center gap-2 border-b border-line pb-2 text-sm">
-          <span className="min-w-0 flex-1 truncate">
+        <div className="text-sm">
+          <span className="block min-w-0 truncate">
             <span className="text-muted">{card.path}</span>
             <span className="block truncate font-bold">{replacing ? `Editing your update to ${fixing?.name ?? cleaned.name}` : `Fixing ${fixing?.name ?? cleaned.name}`}</span>
           </span>
-          <button type="button" onClick={cancel} className="shrink-0 rounded-full px-3 py-1.5 font-bold ring-1 ring-line hover:ring-ink">Cancel</button>
+        </div>
+        {/* Both ways out stay on screen however far down the form goes, above the keyboard too (.card-edit-bar, globals.css). */}
+        <div data-edit-bar className="card-edit-bar -mx-3 -mt-3 grid gap-1.5 px-3 py-2 sm:-mx-4 sm:px-4">
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={cancel} className="h-11 shrink-0 rounded-full bg-card px-4 text-sm font-bold ring-1 ring-line hover:ring-ink">Cancel</button>
+            {me === null ? (
+              // Signed out it reads the same and greys the same; a tap signs in first, and what's written stays.
+              <SignInPrompt next={signInNext} back="?resume=1" forWhat={`post your update to ${fixing?.name ?? 'this entry'}`}
+                className={POST + (unchanged ? ' pointer-events-none opacity-50' : '')}>{label}</SignInPrompt>
+            ) : (
+              <button type="submit" form="entry-form" disabled={busy || me === undefined || unchanged || Boolean(renamed && !linksReady)} className={POST + ' disabled:opacity-50'}>
+                {busy ? 'Posting…' : label}
+              </button>
+            )}
+          </div>
+          {note && <p role="status" className="text-sm text-berry">{note}</p>}
         </div>
         {intro}
         {formEl}
-        {note && <p role="status" className="text-sm text-berry">{note}</p>}
-        {me === null ? (
-          // Signed out it reads the same and greys the same; a tap signs in first, and what's written stays.
-          <SignInPrompt next={signInNext} back="?resume=1" forWhat={`post your update to ${fixing?.name ?? 'this entry'}`}
-            className={'btn-primary w-full rounded-full px-4 py-2.5 text-sm font-bold' + (unchanged ? ' pointer-events-none opacity-50' : '')}>{label}</SignInPrompt>
-        ) : (
-          <button type="submit" form="entry-form" disabled={busy || me === undefined || unchanged || Boolean(renamed && !linksReady)}
-            className="btn-primary w-full rounded-full px-4 py-2.5 text-sm font-bold disabled:opacity-50">
-            {busy ? 'Posting…' : label}
-          </button>
-        )}
       </div>
     );
   }
