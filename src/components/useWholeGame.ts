@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
+import { preload } from 'react-dom';
 import type { Page } from '@/data/pages';
 import { entriesPath, withEntries, type GameEntries, type GameOutline } from '@/lib/whole-game';
 
@@ -44,6 +45,8 @@ export interface WholeGame {
 }
 
 export function useWholeGame(gameId: string, { pages: outline, version }: GameOutline): WholeGame {
+  // Asked for by the page itself, before its scripts run: they're here by the time it starts, so a list doesn't fill in steps.
+  if (version && !kept.has(gameId)) preload(entriesPath(gameId, version), { as: 'fetch', crossOrigin: 'anonymous' });
   const { entries, failed } = useSyncExternalStore(listen, () => keptOf(gameId), () => NOTHING);
   useEffect(() => { if (version) ask(gameId, version); }, [gameId, version]);
   const pages = useMemo(() => (entries && version ? withEntries(outline, entries) : outline), [outline, entries, version]);
