@@ -18,7 +18,7 @@ earlier builds are in git and in each spec.
   way first. Nothing is taken away for it: it's one folded line, only there when something broke. One count for all of Vercel's servers now, instead of one each.
 - **A serious report is told in Discord**, in a channel of its own: that one is waiting, its reason and the link. Off until Matt sets `REPORTS_DISCORD_WEBHOOK` (docs/staff.md, "Serious reports").
 - **Areas**: new `serious*.ts`, `call-staff.ts`, `cron.ts`, `/api/serious`, `TroubleList.tsx`; shared: `oops-send.ts`, `oops-server.ts`, `StaffRoom.tsx`, the seven places a report is sent from, `vercel.json` (a timer every 10 minutes, which
-  needs the Pro plan), `package.json`, `.env.example`. **Migration**: `20270201000000_trouble.sql`. Matt hasn't run it. Before or after the code: without it nothing is kept, and nothing else changes.
+  needs the Pro plan), `package.json`, `.env.example`. **Migration**: `20270201000000_trouble.sql` (Matt ran it 2027-01-01).
 - **Specs**: docs/errors.md, docs/staff.md. **Open**: neither Discord message has been sent to a real channel yet.
 
 ## 2027-01-01: One pair of votes under the change, and Report for everyone (Build 86)
@@ -26,9 +26,10 @@ earlier builds are in git and in each spec.
 - **One way to check an update**: "Looks right" / "Looks wrong" in the same box as the words that changed, on the card, in the chat and in the forum. Nothing opens or closes. "Looks wrong" offers one line, "What's in your game?".
   **Gone**: the wide yellow "I saw this in my game", "2 players saw this" (the front page's too), the line over the card, the chat's "Vote" button, "Matches mine", "Different in mine", and "Show in my app" before you've said it looks right.
 - **Holding a message**: one gives a little and says "Hold a message for more", twice at most, signed out too (it slid aside three times before). "Feedback or report" is "Report".
-- **Signed out, Report** opens the form with the message in it, no account needed. It can't send until its SQL is run; it says so and keeps the words.
+- **Signed out, Report** opens the form with the message in it, no account needed.
+- **A visitor's serious report calls the staff** at once too, like everyone's (with Build 88).
 - **Areas**: new `ChangeCheck`, `WaitingWords`, `Diff`, `MessageReport`, `/api/report`; `Ghost.tsx`, `DraftVotes.tsx`, `checks.ts`, `human-check.ts`; shared: `Chat.tsx`, `Blocks.tsx`, `useHint.ts`, `globals.css`, `package.json`.
-- **Migrations**: `20270131000000_visitor_reports.sql` (reviewed once, then changed), **not run**. **Specs**: docs/blocks/ghosts.md, docs/chat.md, docs/staff.md ("Without an account").
+- **Migrations**: `20270131000000_visitor_reports.sql` (Matt ran it 2027-01-01). **Specs**: docs/blocks/ghosts.md, docs/chat.md, docs/staff.md ("Without an account").
 - **Open**: a production build and the full suite.
 
 ## 2027-01-01: Conversations in a game's search (Build 87)
