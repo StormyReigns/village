@@ -21,7 +21,7 @@ try {
   await page.goto(`${game}/units`);
   await page.locator('#units').waitFor();
   await page.waitForTimeout(1500);
-  await page.locator('.app-tabs > li:not(.app-tab-copy) [data-forum-tab]').tap();
+  await page.locator('[data-forum-tab]').tap();
   await at(`${game}/forums`);
   await row.first().waitFor();
   assert.equal(await row.first().getAttribute('data-forum-row'), 'fortunes-weave', "this game's forum is first");

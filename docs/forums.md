@@ -56,7 +56,7 @@ chat, in place of the bubble's sheet (Build 36). **Code:** `src/components/forum
   posted in but don't follow, which no line carries, can show new words up to 5 minutes late while you watch the list (1 before).
 - **Fast**: everything that isn't about you or the time is in the page's own HTML. Nothing in `ForumsHome` outside its two `<Suspense>` may read the address or
   the clock while it's first drawn, or the whole page waits for the code. Measured with `node scripts/perf-forums.mjs` (Pixel 7, 4x slower, seed in view):
-  from a tap on the Forum tab the page is up in 0.35 s and Busy now in 0.55 s; from a cold link 0.27 s and 1.02 s, which is the code starting.
+  from a tap on the forum's tab (a bubble by Home from Build 89) the page is up in 0.35 s and Busy now in 0.55 s; from a cold link 0.27 s and 1.02 s, which is the code starting.
   Asking for the posts from the HTML, as a forum does, saved nothing here (tried 2026-12-29).
 - **Nothing moves as it fills in** (2027-01-01): docs/app-design.md, "Nothing moves once it's drawn".
 - **Taps**: 2 to any chat of yours or any busy one, from anywhere; 2 to any forum.
@@ -402,8 +402,8 @@ for its starters, and a forum so short that "Busy elsewhere" is on screen at onc
 
 - **The bubble**: the way to the forum home (above; Build 62). Small, green, just right of the "e" of the logo in every header and skin (Matt, 2026-12-30). Its own 44 px link beside the
   logo's link, so a tap on it never goes home.
-- **On a phone in a game** (Build 61) the bubble is in the bar along the bottom instead: the Forum tab is the same green bubble, with its number
-  (docs/home-button.md), and opens the same page. The bubble is in the header on every phone page without that tab: the site's own pages, the Workshop, and an open chat.
+- **On a phone in a game** (Build 61; its place from Build 89) the bubble is down by the Home button instead, in a lobe of Home's outline, the same spot on every
+  Page, with its number (docs/home-button.md, "The Forum bubble"), and opens the same page. The bubble is in the header on every phone page without that bar: the site's own pages, the Workshop, and an open chat.
 - **Idle**: a gentle grow or shrink of 3 to 7%, every 20 to 40 seconds. One setting, `BUBBLE_IDLE`: `'always'` (Matt's idea,
   the default for now) or `'when_new'` (only while the number shows). None under reduced motion. The first visit's hint is
   one clear pop, after 2 seconds without a touch, with the shared hint helper; it shows once.
@@ -614,7 +614,7 @@ What a topic is for decides what its posts get: Help is for answers, Story, Buil
   that message. The time is when you saved it. Someone with saves and no chats of their own has the chips too.
 - **Private**: a table of its own, `chat_saves`, that only you can read. `chat_thread_marks` has one row a chat, so it can't say which message.
 - 1000 at most, 120 changes an hour. A removed message leaves the list; a seed one goes with `seed:remove`.
-- **Taps**: a hold and 1 to save; 3 back to it (the bubble or the Forum tab, Saved, the message).
+- **Taps**: a hold and 1 to save; 3 back to it (the bubble, Saved, the message).
 
 ## Quiet forums (Build 40, 2026-12-25)
 

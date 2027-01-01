@@ -12,7 +12,7 @@ import type { Tint } from '@/data/pages';
 export const NAV_COLOR: Record<Tint, string> = {
   berry: '#c24d63', sun: '#ad6134', plum: '#8162ca', sky: '#4176be', teal: '#218187', leaf: '#34844e', indigo: '#5b6dcf', slate: '#697687',
 };
-/** The gem behind the white chat bubble when you're on Forum: the header bubble's green, dark enough for white. Elsewhere the tab is
+/** The gem behind the white chat bubble when you're on Forum: the header bubble's green, dark enough for white. Elsewhere it's
  *  the green bubble itself (`.forum-bubble`, globals.css). */
 export const CHAT_GREEN = '#1c9850';
 /** The site's own forums' gem in a list of forums (ForumMark): olive gold, a color no Page uses. */
@@ -46,6 +46,6 @@ export function tabWidths(count: number, min: number): string {
   const row = `.app-tabs[data-fit=${tabFit(count, min)}]`;
   const steps = [`${row}>li{width:calc(100cqw/2.5)}`];
   for (let whole = 3; whole < count; whole++) steps.push(`@container (min-width:${Math.ceil((whole + 0.5) * min)}px){${row}>li{width:calc(100cqw/${whole + 0.5})}}`);
-  steps.push(`@container (min-width:${count * min}px){${row}>li{width:min(${TAB_MAX}px,calc(100cqw/${count}))}${row}>.app-tab-copy{display:none}}`);
+  steps.push(`@container (min-width:${count * min}px){${row}>li{width:min(${TAB_MAX}px,calc(100cqw/${count}))}${row}>.app-tab-copy{display:none}${row}{--under:0px}}`);
   return steps.join('');
 }

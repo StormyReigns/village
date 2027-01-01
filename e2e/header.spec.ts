@@ -9,7 +9,7 @@ import { follow, toForum, wherePath } from './where';
 
 // The header (docs/forums.md, "On every page"): two slim rows that stay, the ink bar and the path's strip, with the ways back and
 // forward, the path, the Workshop's hammer with what waits for you, and on a phone the count of new chats on
-// the Forum tab in place of the bubble.
+// the bubble by Home in place of the header's.
 const POST = `/g/${GAME}/forum?chat=post:800001`, TITLE = 'Where do I find the second key?';
 const phone = () => test.info().project.name === 'phone';
 const top = (page: Page) => page.locator('.top-bar').locator('visible=true');
@@ -17,7 +17,7 @@ const path = (page: Page) => top(page).getByRole('navigation', { name: 'Where th
 const back = (page: Page) => top(page).locator('button.ch-back');
 const ahead = (page: Page) => top(page).locator('button.ch-ahead');
 const hammer = (page: Page) => top(page).getByRole('link', { name: /^Workshop/ });
-const forumTab = (page: Page) => page.locator('.app-tabs > li:not(.app-tab-copy) [data-forum-tab]');
+const forumTab = (page: Page) => page.locator('[data-forum-tab]');
 const y = (page: Page) => page.evaluate(() => Math.round(window.scrollY));
 const wear = (page: Page, skin: string) => page.addInitScript((s) => { for (const g of ['fortunes-weave', 'ocarina-of-time']) localStorage.setItem(`village:${g}:skin`, JSON.stringify(s)); localStorage.setItem('village:tabs-nudged', '1'); }, skin);
 
@@ -204,7 +204,7 @@ test("in a game you don't build, votes waiting aren't yours", async ({ page }) =
   await expect(hammer(page)).toHaveAccessibleName('Workshop');
 });
 
-test('someone tags you: on a phone the Forum tab has the number, on a computer the bubble', async ({ page }) => {
+test('someone tags you: on a phone the bubble by Home has the number, on a computer the bubble', async ({ page }) => {
   const errors = watch(page), w = await reach(page);
   says(w, message(860001, '@newcomer have a look', 0.02, { thread_key: 'post:800001', topic_id: null }), 'tag');
   await page.goto(`/g/${GAME}/units`);
@@ -239,7 +239,7 @@ test('someone tags you: on a phone the Forum tab has the number, on a computer t
   expect(errors).toEqual([]);
 });
 
-test('the live dot on the Forum tab goes after ten quiet minutes', async ({ page }) => {
+test('the live dot on the way to the forum goes after ten quiet minutes', async ({ page }) => {
   test.skip(!phone(), 'the bar is a phone’s');
   const w = await reach(page);
   w.rows.push(message(860002, 'Nine minutes ago', 9 / 60));

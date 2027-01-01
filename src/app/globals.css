@@ -528,7 +528,7 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
   background: var(--signal); color: #15171c; font-size: 11px; font-weight: 800; line-height: 18px; text-align: center;
   box-shadow: 0 0 0 2px var(--ink);
 }
-/* In a game on a phone its number is on the Forum tab; an open chat puts that bar away, so the bubble is back (Build 61). */
+/* In a game on a phone its number is on the bubble by Home; an open chat puts that bar away, so the bubble is back (Build 61). */
 @media (width < 64rem) { .chat-bubble[data-tabs] { display: none; } .page-layer:has([data-open-chat]:not([data-away])) .chat-bubble[data-tabs] { display: block; } }
 .home-bar .chat-bubble-badge { box-shadow: 0 0 0 2px var(--card); }
 @media (prefers-reduced-motion: no-preference) {
@@ -544,7 +544,7 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
 }
 .talk-icon:hover { background: var(--card-2); }
 .talk-icon svg { display: block; overflow: visible; }
-/* On the bar and the sidebar's white tile the green alone is 2.3 to 1 on white, so it has an edge that isn't: 3.7 to 1. */
+/* By Home and on the sidebar's white tile the green alone is 2.3 to 1 on white, so it has an edge that isn't: 3.7 to 1. */
 .forum-bubble .bubble-round { stroke: #1c9850; stroke-width: 1.5; }
 .talk-icon .bubble-round { stroke: color-mix(in srgb, var(--bubble) 65%, #15171c); stroke-width: 1.5; }
 /* Nobody has spoken yet: the same bubble as an outline, waiting to be filled. */
@@ -1537,7 +1537,22 @@ html:has([data-skin="pixel"] .top-bar:not([data-away])) { --above-header: #93592
   --nav-edge: linear-gradient(var(--post-to), var(--wood-hi) 0 2px, var(--wood-dk) 2px 6px);
   --post-to: 90deg;
   --nav-cast: rgb(43 20 5 / 0.3);
+  --run-on: 0px;
 }
+/* The forum's bubble is on a small parchment tile up on the joystick's corner, wood showing all round the joystick; the
+   slot is all wood, so all of it is Home's to tap. */
+[data-skin="pixel"] .home-lobe { display: none; }
+[data-skin="pixel"] :is(nav[aria-label="Pages"], nav[data-home-side]) .hb-btn { width: 100%; border-radius: 0; }
+[data-skin="pixel"] .home-forum { --badge-edge: var(--wood-dk); top: -27px; right: calc(74px + env(safe-area-inset-right)); }
+[data-skin="pixel"] nav[data-home-side="left"] .home-forum { right: auto; left: calc(74px + env(safe-area-inset-left)); }
+[data-skin="pixel"] .home-forum-tile {
+  width: 38px; height: 38px; border-radius: 5px; background: var(--parchment);
+  box-shadow: 0 0 0 var(--px) var(--wood-dk), var(--px) var(--px) 0 var(--px) rgb(75 36 11 / 0.35);
+}
+[data-skin="pixel"] .home-forum[data-on] .home-forum-tile { box-shadow: inset 0 0 0 3px var(--slot-sel), 0 0 0 var(--px) var(--wood-dk), var(--px) var(--px) 0 var(--px) rgb(75 36 11 / 0.35); }
+[data-skin="pixel"] .home-forum .forum-bubble svg { width: 25px; height: 21px; }
+[data-skin="pixel"] .home-forum .piece-label .forum-bubble svg { width: 15px; height: 13px; }
+[data-skin="pixel"] .home-forum .count-badge { right: -0.375rem; top: -0.375rem; }
 [data-skin="pixel"] nav.fixed[data-home-side="left"] { --post-to: 270deg; }
 [data-skin="pixel"] aside nav[aria-label="Pages"] { gap: 8px; }
 [data-skin="pixel"] aside nav[aria-label="Pages"] a {
@@ -1740,30 +1755,42 @@ html:has([data-skin="pixel"] .top-bar:not([data-away])) { --above-header: #93592
 }
 
 /* ===== The game app's bottom bar on phones (Build 46, docs/home-button.md, "The bar"; AppNav.tsx) =====
-   Two parts side by side: the tabs, which scroll in their own area, and Home's slot, with one thin divider between them.
-   Every tab and Home is the same tile (.nav-tile); a skin dresses that tile, the divider (--nav-post wide, painted
-   --nav-edge), the shadow it casts on the tabs passing under it (--nav-cast) and what Home's
-   stick is made of (--hb-*), and nothing else. The bar keeps clear of the iPhone's home swipe. */
+   Two parts side by side: the tabs, which scroll in their own area, and Home's slot. What parts them is Home's own outline,
+   with the forum's bubble in its lobe (Build 89, ForumLobe.tsx), or in Pixel a wooden post (--nav-post wide, painted
+   --nav-edge, casting --nav-cast on the tabs passing under it) and a tile for the bubble. A skin dresses the tabs' tile
+   (.nav-tile), the outline (--lobe-*) and what Home's stick is made of (--hb-*), and nothing else. The bar keeps clear of the iPhone's home swipe. */
 nav.fixed[aria-label="Pages"] {
   --nav-foot: max(0.25rem, env(safe-area-inset-bottom));
-  --nav-post: 1px;
-  --nav-edge: var(--line);
+  --nav-post: 0px;
+  --nav-edge: none;
   --nav-cast: none;
-  --cast-to: 270deg;
+  /* Home's slot: wide, so Home has room for its swipes; it gives way on a small phone, so three and a half tabs always
+     show (--tabs-room, AppNav). The stick's middle is 43.5 px in from the edge, where the outline wraps it. */
+  --slot: clamp(4rem, 100vw - var(--tabs-room, 0px), 7rem);
+  --stick: min(65px, var(--slot) - 16px);
+  /* How far the row of tabs runs on under the outline. None once every tab fits (tabWidths). */
+  --run-on: calc(var(--slot) - 40px);
+  --lobe-from: var(--card);
+  --lobe-to: var(--card);
+  --lobe-edge: var(--line);
+  --lobe-line: 1px;
+  --lobe-glow: none;
+  --lobe-shadow: drop-shadow(0 0 3.5px rgb(0 0 0 / 0.2));
 }
-nav.fixed[data-home-side="left"] { --cast-to: 90deg; }
 .app-tabs-frame::after {
   content: "";
   position: absolute;
   inset-block: 0;
   right: 0;
-  width: var(--nav-cast-w, 4px);
+  width: 4px;
   background: var(--nav-cast);
   pointer-events: none;
 }
 nav[data-home-side="left"] .app-tabs-frame::after { right: auto; left: 0; }
 .app-tabs-frame { container-type: inline-size; padding-left: env(safe-area-inset-left); }
 nav[data-home-side="left"] .app-tabs-frame { padding: 0 env(safe-area-inset-right) 0 0; }
+.app-tabs { --under: var(--run-on); width: calc(100% + var(--under)); }
+nav[data-home-side="left"] .app-tabs { margin-left: calc(-1 * var(--under)); scroll-padding-left: var(--under); }
 .app-tabs, .hb-slot { padding-block: 6px var(--nav-foot); }
 .nav-tile {
   display: flex;
@@ -1775,18 +1802,36 @@ nav[data-home-side="left"] .app-tabs-frame { padding: 0 env(safe-area-inset-righ
   text-align: center;
   color: var(--ink);
 }
-/* The Forum is the header's green chat bubble (its color per skin is with .chat-bubble above), never a gem unless you're on
-   it: the one spot of full color in the looping row, to find your place by. On it, the bubble is white in a green gem. */
-.forum-gem { --badge-edge: var(--card); position: relative; display: grid; }
+/* The way to the forum on a phone (Build 89, ForumLobe.tsx): the header's green chat bubble (its color per skin is with
+   .chat-bubble above) in a lobe of Home's outline, the same place on every Page. On the forum it's white in a green gem. The
+   outline takes a finger that lands on it, so a tab hidden under it is never opened by mistake. */
+.home-lobe { position: absolute; z-index: 1; top: -34.5px; right: env(safe-area-inset-right); overflow: visible; pointer-events: none; filter: var(--lobe-shadow); will-change: transform; }
+.home-lobe stop { stop-color: var(--lobe-from); }
+.home-lobe stop + stop { stop-color: var(--lobe-to); }
+.home-lobe-fill { pointer-events: fill; }
+:is(.home-lobe-edge, .home-lobe-glow) { fill: none; stroke: var(--lobe-edge); stroke-width: var(--lobe-line); stroke-linejoin: round; }
+.home-lobe-glow { stroke: var(--lobe-glow); stroke-width: 4px; }
+nav[data-home-side="left"] .home-lobe { right: auto; left: env(safe-area-inset-left); transform: scaleX(-1); }
+/* Its touch is a 44 px circle, clear of the stick's. */
+.home-forum {
+  --badge-edge: var(--lobe-to);
+  position: absolute; z-index: 3; top: -21.5px; right: calc(71px + env(safe-area-inset-right)); display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+nav[data-home-side="left"] .home-forum { right: auto; left: calc(71px + env(safe-area-inset-left)); }
+.home-forum:focus-visible { outline: 2px solid var(--signal); outline-offset: -2px; }
+.home-forum-tile { position: relative; display: grid; place-items: center; }
+.home-forum .forum-bubble:not([data-on]) { margin-top: 2px; }
+.home-forum:active .forum-bubble { transform: scale(0.94); }
+.home-forum .count-badge { right: -0.625rem; top: -0.5rem; }
+.home-forum .live-dot { position: absolute; left: -0.125rem; top: -0.125rem; width: 0.625rem; height: 0.625rem; box-shadow: 0 0 0 2px var(--badge-edge); }
 .forum-bubble svg { display: block; overflow: visible; }
-.forum-gem .forum-bubble[data-on] { --bubble: #fff; --bubble-dots: #1c9850; }
-.forum-gem .forum-bubble[data-on] path { stroke: none; }
+.home-forum .forum-bubble[data-on] { --bubble: #fff; --bubble-dots: #1c9850; }
+.home-forum .forum-bubble[data-on] path { stroke: none; }
 /* In a computer's sidebar it's a tile of its own, first, with its number in the row. */
 .forum-tile { background: var(--card); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 12%, var(--line)); }
 .forum-tile:hover { background: var(--card-2); }
 .forum-tile .count-badge { position: static; box-shadow: none; }
-.forum-gem .count-badge { right: -0.25rem; top: -0.1875rem; }
-.forum-gem .live-dot { position: absolute; left: 0.0625rem; top: 0.125rem; width: 0.625rem; height: 0.625rem; box-shadow: 0 0 0 2px var(--badge-edge); }
 .nav-label { width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.75rem; font-weight: 700; line-height: 15px; }
 
 /* ===== The smart Home button (the Stick, 2026-12-26, docs/home-button.md; HomeStick.tsx) =====
@@ -1807,9 +1852,9 @@ nav[data-home-side="left"] .app-tabs-frame { padding: 0 env(safe-area-inset-righ
   order: 2;
   flex-shrink: 0;
   box-sizing: content-box;
-  /* Wide, so Home sits in from the edge, an easy reach for a thumb with room for its swipes; it gives way on a small
-     phone, so three and a half tabs always show (--tabs-room, AppNav). */
-  width: clamp(4rem, 100% - var(--tabs-room, 0px), 7rem);
+  z-index: 2;
+  width: var(--slot);
+  pointer-events: none;
   padding-right: env(safe-area-inset-right);
 }
 /* Left or right of the bar (src/lib/home-side.ts); the tabs take the rest, and the divider goes along. */
@@ -1825,21 +1870,25 @@ nav[data-home-side="left"] .hb-slot { order: 0; padding-right: 0; padding-left: 
 }
 nav[data-home-side="left"] .hb-slot::before { left: auto; right: 0; }
 
-/* The hit area is the slot's whole width, and stays put while the cap moves, so a finger never slips off it. */
+/* The hit area is everything inside the outline, and stays put while the cap moves, so a finger never slips off it. */
 .hb-btn {
   position: relative;
   z-index: 1;
   display: grid;
-  place-items: center;
-  width: 100%;
-  padding-left: var(--nav-post);
+  align-items: center;
+  justify-items: end;
+  width: min(100%, 84px);
+  margin-left: auto;
+  padding-right: calc(43.5px - var(--stick) / 2);
+  border-radius: 46px 0 0 46px;
+  pointer-events: auto;
   -webkit-tap-highlight-color: transparent;
 }
-nav[data-home-side="left"] .hb-btn { padding: 0 var(--nav-post) 0 0; }
+nav[data-home-side="left"] .hb-btn { justify-items: start; margin-left: 0; padding: 0 0 0 calc(43.5px - var(--stick) / 2); border-radius: 0 46px 46px 0; }
 .hb-btn:focus-visible { outline: none; }
 .hb-btn:focus-visible .hb-stick { outline: 2px solid var(--signal); outline-offset: 2px; border-radius: 50%; }
 /* As tall as a tab's tile; a little smaller on a tiny phone, where the slot gives way. */
-.hb-stick { position: relative; display: block; width: min(65px, 100% - 16px); aspect-ratio: 1; }
+.hb-stick { position: relative; display: block; width: var(--stick); aspect-ratio: 1; }
 .hb-stick > *, .hb-inner { position: absolute; inset: 0; display: block; }
 .hb-well, .hb-charge, .hb-face, .hb-shine { border-radius: 50%; }
 .hb-well { background: var(--hb-well); box-shadow: var(--hb-well-edge); }
@@ -1862,11 +1911,11 @@ nav[data-home-side="left"] .hb-btn { padding: 0 var(--nav-post) 0 0; }
   .hb-label { font-size: 9.5px; line-height: 11px; }
 }
 
-/* What letting go would do, above the bar: clear of the finger, and never over a tab. Yellow once it would. */
+/* What letting go would do, above the bar and the forum's bubble: clear of the finger. Yellow once it would. */
 .hb-chip {
   position: absolute;
   right: 10px;
-  bottom: calc(100% + 10px);
+  bottom: calc(100% + 34px);
   z-index: 2;
   padding: 8px 13px;
   border-radius: 999px;
@@ -1936,13 +1985,11 @@ nav[data-home-side="left"] .hb-chip { right: auto; left: 10px; }
 }
 
 /* Clean: the bar is a raised surface (a soft shadow up onto the page). Its top edge is darker than the page's hairlines
-   (Matt, 2026-12-21: the bar hardly stood apart from a Block behind it), and the divider is the same line. Home's end
-   casts a soft shadow on the tabs, as Pixel's post does a hard one (Matt, 2026-12-26). */
+   (Matt, 2026-12-21: the bar hardly stood apart from a Block behind it), and Home's outline is the same line, with a soft
+   shadow on the tabs and the page (Matt, 2026-12-26). */
 [data-skin="clean"] nav.fixed[aria-label="Pages"] {
   --bar-edge: color-mix(in srgb, var(--ink) 24%, var(--line));
-  --nav-edge: var(--bar-edge);
-  --nav-cast-w: 10px;
-  --nav-cast: linear-gradient(var(--cast-to), rgb(21 23 28 / 0.2), rgb(21 23 28 / 0.07) 45%, transparent);
+  --lobe-edge: var(--bar-edge);
   border-top-color: var(--bar-edge);
   box-shadow: 0 -8px 18px -12px rgb(21 23 28 / 0.3);
 }

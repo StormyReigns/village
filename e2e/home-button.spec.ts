@@ -385,7 +385,7 @@ test.describe('on a phone', () => {
     // The tabs reflow: the first tab starts to the right of the button.
     const [btnRight, rowLeft] = await page.evaluate(() => [
       document.querySelector('[data-home-stick]')!.getBoundingClientRect().right,
-      document.querySelector('.app-tabs')!.getBoundingClientRect().left,
+      document.querySelector('.app-tabs-frame')!.getBoundingClientRect().left,
     ]);
     expect(rowLeft).toBeGreaterThanOrEqual(btnRight - 4);
     await page.reload();

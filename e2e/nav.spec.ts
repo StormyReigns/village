@@ -2,7 +2,8 @@ import { test, expect, type Page } from '@playwright/test';
 import { watch } from './helpers';
 
 // The game app's bottom bar on phones (Build 46, docs/home-button.md, "The bar"; src/lib/nav-tabs.ts): the tabs scroll
-// in their own area, Home has a slot of its own at one end, and one divider stands between them.
+// in their own area and Home has a slot of its own at one end, parted by Home's outline (Pixel: a post). The forum's bubble on
+// that outline has its own spec, forum-bubble.spec.ts.
 
 test.skip(({ isMobile }) => !isMobile, 'the bottom bar: phone width only');
 // The phone Matt uses.
@@ -24,7 +25,8 @@ async function open(page: Page, path: string, skin: (typeof SKINS)[number], side
 
 /** Every tab in the row: how much of it shows (0 to 1), and whether it's under Home. */
 const tabs = (page: Page) => page.evaluate(() => {
-  const area = document.querySelector('.app-tabs')!.getBoundingClientRect(), home = document.querySelector('.hb-slot')!.getBoundingClientRect();
+  // Their own part of the bar: in Clean and Fantasy the row runs on a little under Home's outline.
+  const area = document.querySelector('.app-tabs-frame')!.getBoundingClientRect(), home = document.querySelector('.hb-slot')!.getBoundingClientRect();
   return [...document.querySelectorAll<HTMLElement>('.app-tabs > li')].filter((l) => l.offsetWidth).map((l) => {
     const r = l.getBoundingClientRect(), left = Math.max(r.left, area.left), right = Math.min(r.right, area.right);
     return { id: l.dataset.tab!, shows: Math.max(0, right - left) / r.width, underHome: right > left && left < home.right - 0.5 && right > home.left + 0.5 };
@@ -48,7 +50,7 @@ for (const skin of SKINS) for (const side of SIDES) {
       const tile = document.querySelector('.app-tabs a[aria-current]')!.getBoundingClientRect();
       const line = (el: Element, part: string) => getComputedStyle(el, part).content;
       return {
-        bar: box('nav.fixed[aria-label="Pages"]'), slot: box('.hb-slot'), stick: box('.hb-stick'), area: box('.app-tabs'),
+        bar: box('nav.fixed[aria-label="Pages"]'), slot: box('.hb-slot'), stick: box('.hb-stick'), area: box('.app-tabs-frame'), run: box('.app-tabs'), outline: getComputedStyle(document.querySelector('.home-lobe')!).display,
         tile: { top: tile.top, bottom: tile.bottom },
         divider: { content: line(document.querySelector('.hb-slot')!, '::before'), width: parseFloat(getComputedStyle(document.querySelector('.hb-slot')!, '::before').width) },
         // The old line between two tabs hung on the tab itself.
@@ -64,9 +66,13 @@ for (const skin of SKINS) for (const side of SIDES) {
     expect(Math.abs(at.stick.top - at.tile.top)).toBeLessThanOrEqual(1);
     expect(Math.abs(at.stick.bottom - at.tile.bottom)).toBeLessThanOrEqual(1);
     expect(at.stick.top).toBeGreaterThan(at.bar.top);
-    // One thin divider, beside Home. No line between tabs, no fade.
-    expect(at.divider.content).toBe('""');
-    expect(at.divider.width).toBeLessThanOrEqual(6);
+    // Home's outline parts them, the row running on under it but never as far as the stick's middle; in Pixel it's a post that cuts the
+    // row hard. No line between tabs, no fade.
+    expect(at.outline).toBe(skin === 'pixel' ? 'none' : 'block');
+    expect(at.divider.width).toBe(skin === 'pixel' ? 6 : 0);
+    const over = side === 'right' ? at.run.right - at.area.right : at.area.left - at.run.left, middle = (at.stick.left + at.stick.right) / 2;
+    expect(over).toBeCloseTo(skin === 'pixel' ? 0 : 72, 0);
+    if (side === 'right') expect(at.run.right).toBeLessThan(middle + 5); else expect(at.run.left).toBeGreaterThan(middle - 5);
     expect(at.old).toBe(0);
     expect(at.fade).toBe('none');
     expect(errors, 'console errors').toEqual([]);
@@ -80,7 +86,7 @@ for (const skin of SKINS) for (const side of SIDES) {
     const whole = new Set<string>();
     for (let i = 0; i < names; i++) {
       const cut = await page.evaluate(() => {
-        const area = document.querySelector('.app-tabs')!.getBoundingClientRect();
+        const area = document.querySelector('.app-tabs-frame')!.getBoundingClientRect();
         return [...document.querySelectorAll<HTMLElement>('.app-tabs > li')].flatMap((l) => {
           const r = l.getBoundingClientRect(), w = l.querySelector<HTMLElement>('.nav-label')!;
           return r.left >= area.left - 1 && r.right <= area.right + 1 ? [{ id: l.dataset.tab!, fits: w.scrollWidth <= w.clientWidth }] : [];
@@ -114,11 +120,11 @@ for (const skin of SKINS) {
         };
       });
     });
-    expect(seen).toHaveLength(8);
+    expect(seen).toHaveLength(7);
     for (const t of seen) expect(t.words, `${t.name}'s label`).toBeGreaterThan(7);
-    // Only the Page you're on has a gem. Forum is the header's green chat bubble, filled.
+    // Only the Page you're on has a gem. The forum's bubble, off the row, is the header's green one.
     expect(seen.filter((t) => t.gem).map((t) => t.name)).toEqual(['Collect']);
-    const green = await page.locator('.app-tabs > li:not(.app-tab-copy) [data-forum-tab] .forum-bubble path').locator('visible=true').evaluate((p) => getComputedStyle(p).fill);
+    const green = await page.locator('[data-forum-tab] .forum-bubble path').locator('visible=true').evaluate((p) => getComputedStyle(p).fill);
     expect(green).toBe({ clean: 'rgb(53, 196, 106)', pixel: 'rgb(74, 168, 58)', fantasy: 'rgb(31, 168, 119)' }[skin]);
     expect(await page.locator('.chat-bubble-art path').first().evaluate((p) => getComputedStyle(p).fill), 'the same as in the header').toBe(green);
     expect(seen.filter((t) => t.on).map((t) => t.name)).toEqual(['Collect']);
@@ -145,10 +151,10 @@ for (const side of SIDES) {
       await page.setViewportSize({ width, height: 800 });
       const at = () => page.evaluate((side) => {
         const box = (q: string) => document.querySelector(q)!.getBoundingClientRect();
-        const face = box('.hb-stick'), slot = box('.hb-slot'), hit = box('[data-home-stick]'), left = side === 'left';
+        const face = box('.hb-stick'), hit = box('[data-home-stick]'), left = side === 'left';
         return {
-          tabs: box('.app-tabs').width / box('.app-tabs > li').width, face: face.width, hit: hit.width - slot.width,
-          edge: left ? face.left : innerWidth - face.right, divider: left ? slot.right - face.right : face.left - slot.left,
+          tabs: box('.app-tabs-frame').width / box('.app-tabs > li').width, face: face.width, hit: hit.width,
+          edge: left ? face.left : innerWidth - face.right,
           middle: left ? (face.left + face.right) / 2 : innerWidth - (face.left + face.right) / 2,
           cut: [...document.querySelectorAll('.app-tabs .nav-label')].filter((l) => l.scrollWidth > l.clientWidth).length,
         };
@@ -156,18 +162,20 @@ for (const side of SIDES) {
       await expect.poll(async () => Math.round((await at()).tabs * 10) / 10, { message: `${width} px: tabs in view` }).toBe(width >= 430 ? 4.5 : 3.5);
       const b = await at();
       expect(b.cut, `${width} px: labels cut short`).toBe(0);
-      expect(b.hit, `${width} px: the whole width can be tapped`).toBeCloseTo(0, 0);
+      expect(b.hit, `${width} px: a wide touch`).toBeGreaterThanOrEqual(width >= 360 ? 84 : 72);
       expect(b.face, `${width} px: the stick`).toBeGreaterThanOrEqual(width >= 360 ? 65 : 56);
       // A 320 px phone gives the tabs what they need first.
-      expect(b.edge, `${width} px: clear of the edge`).toBeGreaterThanOrEqual(width >= 360 ? 14 : 8);
-      expect(b.divider, `${width} px: clear of the divider`).toBeGreaterThanOrEqual(width >= 360 ? 14 : 8);
-      if (width >= 360) expect(b.middle, `${width} px: in from the edge`).toBeGreaterThanOrEqual(50);
+      expect(b.edge, `${width} px: clear of the edge`).toBeGreaterThanOrEqual(11);
+      // Where the outline wraps it, the same on every phone (Build 89; 56 before).
+      expect(b.middle, `${width} px: in from the edge`).toBeCloseTo(43.5, 0);
     }
   });
 }
 
-test('Home\'s end casts a shadow on the tabs in Clean and Pixel', async ({ page }) => {
-  for (const skin of ['clean', 'pixel'] as const) for (const side of SIDES) {
+test('Pixel\'s post casts a hard shadow on the tabs, and the outline a soft one', async ({ page }) => {
+  await open(page, '/g/fortunes-weave/units', 'clean');
+  expect(await page.locator('.home-lobe').evaluate((e) => getComputedStyle(e).filter)).toContain('drop-shadow');
+  for (const skin of ['pixel'] as const) for (const side of SIDES) {
     await open(page, '/g/fortunes-weave/units', skin, side);
     const s = await page.evaluate(() => { const c = getComputedStyle(document.querySelector('.app-tabs-frame')!, '::after'); return { painted: c.backgroundImage !== 'none' || c.backgroundColor !== 'rgba(0, 0, 0, 0)', left: c.left, right: c.right, taps: c.pointerEvents }; });
     expect(s.painted, `${skin}, ${side}`).toBe(true);

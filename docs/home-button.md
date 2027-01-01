@@ -7,10 +7,10 @@ its gestures), `stick.ts` beside it (draws the motion, with `mover.ts`), `HomeOv
 search itself; the game's home and every Page use `PageSearch` from Build 63, docs/app-design.md, which this sheet can take later), `peek-here.ts` (opens a card over the page), `src/lib/home-gesture.ts` (which
 gesture a touch was, every threshold), `src/lib/home-motion.ts` (every timing and spring), `src/lib/springs.ts`,
 `src/lib/home-side.ts` (left or right), `src/lib/nav-tabs.ts` (the tabs' colors and widths), `src/components/app/AppNav.tsx`
-(the bar), `src/lib/haptic.ts` (the tick, shared with holding a chat message, as is the gesture reader: `docs/chat.md`,
+(the bar), `ForumLobe.tsx` (Home's outline and the forum's bubble), `src/lib/haptic.ts` (the tick, shared with holding a chat message, as is the gesture reader: `docs/chat.md`,
 "Step 7"), `src/lib/keyboard-stand.ts` (keeps an iPhone's keyboard up), `.hb-*` in `globals.css` and `skins/fantasy.css` (the look),
 `src/components/credits/FoundIt.tsx`, `src/components/usePagePath.ts` (where you are, right from the first moment) · **Tests:**
-`e2e/home-button.spec.ts`, `e2e/nav.spec.ts`, `e2e/nav-start.spec.ts`, and beside the code `home-gesture`, `home-motion`, `springs`,
+`e2e/home-button.spec.ts`, `e2e/nav.spec.ts`, `e2e/forum-bubble.spec.ts`, `e2e/nav-start.spec.ts`, and beside the code `home-gesture`, `home-motion`, `springs`,
 `app-search`, `nav-tabs` and `rules` (`.test.ts`)
 
 ## What it is
@@ -39,15 +39,16 @@ Another look or game: hold and slide, then tap (2).
 Matt, 2026-12-25: "I'm still not sold on the home button design. The elements are right but it looks awkwardly placed." Home
 stood half above the bar in a raised notch and covered the last tab, and only the current tab had color. Now:
 
-- **Two parts, one divider.** The tabs, then Home's slot, with one thin divider between them that moves with the
-  Left/Right setting. Nothing overlaps: the tabs scroll in their own area and stop at the divider.
+- **Two parts.** The tabs, then Home's slot, at the end the Left/Right setting says. What parts them is Home's own outline ("The Forum
+  bubble", below; a straight divider before Build 89). In Pixel it's a wooden post.
 - **Home has room** (Matt, 2026-12-26: "not so close to the right edge", for an easy reach and for smarter gestures later;
-  "as long as 3.5-4.5 buttons are visible"). The slot is 112 px (64 before): the stick is as tall as a tab, with over 20 px
-  free on each side, its middle about 56 px in from the edge (32 before). The slot's whole width can be tapped. On a very
+  "as long as 3.5-4.5 buttons are visible"). The slot is 112 px (64 before): the stick is as tall as a tab, its middle 43.5 px in
+  from the edge (56 before Build 89, 32 before Build 46). Everything inside the outline by the stick can be tapped, 84 px wide; in Pixel the whole slot. On a very
   small phone (320 px) the slot gives way, so three and a half tabs always show (`tabsRoom`, `--tabs-room`).
 - **Half a tab says there's more.** The area shows whole tabs and exactly half of the next (three and a half on phones up
-  to about 425 px, four and a half on wider ones), cut hard, no fade, wherever the row comes to rest. A tab is never narrower than the row's longest label needs, so
-  every label shows whole; a long one ("Last chances") is set a little smaller. Once every tab fits, there's one still row.
+  to about 425 px, four and a half on wider ones), no fade, wherever the row comes to rest. A tab is never narrower than the row's longest label needs, so
+  every label shows whole; a long one ("Last chances") is set a little smaller. Once every tab fits, there's one still row. In Clean and Fantasy the row
+  runs on 72 px under Home's outline, so what the outline leaves free shows more of that tab, and it can be tapped there; Pixel's post cuts it hard.
 - **It still goes round and round** (Matt kept that on 2026-11-20), now with no line where it joins. On the game's home it
   starts at the first Page; on a Page, that Page takes the middle place.
 - **A color for each tab.** One Village set for every game and skin (`NAV_COLOR`): the Page colors' hues, a bit muted, all at
@@ -65,11 +66,30 @@ stood half above the bar in a raised notch and covered the last tab, and only th
 | sky | `#4176be` | Story; Dungeons |
 | teal | `#218187` | World |
 | leaf | `#34844e` | Guides |
-| green (the header bubble's, per skin) | `#35c46a` in Clean | Forum: opens the forum home, this game's forum first (Build 62). **The header's chat bubble, filled in** (Matt, 2026-12-30; an always-filled gem before, which read as the tab you're on): it invites a tap, and in a row that goes round and round it's the fixed point to find your place by. In a gem (`CHAT_GREEN`, white bubble) only when you're on it. Your unread chats' number and the live dot sit on it (docs/forums.md) |
 
-- **Per skin, only the tile, Home's materials and the divider change** (`.nav-tile`, `--hb-*`, `--nav-post` and `--nav-edge`):
-  Clean has a hairline and a soft shadow on the tabs passing under it (`--nav-cast`; Matt, 2026-12-26, after Pixel's); Pixel a
-  wooden post that casts one hard shadow; Fantasy a gold rule.
+- **Per skin, only the tile, Home's materials and the outline change** (`.nav-tile`, `--hb-*`, `--lobe-*`; Pixel's post is `--nav-post`,
+  `--nav-edge` and `--nav-cast`): Clean has a hairline and a soft shadow on the tabs passing under it (Matt, 2026-12-26, after Pixel's);
+  Pixel a wooden post that casts one hard shadow; Fantasy dark glass edged in gold leaf.
+
+## The Forum bubble (Build 89)
+
+Matt, 2026-12-31, picked from three rounds of pictures. The Forum was the last tab of a row that goes round and round, so the way to the
+chats was often out of sight. Now it has one place.
+
+- **The header's green chat bubble, in a lobe of Home's own outline**: 29 px wide, its middle on the bar's top line, 93 px in from Home's edge of
+  the screen, on the game's home, every Page and the forums. It stands 19 px above the bar. The outline runs 13 px off the stick and eases
+  back into the top line over 40 px. Home on the left turns it all round; the bubble itself keeps facing the same way.
+- **Fantasy** has the same outline in its dark glass and gold leaf. **Pixel** has a small parchment tile up on the joystick's corner instead, wood
+  showing all round the joystick, 24 px above the bar.
+- **On it ride** the number of what's new for you (and a moderator's reports, in red) and the dot while someone's talking there (docs/forums.md).
+- **On the forum** it's a white bubble in a green gem (`CHAT_GREEN`), as a Page's tab gets its gem, and no tab is lit. A tap then goes to the top.
+- **A tap only**, on a 44 px circle of its own, clear of the stick's. A gesture belongs to where the finger lands: one that starts on the
+  bubble never reaches Home, and one that starts on Home can pass over the bubble. What's left of the outline takes a touch and does
+  nothing, so a tab hidden under it is never opened by mistake.
+- **The chip and the hold menu** open above it (34 and 36 px over the bar; 10 and 8 before), so neither covers it.
+- **Gone for it**: the Forum tab, in all seven copies of the row, and its word; the divider beside Home in Clean and Fantasy, and the shadow
+  strip that went with Clean's. The Pages' row is one tab shorter, so each Page comes round sooner.
+- **On an iPhone with a home bar** the outline goes on down past the stick, in a soft bend.
 
 ## The look (the Stick, 2026-12-26)
 
@@ -148,7 +168,7 @@ Nearest the thumb is the most used, so the list runs from the bottom up:
 5. **Move this button left / right**: at once.
 
 Matt, 2026-12-30: the Look, the side and the games came here from the header's game name; the route, "Talk about" and "Share" left. A Page's Blocks have
-their own Share, the Forum tab is one tap away, and the route is picked on the Page itself.
+their own Share, the forum's bubble is one tap away, and the route is picked on the Page itself.
 
 ## Left or right (Build 23)
 
@@ -194,7 +214,7 @@ fights it.
 - Right-click, or a small "…" that shows when focused (or pointed at with a mouse), opens the whole menu: the game's
   home, Search, the quick actions, the Page in the Workshop, and Builders and supporters. The "…" is never in a finger's way (no
   pointer events until focused).
-- On computers Forum is the sidebar's first tile, as big as a Page's, with the same green bubble, number and live dot (Matt, 2026-12-30; a
+- On computers the forum is the sidebar's first tile, as big as a Page's, with the same green bubble, number and live dot (Matt, 2026-12-30; a
   small link beside Workshop before).
 - On computers the sidebar's "App home" carries the same menu (right-click or its "…"); it stays a link.
 - The button is a real `<button>` labelled "Home", described by a hint naming the gestures and the menu.
