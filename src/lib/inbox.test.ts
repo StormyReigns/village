@@ -72,3 +72,11 @@ test('a call for the mods says so, and the mod team’s and reporters’ news op
   assert.equal(describe(item('report_sent', { title: 'Your report was sent', body: 'It was sent.' }), ctx, plain).href, undefined);
   assert.deepEqual(['report_sent', 'ban_review'].map(groupOf), ['reports', 'reports']);
 });
+
+test('a message that waited, a reset name and a serious report', () => {
+  assert.equal(describe(item('report_new', { flag: 3, message: 5, reason: 'child', urgent: true }), ctx, plain).title, 'Urgent report: A child’s safety');
+  assert.equal(describe({ ...item('report_new', { flag: 3, profile: 'p', reason: 'wrong' }), gameId: null }, ctx, plain).title, 'A villager was reported: Pretends to be someone else');
+  assert.equal(describe(item('message_held', { message: 5, back: false, title: 'One of your messages is being looked at' }), ctx, plain).href, undefined);
+  assert.equal(describe(item('message_held', { message: 5, back: true, title: 'Your message is back' }), ctx, plain).href, '/g/fw/forum?msg=5');
+  assert.equal(describe({ ...item('name_reset', { title: 'The Village Staff reset your name' }), gameId: null }, ctx, plain).href, '/me');
+});

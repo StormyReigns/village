@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import { REASONS, type ReportReason, type Target, type ThreadData } from '../useWorkshop';
+import { useState } from 'react';
+import type { Target, ThreadData } from '../useWorkshop';
+import { ReportPicker } from '@/components/ReportPicker';
 import { glide } from '@/lib/motion';
 
 // Small pieces the chat and the Workshop's Draft cards share.
@@ -112,36 +113,8 @@ export function SmallButton({ onClick, icon, children, tone = 'plain', disabled 
   );
 }
 
-/** "Report" for villagers: pick a reason, add a note if you like. Goes to the moderators. Once sent it says so for a few seconds,
- *  then goes by itself: whoever shows it keeps it until `onDone`, though the thing counts as reported from the moment it's sent. */
-export function ReportForm({ target, live, onDone }: { target: Target; live: ThreadData; onDone: () => void }) {
-  const [reason, setReason] = useState<ReportReason | null>(null);
-  const [note, setNote] = useState('');
-  const [sent, setSent] = useState(false);
-  const { run, busy, error } = useAction();
-  // Opened from a menu, it may be below the end of the chat.
-  const form = useRef<HTMLFormElement>(null);
-  useEffect(() => { form.current?.scrollIntoView({ block: 'nearest' }); }, []);
-  if (sent) return <p role="status" className="mt-2 rounded-2xl bg-leaf-soft px-3 py-2 text-sm text-leaf">Thanks. It went to the Village Staff, and there’s a message in your inbox.</p>;
-  return (
-    <form ref={form} className="mt-2 grid gap-2 rounded-2xl bg-card-2 p-3 ring-1 ring-line"
-      onSubmit={async (e) => { e.preventDefault(); if (reason && await run(() => live.report(target, reason, note))) { setSent(true); setTimeout(onDone, 6000); } }}>
-      <p className="text-sm font-bold">What&apos;s wrong with it?</p>
-      <div role="radiogroup" aria-label="Reason" className="flex flex-wrap gap-1.5">
-        {REASONS.map((r) => (
-          <button key={r.key} type="button" role="radio" aria-checked={reason === r.key} onClick={() => setReason(r.key)}
-            className={'rounded-full px-3 py-1 text-sm font-bold ring-1 ' + (reason === r.key ? 'bg-berry text-paper ring-berry' : 'bg-card ring-line hover:ring-berry')}>
-            {r.label}
-          </button>
-        ))}
-      </div>
-      <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} placeholder="Anything moderators should know (optional)"
-        className="rounded-2xl bg-card px-3 py-2 text-sm ring-1 ring-line outline-none placeholder:text-muted focus:ring-2 focus:ring-sky" />
-      <div className="flex items-center gap-2">
-        <button disabled={!reason || busy} className="rounded-full bg-berry px-4 py-1.5 text-sm font-bold text-paper disabled:opacity-50">Send report</button>
-        <button type="button" onClick={onDone} className="rounded-full px-3 py-1.5 text-sm font-bold text-muted hover:text-ink">Cancel</button>
-      </div>
-      {error && <p role="status" className="text-sm text-berry">{error}</p>}
-    </form>
-  );
+/** "Report" on a message or a Draft. On a message, its writer's name or picture can be what's wrong: that reports them (`by`). */
+export function ReportForm({ target, live, by, onDone }: { target: Target; live: ThreadData; by?: string; onDone: () => void }) {
+  return <ReportPicker about={'messageId' in target ? 'message' : 'other'} named={Boolean(by)} onDone={onDone}
+    send={(reason, note, person) => live.report(person && by ? { profileId: by } : target, reason, note)} />;
 }

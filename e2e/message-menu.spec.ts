@@ -154,7 +154,7 @@ test('Report on theirs; Edit and Remove on your own', async ({ page }) => {
   await expect(pick(page, 'Edit')).toHaveCount(0);
   await expect(pick(page, 'Remove')).toHaveCount(0);
   await pick(page, 'Feedback or report').click();
-  await expect(page.getByText("What's wrong with it?")).toBeInViewport();
+  await expect(page.getByText('What’s wrong with it?')).toBeInViewport();
   await page.getByRole('radiogroup', { name: 'Reason' }).getByRole('radio').first().click();
   await page.getByRole('button', { name: 'Send report' }).click();
   await expect.poll(() => w.report.length).toBe(1);
@@ -193,6 +193,39 @@ test('Report on theirs; Edit and Remove on your own', async ({ page }) => {
   await expect(row(page, MINE)).toHaveCount(0);
   await expect(row(page, THEIRS)).toBeVisible();
   expect(w.rows.some((r) => r.id === MINE)).toBe(false);
+  expect(errors).toEqual([]);
+});
+
+test('a serious report says who reads it and what happens; the writer’s name can be reported from their message', async ({ page }) => {
+  const errors = watch(page);
+  const w = await talk(page);
+  await open(page);
+  await openMenu(page, THEIRS);
+  await pick(page, 'Feedback or report').click();
+  const reason = (name: string) => page.getByRole('radio', { name, exact: true }), form = page.locator('form', { has: page.getByRole('radiogroup', { name: 'Reason' }) });
+  await expect(page.getByRole('radio')).toHaveCount(10);
+  await reason('Private information').click();
+  await expect(form).toContainText('Only the people who run the village see this one, and it comes first. The message is hidden until they’ve read it.');
+  await reason('Spam').click();
+  await expect(form).not.toContainText('Only the people who run');
+  await reason('Someone may hurt themselves').click();
+  await expect(form.getByRole('note')).toContainText('call your local emergency number');
+  await expect(page.getByRole('button', { name: 'Send report' })).toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  await shoot(page, 'report-serious');
+  await page.getByRole('button', { name: 'Send report' }).click();
+  await expect.poll(() => w.report[0]).toMatchObject({ message_id: THEIRS, reason: 'self_harm', note: null });
+  // The line with help stays; the other thank-yous go by themselves.
+  await page.waitForTimeout(6500);
+  await expect(page.getByRole('status').filter({ hasText: 'call your local emergency number' })).toBeVisible();
+
+  const other = LINE(39);
+  await openMenu(page, other);
+  await pick(page, 'Feedback or report').click();
+  await reason('Their name or picture').click();
+  await page.getByRole('button', { name: 'Send report' }).click();
+  await expect.poll(() => w.report[1]).toMatchObject({ profile_id: KESTREL, reason: 'rude' });
+  expect(w.report[1]).not.toHaveProperty('message_id');
   expect(errors).toEqual([]);
 });
 

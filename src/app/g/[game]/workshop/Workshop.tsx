@@ -32,7 +32,7 @@ import { sortStandouts } from '@/lib/standouts';
 import { readyToPublish } from '@/lib/votes';
 import { thumbUrl, watchUrl } from '@/lib/videos';
 import {
-  REASONS, targetKey, useWorkshop,
+  targetKey, useWorkshop,
   type LiveDraft, type ReportGroup, type WorkshopData,
 } from './useWorkshop';
 import { ChatLinks, MessageText, Stream, ThreadPanel, useThreads, type Placed } from './chat/Chat';
@@ -43,6 +43,7 @@ import { ChatPath } from '@/components/forum/ChatPath';
 import { useKeyboard } from '@/components/forum/useKeyboard';
 import { crumbs, forumHref, MAIN_CHAT } from '@/lib/forum';
 import { gamePlace, isPostThread } from '@/lib/chat-data';
+import { reasonLabel } from '@/lib/reports';
 import { ago, ReportForm, showInList, SmallButton, useAction } from './chat/bits';
 import { blockThread, draftThread, entryThread, threadOf, type ThreadKey } from '@/lib/threads';
 import { mentionsIn } from '@/lib/refs';
@@ -1473,7 +1474,7 @@ function ReportQueue({ live, blocks }: { live: WorkshopData; blocks: Placed[] })
 function ReportCard({ r, live, blocks }: { r: ReportGroup; live: WorkshopData; blocks: Placed[] }) {
   const { run, busy, error } = useAction();
   const thing = 'messageId' in r.target ? 'message' : 'draftId' in r.target ? 'Draft' : 'questionId' in r.target ? 'question' : 'videoId' in r.target ? 'video' : 'tier list reason';
-  const reasons = r.reasons.map((k) => REASONS.find((x) => x.key === k)?.label ?? k);
+  const reasons = r.reasons.map((k) => reasonLabel(k));
   const block = r.draft ? blocks.find((b) => b.id === r.draft!.blockKey) : undefined;
   const questionPage = r.question ? blocks.find((b) => b.page.id === r.question!.pageKey)?.page : undefined;
   const videoBlock = r.video ? blocks.find((b) => b.id === r.video!.blockKey) : undefined;
@@ -1529,9 +1530,9 @@ function ReportCard({ r, live, blocks }: { r: ReportGroup; live: WorkshopData; b
       <div className="mt-2.5 flex flex-wrap gap-1.5">
         {'messageId' in r.target ? (
           <>
-            {!r.message?.removed && (
+            {(!r.message?.removed || r.message.held) && (
               <SmallButton tone="bad" disabled={busy} onClick={() => run(() => live.moderate.removeMessage((r.target as { messageId: number }).messageId, true))}
-                icon={<Trash2 size={13} aria-hidden="true" />}>Remove message</SmallButton>
+                icon={<Trash2 size={13} aria-hidden="true" />}>{r.message?.held ? 'Keep it hidden' : 'Remove message'}</SmallButton>
             )}
             {!r.message?.spoiler && (
               <SmallButton disabled={busy} onClick={() => run(() => live.moderate.markSpoiler((r.target as { messageId: number }).messageId, true))}
@@ -1554,7 +1555,7 @@ function ReportCard({ r, live, blocks }: { r: ReportGroup; live: WorkshopData; b
         )}
         {live.closes && (
           <SmallButton disabled={busy} onClick={() => run(() => live.moderate.dismissReports(r.target))} icon={<Check size={13} aria-hidden="true" />}>
-            It&apos;s fine, dismiss
+            {r.message?.held ? 'It’s fine, bring it back' : 'It’s fine, dismiss'}
           </SmallButton>
         )}
       </div>

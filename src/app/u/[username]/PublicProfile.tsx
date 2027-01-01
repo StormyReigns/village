@@ -1,8 +1,9 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { ArrowLeft, Pencil, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Flag, Pencil, ShieldCheck } from 'lucide-react';
 import { useGames } from '@/components/GamesProvider';
 import { Avatar } from '@/components/Avatar';
 import { Tip } from '@/components/Tip';
@@ -12,10 +13,14 @@ import { BadgeChips, VillageBadgeTiles, useVillageBadges } from '@/components/pr
 import { BuilderHeadline } from '@/components/profile/BuilderHeadline';
 import { LoadFailed, useTries } from '@/components/profile/LoadFailed';
 import { MuteControl } from '@/components/staff/MuteControl';
+import { NameReset } from '@/components/staff/NameReset';
+import { ReportPicker } from '@/components/ReportPicker';
+import { SignInPrompt } from '@/components/SignInPrompt';
 import { browserClient } from '@/lib/supabase/browser';
 import { twice } from '@/lib/twice';
 import { AVATAR_BUCKET, avatarOf } from '@/lib/avatar';
 import { pictureKey } from '@/lib/concerns';
+import type { ReportReason } from '@/lib/reports';
 import { ConcernButton } from '@/components/concern/ConcernButton';
 
 interface Person { id: string; username: string; name: string; avatarUrl: string | null; picture: string | null; isFounder: boolean; joined: string }
@@ -42,6 +47,16 @@ function usePerson(username: string) {
     return () => { cancelled = true; };
   }, [username, key]);
   return { person, failed: lost === key, again };
+}
+
+const REPORT = 'tap inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-sm font-bold text-muted hover:text-ink';
+
+/** Reports a villager for their name, username or picture. Returns an error in plain words, or null. */
+async function reportPerson(who: string, by: string, reason: ReportReason, note: string): Promise<string | null> {
+  const db = browserClient();
+  if (!db) return 'Sign in first.';
+  const { error } = await db.from('flags').insert({ profile_id: who, reason, note: note.trim() || null, reporter_id: by });
+  return !error ? null : /duplicate key|unique/i.test(error.message) ? 'You already reported them. The Village Staff will take a look.' : error.code === 'P0001' ? error.message : 'Couldn’t send it. Try again.';
 }
 
 /** A short list of Drafts: published ones open their entry in the app, others the Draft itself. */
@@ -116,7 +131,8 @@ function TakeDown({ person, onDone }: { person: Person; onDone: () => void }) {
  */
 export function PublicProfile({ username }: { username: string }) {
   const { person, failed: noPerson, again: findAgain } = usePerson(username);
-  const me = useVillager();
+  const me = useVillager(), router = useRouter();
+  const [reporting, setReporting] = useState(false);
   const [data, , standing] = useStanding(person?.id);
   const { badges, ...village } = useVillageBadges(person?.id);
   const [joined, setJoined] = useState('');
@@ -174,6 +190,14 @@ export function PublicProfile({ username }: { username: string }) {
           <TakeDown person={person} onDone={() => setTakenDown(true)} />
         )}
         {!you && !takenDown && pictureKey(person.avatarUrl) && <ConcernButton thing={{ ref: pictureKey(person.avatarUrl), where: `The picture of ${person.name}` }} />}
+        {me !== undefined && !you && !reporting && (me ? <button type="button" onClick={() => setReporting(true)} className={REPORT}><Flag size={14} aria-hidden="true" /> Report</button>
+          : <SignInPrompt forWhat="report a villager" className={REPORT}><Flag size={14} aria-hidden="true" /> Report</SignInPrompt>)}
+        {me && reporting && <div className="w-full"><ReportPicker about="person" onDone={() => setReporting(false)} send={(reason, note) => reportPerson(person.id, me.id, reason, note)} /></div>}
+        {/* A reset username moves the page, so it goes along. */}
+        {!you && <NameReset id={person.id} name={person.name} onDone={async () => {
+          const { data: p } = await browserClient()?.from('profiles').select('username').eq('id', person.id).maybeSingle() ?? { data: null };
+          if (p && p.username !== person.username) router.replace(`/u/${p.username}`); else findAgain();
+        }} />}
         {hasPowers(me) && !you && <MuteControl id={person.id} name={person.name} list />}
       </section>
 

@@ -26,6 +26,17 @@ earlier builds are in git and in each spec.
 - **Checked**: `npm test` on main `2fdf2186`; before that rebase, the build and the browser tests for forums, chats, the Workshop and the header. The full suite hasn't run.
 - **Open**: the targets were under 20 and 3 rounds for a game's forum. It's 19 before any line about something the page doesn't have, and the 4th round is the reading ahead.
 
+## 2027-01-01: Serious reports, and reporting a person
+
+- **Four serious reasons** in every report list: Threat or harassment, Someone may hurt themselves, A child's safety, Private information. They go straight to the ArchMods and the Admin and stand first, marked "Urgent".
+- **Two of them hide the message** until staff decide. Its author hears that it's being looked at, and how it ended.
+- **Someone may hurt themselves** shows a line with where to get help.
+- **Report a person** for their name, username or picture: from their profile, or from a message's report form.
+- **Reset name**, for ArchMods and the Admin: with a reason the person reads, and 7 days before they can pick another.
+- **Takes the place of**: the report form on messages and suggestions is one shared form now (`ReportPicker`).
+- **Areas**: reports, the Staff room, profiles, the inbox, the mod log; shared: `reports.ts`, `inbox.ts`, `mod-log.ts`, `useWorkshop.ts`, `Chat.tsx`, `bits.tsx`, `Workshop.tsx`, `Questions.tsx`, `Videos.tsx`, `TierList.tsx`, `SharedSheet.tsx`. **Migrations**: `20270128000000_serious_reports.sql`, before the code; not run yet. **Specs**: docs/staff.md, "Serious reports", "Reporting a person" and "Names".
+- **Open, for Matt**: the line with help and the service it names; the words of the four reasons. An alert outside the site for a serious report isn't built.
+
 ## 2027-01-01: Page colors you can read, in every shade and skin
 
 - **Small words in a Page's color read at 4.5 to 1 or better** on a card, a box inside it, the Page's tint and a tag. Pokopia in Pixel was the worst (3.1 to 4.0). Each Page color has a word color beside it: the same hue, darkened only as far as it needs. Gems, tiles and backgrounds didn't change; nor did Fantasy.
