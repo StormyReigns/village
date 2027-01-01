@@ -3,6 +3,19 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-31: Votes that count (Build 81a)
+
+- **A vote counts once the voter has a change in an app that someone else let in.** Anyone may still vote; the vote waits until then. Chosen moderators' votes always count.
+- **A game launches** at 5 votes that count. Its card says how many more are waiting. **A picture blurs by itself** at 3 people whose votes count.
+- **Moderators** read both numbers beside the vote buttons. Players see no new control and the same totals.
+- **A change a moderator puts back stops counting**, and counts again if they bring it back (docs/staff.md, "Levels").
+- **Trusted**, by hand, is in the database: given, taken, logged. In one game it acts in that game only. It has no button and no name yet (Build 81d).
+- **Stricter at once**: an account under 2 days old with an old Discord account now has a new account's amounts, until it has a change that counts.
+- **Gone**: "any 5 votes" for ready to publish and for launching, the Discord-age exception for new accounts, and the refusal to let a new account vote for a game. For moderators, the hidden totals and "leaning yes".
+- **Areas**: Workshop updates and sheets, the forum's update card, the launch card, mod log; shared: `standouts.ts`, `src/lib/votes.ts` and `launches.ts` (new), `src/app/actions.ts` and `ModTeam.tsx` (publishing or choosing a moderator can launch a game, so both refresh the games list), `DraftVotes.tsx`, `ChatWindow.tsx`, `scripts/test-db.mjs`, `package.json`. **Migrations**: `20270127000000_votes_that_count.sql`, run by Matt 2027-01-01, before the deploy. **Specs**: docs/staff.md, "Levels" and "New accounts"; docs/games.md.
+- **Checked** on main `2425e47`: type check, every database check, the build and the full browser suite, with a new spec, `e2e/votes-count.spec.ts`. On a phone the launch card's words now have the full width.
+- **Open**: nobody can be marked trusted from a screen yet (Build 81d).
+
 ## 2026-12-31: The experience audit's first fixes (ux-fixes-1)
 
 - **Fixing something on a phone**: Cancel and "Post my update" are one row pinned at the top of the card, in reach however far down you are and with the keyboard up. The card opens on the words people fix. **Gone**: the button at the foot.

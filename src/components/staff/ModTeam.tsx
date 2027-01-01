@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { UserPlus, X } from 'lucide-react';
+import { launchesCheck } from '@/app/actions';
 import { useGames } from '@/components/GamesProvider';
 import { usePeople, type Taggable } from '@/components/chat/people';
 import { isArchMod, type Villager } from '@/components/useVillager';
@@ -39,6 +40,8 @@ export function ModTeam({ me }: { me: Villager }) {
     setBusy(false);
     setNote(error ? { ok: false, text: /fetch|network/i.test(error.message) ? "Couldn't reach the village. Try again." : error.message } : { ok: true, text: done });
     await load().catch(() => {});
+    // A game they voted for may have launched by it.
+    if (!error && call === 'appoint_moderator') await launchesCheck().catch(() => {});
     window.dispatchEvent(new Event('village:mods-changed'));
     return !error;
   };

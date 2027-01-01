@@ -29,6 +29,7 @@ import { useAskAs, useVillager, type Villager } from '@/components/useVillager';
 import { useViewAsSetting } from '@/components/viewAs';
 import { WaitingChip } from './WaitingChip';
 import { sortStandouts } from '@/lib/standouts';
+import { readyToPublish } from '@/lib/votes';
 import { thumbUrl, watchUrl } from '@/lib/videos';
 import {
   REASONS, targetKey, useWorkshop,
@@ -360,7 +361,7 @@ export function Workshop({ game, pages, routes }: {
   const items = useMemo(() => {
     const mine = (d: LiveDraft) => Boolean(me && !me.practice && d.author.id === me.id);
     const open = drafts.filter((d) => isOpen(d) && onPage(d));
-    const ready = live.mod ? open.filter((d) => d.ups + d.downs >= 5 && d.ups > d.downs) : [];
+    const ready = live.mod ? open.filter(readyToPublish) : [];
     const needs = open.filter((d) => !mine(d) && d.myVote === 0 && !ready.includes(d))
       .sort((a, b) => (a.ups + a.downs) - (b.ups + b.downs) || a.createdAt.localeCompare(b.createdAt));
     const yours = drafts.filter((d) => mine(d) && onPage(d) && d.status !== 'removed')
@@ -1256,7 +1257,7 @@ function DraftCard({ draft, place, routes, me, chatCount, onChat, live, startOpe
         </div>
       )}
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <DraftVotes draft={draft} me={me} onVote={cast} />
+        <DraftVotes draft={draft} me={me} mod={live.mod} onVote={cast} />
         <span className="ml-auto flex items-center gap-1">
           {me && !mine && (reported
             ? <span className="px-2 text-xs font-bold text-muted">Reported</span>
@@ -1329,7 +1330,7 @@ function ProposalCard({ draft, me, chatCount, onChat, live, startOpen, piece, ba
       )}
       {open && <div className="mt-3 grid gap-2">{children}</div>}
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <DraftVotes draft={draft} me={me} onVote={cast} />
+        <DraftVotes draft={draft} me={me} mod={live.mod} onVote={cast} />
         <span className="ml-auto flex items-center gap-1">
           {me && !mine && (reported
             ? <span className="px-2 text-xs font-bold text-muted">Reported</span>
