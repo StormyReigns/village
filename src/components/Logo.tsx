@@ -41,7 +41,7 @@ export function Wordmark({ className = '', glitch = false, lifted = false }: { c
  */
 export function TopBar({ actions, wide = false, front = false, home = '/', tabs = false, at = {} }: { actions?: ReactNode; /** As wide as a full-screen workspace (the Workshop). */ wide?: boolean;
   /** The front page (Build 37): nothing above it, so no path. */ front?: boolean; /** Where the logo goes. */ home?: string;
-  /** A phone has the game's bar along the bottom here, whose Forum tab has the bubble's number: so no bubble there, but in an open chat, which puts that bar away. */ tabs?: boolean;
+  /** A phone has the game's bar along the bottom here, where the bubble is by Home: so no bubble there, but in an open chat, which puts that bar away. */ tabs?: boolean;
   /** Where the page is. `chats`: a forum or the Workshop. */ at?: PagePlace & { chats?: boolean } }) {
   const width = wide ? 'max-w-screen-2xl' : 'max-w-6xl';
   // It reads the address, so it waits in its own boundary (CLAUDE.md: URL data inside <Suspense>).

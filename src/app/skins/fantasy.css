@@ -254,10 +254,16 @@ html:has(body [data-skin="fantasy"]:not(.tip, .skin-portal, .skin-sample, [data-
   background-color: #0e0b22;
   border-top-color: var(--gold-line);
   box-shadow: 0 -12px 30px -12px rgb(0 0 0 / 0.7);
-  /* The divider: a gold rule, brightest at its middle, like the edge of a page of the codex. */
-  --nav-edge: linear-gradient(180deg, var(--gold-line), var(--gold-hi) 45%, var(--gold-line));
+  /* Home's outline: dark glass edged in gold leaf, lit from above. */
+  --lobe-from: #1d1746;
+  --lobe-to: #0e0b22;
+  --lobe-edge: var(--gold);
+  --lobe-line: 1.5px;
+  --lobe-glow: rgb(246 223 164 / 0.16);
+  --lobe-shadow: drop-shadow(0 0 5px rgb(0 0 0 / 0.7));
 }
-[data-skin="fantasy"] nav.fixed[aria-label="Pages"] a { position: relative; }
+[data-skin="fantasy"] nav.fixed[aria-label="Pages"] .nav-tile { position: relative; }
+[data-skin="fantasy"] .home-forum .count-badge { background: var(--gold-hi); color: #1d1606; }
 [data-skin="fantasy"] nav.fixed[aria-label="Pages"] a[aria-current="page"]::before { left: calc(50% - 6px); top: -7px; }
 
 /* ---- Type: engraved capitals for what you'd find carved on a door: headings, names, initials, the main

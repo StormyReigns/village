@@ -16,7 +16,7 @@ import { BubbleArt } from './BubbleArt';
  * logo's, 44px each way. Its look per skin is `.chat-bubble` in globals.css and skins/fantasy.css; its motion, src/lib/chat-bubble.ts.
  */
 export function ChatBubble({ className = '', tabs = false, game }: { className?: string; /** The game this page is of: the forum home opens with its forum first. */ game?: string;
-  /** Away on a phone while the game's bar is along the bottom: its number is on the Forum tab there (Build 61). */ tabs?: boolean }) {
+  /** Away on a phone while the game's bar is along the bottom: its number is on the bubble by Home there (Build 89). */ tabs?: boolean }) {
   const me = useMyId();
   useBadgeLive(me);
   const { count, reports: waiting } = useBadge();

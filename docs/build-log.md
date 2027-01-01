@@ -3,6 +3,15 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2027-01-01: The forum's bubble lives by Home (Build 89)
+
+- **On a phone in a game the way to the forum stays put**: the green chat bubble, with its number, sits in a lobe of the Home button's own outline, in the same spot on the game's home, every Page and the
+  forums, on both sides and in all three looks (Clean's soft outline, the same in Fantasy's glass and gold, a small parchment tile in Pixel).
+- **Taken away**: the Forum tab from the turning row, and the straight divider beside Home in Clean and Fantasy. The next tab shows a little further there, and opens from there too.
+- **Home's stick is 12 px nearer the edge**, as in the picked pictures. Its chip and hold menu open a little higher, clear of the bubble. Its gestures are unchanged.
+- **Areas**: new `ForumLobe.tsx` and `forum-count.tsx`; `AppNav.tsx`, `HomeStick.tsx`, `nav-tabs.ts`; shared: `globals.css`, `fantasy.css`. New `e2e/forum-bubble.spec.ts`. **Migrations**: none. **Spec**: docs/home-button.md, "The Forum bubble".
+- **Open**: to try on a real iPhone, where the outline goes on down past the stick.
+
 ## 2027-01-01: Trouble reaches the staff (Build 88)
 
 - **The Staff room has a "Trouble" line** for the ArchMods and the Admin: what broke on the live site in the last 14 days, on which page, how often, when last and in which deploy. It's the error that goes to Discord, cut down the same

@@ -1,7 +1,7 @@
 // Forum home speed check (Build 62): how long until its lists are on screen, on a phone profile (Pixel 7, CPU 4x slower) with the seed
 // in view and a signed-in player's own chats. Prints one JSON summary (medians and the slowest, ms).
 //   node scripts/test-site.mjs 3202, then: PERF_URL=http://localhost:3202 node scripts/perf-forums.mjs      (PERF_RUNS=<n>, PERF_NET=1: a 4G line too)
-//   cold: its address opened in a fresh browser; tab: from a tap on a game's Forum tab. frame: the page itself, busy: Busy now, forums: the forums
+//   cold: its address opened in a fresh browser; tab: from a tap on a game's forum bubble. frame: the page itself, busy: Busy now, forums: the forums
 import { readFileSync } from 'node:fs';
 import { chromium, devices } from '@playwright/test';
 import { onlyLocal } from './local/only-local.mjs';
@@ -38,7 +38,7 @@ for (let i = 0; i < RUNS; i++) for (const way of ['cold', 'tab']) {
   else {
     await page.goto(`${BASE}${GAME}/units`);
     await page.waitForTimeout(3500);
-    const from = await page.evaluate(() => { const t = performance.now(); document.querySelector('.app-tabs > li:not(.app-tab-copy) [data-forum-tab]').click(); return t; });
+    const from = await page.evaluate(() => { const t = performance.now(); document.querySelector('[data-forum-tab]').click(); return t; });
     got.tab.push(await watch(page, from));
   }
   await context.close();

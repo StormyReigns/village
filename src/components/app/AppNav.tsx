@@ -7,8 +7,10 @@ import { ArrowLeft, Hammer } from 'lucide-react';
 import type { Route, Tint } from '@/data/pages';
 import { NavSymbol } from '@/components/Icon';
 import { TINT } from './tint';
-import { Piece, pieceHeight } from '@/components/Piece';
+import { Piece } from '@/components/Piece';
 import { initials } from './entries';
+import { ForumCount, forumName, type ForumNews } from './forum-count';
+import { ForumLobe } from './ForumLobe';
 import { HomeStick } from './HomeStick';
 import { usePagePath } from '@/components/usePagePath';
 import { useHomeSide } from './useHomeSide';
@@ -23,7 +25,7 @@ import { badgeText } from '@/lib/chat-bubble';
 import { forumsHref } from '@/lib/forum';
 import { toPageTop } from '@/lib/page-top';
 import { LIVE } from '@/lib/forum-live';
-import { CHAT_GREEN, NAV_COLOR, labelSize, tabFit, tabMin, tabsRoom, tabWidths } from '@/lib/nav-tabs';
+import { NAV_COLOR, labelSize, tabFit, tabMin, tabsRoom, tabWidths } from '@/lib/nav-tabs';
 import { glide } from '@/lib/motion';
 
 export interface NavPage {
@@ -40,16 +42,6 @@ export interface NavGame { id: string; shortTitle: string; cover?: string; route
 /** The game's badge: an ink piece with its initials, or its cover cut to the piece. */
 function GameMark({ game }: { game: NavGame }) {
   return <Piece size={44} color="var(--ink)" image={game.cover}>{game.cover ? null : initials(game.shortTitle)}</Piece>;
-}
-
-interface ForumNews { /** The number: what's new for you, and a moderator's reports. */ text: string; reports: boolean; /** When its forum was last spoken in. */ news: string | null }
-const forumName = ({ text }: ForumNews) => (text ? `Forum, ${text} new for you` : undefined);
-const ForumCount = ({ forum }: { forum: ForumNews }) => forum.text && <span aria-hidden="true" data-badge data-reports={forum.reports ? '' : undefined} className={'count-badge ' + (forum.reports ? 'bg-report! text-white!' : '')}>{forum.text}</span>;
-
-/** Forum's symbol in navigation: the header's green chat bubble, filled, so it stands out from the Pages' line symbols. In a gem only when you're on it. */
-function ForumSymbol({ on = false, size }: { on?: boolean; size: number }) {
-  if (on) return <Piece size={size} color={CHAT_GREEN}><span className="forum-bubble" data-on><BubbleArt width={Math.round(size * 0.52)} /></span></Piece>;
-  return <span className="forum-bubble grid shrink-0 place-items-center" style={{ width: size, height: pieceHeight(size) }}><BubbleArt width={size === 44 ? 38 : 32} /></span>;
 }
 
 /**
@@ -82,7 +74,7 @@ export function AppNav({ game, pages, bar = false }: { game: NavGame; pages: Nav
           <nav aria-label="Pages" className="grid gap-1">
             {/* First, a tile of its own: it's where everyone talks. */}
             <Link href={forumsHref(game.id)} data-forum-tile aria-label={forumName(forum)} className="forum-tile mb-2 flex items-center gap-3 rounded-2xl px-2 py-1.5 font-extrabold transition">
-              <ForumSymbol size={40} />
+              <span className="forum-bubble grid h-9 w-10 shrink-0 place-items-center"><BubbleArt width={32} /></span>
               <span className="min-w-0 flex-1 truncate text-ink">Forum</span>
               {news && <LiveDot at={news} ms={LIVE.tabMs} />}
               <ForumCount forum={forum} />
@@ -134,15 +126,20 @@ const NUDGED = 'village:tabs-nudged';
 // moment after the rest of the page, parked in a hidden holder until it's put in place; the
 // script waits for that (checking once a frame, just before the screen is drawn), so the bar
 // is never drawn in one place and then moved. `data-first`: the tab goes first in the row, not in the middle.
-const PLACE_JS = "(function(){var r=document.currentScript.parentNode.querySelector('.app-tabs'),n=0;(function f(){if(!r)return;if(r.closest('[hidden]')){if(n++<600)requestAnimationFrame(f);return}var e=r.querySelector('[data-place]');if(e){var a=r.getBoundingClientRect(),b=e.getBoundingClientRect(),k=r.hasAttribute('data-first')?0:Math.floor(Math.floor(r.clientWidth/b.width)/2);r.scrollLeft+=b.left-a.left-k*b.width}})()})()";
+const PLACE_JS = "(function(){var r=document.currentScript.parentNode.querySelector('.app-tabs'),n=0,f0=r&&r.parentNode;(function f(){if(!r)return;if(r.closest('[hidden]')){if(n++<600)requestAnimationFrame(f);return}var e=r.querySelector('[data-place]');if(e){var c=getComputedStyle(f0),p=parseFloat(c.paddingLeft),w=f0.clientWidth-p-parseFloat(c.paddingRight),b=e.getBoundingClientRect(),k=r.hasAttribute('data-first')?0:Math.floor(Math.floor(w/b.width)/2);r.scrollLeft+=b.left-f0.getBoundingClientRect().left-p-k*b.width}})()})()";
+/** The tabs' own part of the bar. The row itself runs on a little under Home's outline (--under, globals.css). */
+function area(r: HTMLElement) {
+  const f = r.parentElement!, c = getComputedStyle(f), pad = parseFloat(c.paddingLeft);
+  return { left: f.getBoundingClientRect().left + pad, width: f.clientWidth - pad - parseFloat(c.paddingRight) };
+}
 function place(r: HTMLElement, e: HTMLElement, first: boolean, smooth: boolean) {
-  const a = r.getBoundingClientRect(), b = e.getBoundingClientRect();
-  const before = first ? 0 : Math.floor(Math.floor(r.clientWidth / b.width) / 2);
+  const a = area(r), b = e.getBoundingClientRect();
+  const before = first ? 0 : Math.floor(Math.floor(a.width / b.width) / 2);
   r.scrollTo({ left: r.scrollLeft + b.left - a.left - before * b.width, behavior: smooth ? glide() : 'instant' });
 }
 /** Of a tab's copies on screen, the one nearest the middle of the row (the shortest slide). */
 function nearest(r: HTMLElement, id: string) {
-  const mid = r.getBoundingClientRect().left + r.clientWidth / 2;
+  const a = area(r), mid = a.left + a.width / 2;
   let best: HTMLElement | null = null, gap = Infinity;
   for (const el of r.querySelectorAll<HTMLElement>(`[data-tab="${CSS.escape(id)}"]`)) {
     if (!el.offsetWidth) continue;
@@ -153,22 +150,21 @@ function nearest(r: HTMLElement, id: string) {
 }
 const noChange = () => () => {};
 
-const FORUM_TAB = ':forum';
+/** The forum, when it's the place you've just tapped or are at: no Page's tab is lit then. */
+const FORUM = ':forum';
 interface Tab { id: string; href: string; label: string; icon: string; /** Its gem's color when you're on it. */ color: string; /** Its symbol's when you're not. */ rest: string; party?: boolean }
 
 /**
  * Phones: every Page in one row that you swipe sideways, round and round, and the Home button (HomeStick) in a slot of
  * its own at the right (or the left, the player's choice). The tabs stop at the divider beside that slot and never slide
- * under it. When every tab fits (a tablet, say), there's one row, sitting
+ * under it, and the way to the forum is a bubble on Home's outline (ForumLobe), not a tab that turns away with the row. When every tab fits (a tablet, say), there's one row, sitting
  * in the middle, that doesn't scroll. It keeps clear of the iPhone's home swipe at the bottom.
  */
-function TabBar({ game, home, pages, path, current: page, forum }: { game: NavGame; home: string; pages: NavPage[]; path: string; current?: NavPage; /** The Forum tab wears the chat bubble's number, the bubble being away on a phone here (Build 61). */ forum: ForumNews }) {
-  // The forum home (docs/forums.md), with this game's forum first, is the last tab, after its Pages.
-  const current = page?.id ?? (path === `${home}/forum` || path === forumsHref(game.id) ? FORUM_TAB : '');
-  const tabs: Tab[] = [
-    ...pages.map((p) => ({ id: p.id, href: `${home}/${p.id}`, label: p.short, icon: p.icon, color: `var(--${p.tint})`, rest: NAV_COLOR[p.tint], party: p.party })),
-    { id: FORUM_TAB, href: forumsHref(game.id), label: 'Forum', icon: '', color: CHAT_GREEN, rest: CHAT_GREEN },
-  ];
+function TabBar({ game, home, pages, path, current: page, forum }: { game: NavGame; home: string; pages: NavPage[]; path: string; current?: NavPage; /** What the forum's bubble wears, the header's being away on a phone here (Build 61). */ forum: ForumNews }) {
+  const current = page?.id ?? '';
+  // The forum home (docs/forums.md), with this game's forum first, or this game's forum itself.
+  const atForum = path === `${home}/forum` || path === forumsHref(game.id);
+  const tabs: Tab[] = pages.map((p) => ({ id: p.id, href: `${home}/${p.id}`, label: p.short, icon: p.icon, color: `var(--${p.tint})`, rest: NAV_COLOR[p.tint], party: p.party }));
   // Three always fit on a phone beside the Home button.
   const loops = tabs.length > 3;
   const copies = loops ? COPIES : 1, mid = loops ? MID : 0;
@@ -182,9 +178,12 @@ function TabBar({ game, home, pages, path, current: page, forum }: { game: NavGa
   const [aim, setAim] = useState<string | null>(null);
   const [lastPath, setLastPath] = useState(path);
   if (lastPath !== path) { setLastPath(path); setAim(null); }
-  const on = aim ?? current;
+  const on = aim ?? (atForum ? FORUM : current);
   const row = useRef<HTMLUListElement>(null);
   const tapped = useRef<string | null>(null);
+  // Which end the Home button sits at (Build 23). On a full page load the script below sets it before the bar is
+  // drawn, from this device's choice; the app agrees once it has started (and may take the account's choice).
+  const [side] = useHomeSide();
   const tap = (id: string, el: HTMLElement) => {
     setAim(id);
     tapped.current = id;
@@ -210,7 +209,7 @@ function TabBar({ game, home, pages, path, current: page, forum }: { game: NavGa
     if (!r || slid) return;
     const el = fresh ? r.querySelector<HTMLElement>('[data-place]') : nearest(r, placeBy);
     if (el) place(r, el, first, !fresh);
-  }, [current, placeBy, first]);
+  }, [current, placeBy, first, side]);
 
   // When the bar changes width (the phone turned sideways), the current tab goes straight
   // back to its place.
@@ -292,9 +291,6 @@ function TabBar({ game, home, pages, path, current: page, forum }: { game: NavGa
 
   // True only while the server's HTML is what's on screen (and while the app takes it over).
   const firstPaint = useSyncExternalStore(noChange, () => false, () => true);
-  // Which end the Home button sits at (Build 23). On a full page load the script below sets it before the bar is
-  // drawn, from this device's choice; the app agrees once it has started (and may take the account's choice).
-  const [side] = useHomeSide();
 
   return (
     <nav aria-label="Pages" data-home-side={side} suppressHydrationWarning style={{ '--tabs-room': `${tabsRoom(min)}px` } as CSSProperties} className="fixed inset-x-0 bottom-0 z-(--z-tray) flex border-t border-line bg-card lg:hidden">
@@ -303,12 +299,13 @@ function TabBar({ game, home, pages, path, current: page, forum }: { game: NavGa
       <style>{homeMotionCss}</style>
       <style>{tabWidths(tabs.length, min)}</style>
       <HomeStick variant="bar" game={game} pages={pages} current={page} />
-      {/* The tabs' own part of the bar: they're measured against it, and cut hard at its edges (each skin draws the edge
-          at the divider its own way). */}
+      <ForumLobe href={forumsHref(game.id)} news={forum} on={on === FORUM} onTap={() => setAim(FORUM)} />
+      {/* The tabs' own part of the bar: they're measured against it. In Clean and Fantasy the row runs on
+          under Home's outline, so what the outline leaves free shows more of the next tab; Pixel's post cuts it hard. */}
       <div className="app-tabs-frame relative min-w-0 flex-1">
-      <ul ref={row} data-fit={tabFit(tabs.length, min)} data-first={first || undefined} className="app-tabs chip-strip flex w-full snap-x snap-mandatory overflow-x-auto pointer-fine:snap-none">
+      <ul ref={row} data-fit={tabFit(tabs.length, min)} data-first={first || undefined} className="app-tabs chip-strip flex snap-x snap-mandatory overflow-x-auto pointer-fine:snap-none">
         {Array.from({ length: copies }, (_, c) => tabs.map((t, i) => (
-          <TabLink key={`${c}:${t.id}`} tab={t} forum={t.id === FORUM_TAB ? forum : undefined} on={on === t.id} copy={c !== mid} placed={c === mid && t.id === placeBy}
+          <TabLink key={`${c}:${t.id}`} tab={t} on={on === t.id} copy={c !== mid} placed={c === mid && t.id === placeBy}
             edge={c !== mid ? undefined : i === 0 ? 'first' : i === tabs.length - 1 ? 'last' : undefined} onTap={tap} />
         )))}
       </ul>
@@ -320,18 +317,16 @@ function TabBar({ game, home, pages, path, current: page, forum }: { game: NavGa
 
 /**
  * A tab: the Page's symbol in its color, a bit muted, or in a gem of its full color when you're on it. The words stay in
- * the skin's own ink. The Forum's is the header's green chat bubble (ForumSymbol), the row's fixed landmark, with the count of what's new for
- * you and a dot while someone's talking there. The loop's copies are hidden from screen readers and the keyboard, which get the one real row.
+ * the skin's own ink. The loop's copies are hidden from screen readers and the keyboard, which get the one real row.
  */
-function TabLink({ tab, on, copy, placed, edge, forum, onTap }: {
-  tab: Tab; forum?: ForumNews; on: boolean; copy: boolean; placed: boolean; edge?: 'first' | 'last'; onTap: (id: string, el: HTMLElement) => void;
+function TabLink({ tab, on, copy, placed, edge, onTap }: {
+  tab: Tab; on: boolean; copy: boolean; placed: boolean; edge?: 'first' | 'last'; onTap: (id: string, el: HTMLElement) => void;
 }) {
   const size = labelSize(tab.label);
   return (
     <li data-tab={tab.id} data-place={placed || undefined} aria-hidden={copy || undefined}
       className={`shrink-0 snap-start ${copy ? 'app-tab-copy' : ''} ${edge === 'first' ? 'ml-auto' : edge === 'last' ? 'mr-auto' : ''}`}>
-      <Link href={tab.href} prefetch={!copy} tabIndex={copy ? -1 : undefined} aria-current={on && !copy ? 'page' : undefined} data-on={on || undefined} data-forum-tab={forum ? '' : undefined}
-        aria-label={forum && forumName(forum)}
+      <Link href={tab.href} prefetch={!copy} tabIndex={copy ? -1 : undefined} aria-current={on && !copy ? 'page' : undefined} data-on={on || undefined}
         onClick={(e) => {
           if (e.metaKey || e.ctrlKey || e.shiftKey) return;
           onTap(tab.id, e.currentTarget.parentElement!);
@@ -339,13 +334,7 @@ function TabLink({ tab, on, copy, placed, edge, forum, onTap }: {
           if (window.location.pathname + window.location.search === tab.href) { e.preventDefault(); toPageTop(); }
         }}
         className="nav-tile">
-        {forum ? (
-          <span className="forum-gem">
-            <ForumSymbol on={on} size={44} />
-            {forum.news && <LiveDot at={forum.news} ms={LIVE.tabMs} />}
-            <ForumCount forum={forum} />
-          </span>
-        ) : <NavSymbol name={tab.icon} color={tab.color} rest={tab.rest} on={on} size={44} cut={tab.party ? 'rest' : undefined} />}
+        <NavSymbol name={tab.icon} color={tab.color} rest={tab.rest} on={on} size={44} cut={tab.party ? 'rest' : undefined} />
         <span className="nav-label" style={size < 12 ? { fontSize: size, letterSpacing: tab.label.length > 10 ? '-0.04em' : undefined } : undefined}>{tab.label}</span>
       </Link>
     </li>
