@@ -3,6 +3,13 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2027-01-01: A hold on an iPhone opens only our menu (hold-on-iphone)
+
+- **Seen** (Matt, on an iPhone): holding a portrait in Profiles opened the phone's own picture menu and never ours, and on an item's card the phone's magnifier stood over the gem.
+- **Why**: rows in lists told the phone to keep out of it, cards never did, and Profiles draws cards. **Now** one rule covers everything that can be held. Words on a card can still be picked.
+- **Areas**: `globals.css`; new `e2e/hold-quiet.spec.ts`, one rule in `rules.test.ts`. **Migrations**: none. **Spec**: docs/blocks/my-play.md, "On an iPhone".
+- **Open**: Matt's iPhone after the deploy is the real proof; no test browser has those menus.
+
 ## 2027-01-01: A game Page stops fetching screens nobody has opened (audit A9-2, cuts 1 to 3)
 
 - **A link to another part of the site is fetched as a finger or the mouse reaches it**, not as soon as it's on the screen (`SoonLink.tsx`): the Workshop, the front page, and the account menu's and bell's links.

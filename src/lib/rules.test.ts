@@ -14,6 +14,18 @@ test('no rule asks :has() about a style: every move of anything would recheck th
   }
 });
 
+test("holding an entry brings up nothing of an iPhone's own: one rule for everything held (docs/blocks/my-play.md, \"On an iPhone\")", () => {
+  const css = readFileSync(new URL('globals.css', app), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const rule = css.split('\n').find((l) => l.trimStart().startsWith('[data-holds], [data-hold-too], [data-own-menu]'));
+  for (const said of ['-webkit-touch-callout: none', '-webkit-user-select: none', ' user-select: none']) assert.ok(rule?.includes(said), said);
+  assert.match(css, /:is\(\[data-holds\], \[data-hold-too\], \[data-own-menu\]\) :is\(\.entry-tile, \.piece\) img \{ pointer-events: none;/);
+  // Whatever listens for a hold: a new one is added here once what it holds carries one of those marks, or has a rule of its own (a
+  // message: .msg; a Block's name: .block-tab).
+  const src = new URL('../', app), holds = (readdirSync(src, { recursive: true }) as string[]).map((f) => f.replaceAll('\\', '/'))
+    .filter((f) => f.endsWith('.tsx') && /\buseHold\(/.test(readFileSync(new URL(encodeURI(f), src), 'utf8')));
+  assert.deepEqual(holds.sort(), ['app/g/[game]/workshop/chat/Chat.tsx', 'components/app/MyPlay.tsx', 'components/app/PageView.tsx', 'components/app/Talk.tsx']);
+});
+
 test("a game's entries and votes are read page by page: one request stops at 1000 without a word (review-load.ts)", () => {
   for (const [f, table] of [['../lib/app-read.ts', 'card_pointers'], ['g/[game]/workshop/useWorkshop.ts', 'draft_scores']]) {
     const code = readFileSync(new URL(f, app), 'utf8');

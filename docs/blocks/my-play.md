@@ -92,6 +92,14 @@ Build 78, `scripts/perf-my-play.mjs` (Pixel 7 screen, 2026-12-31, the middle of 
 
 The 394 with 40 links is still to be measured.
 
+## On an iPhone (2027-01-01)
+
+Holding an entry brings up My play and nothing of the phone's own: no picture menu, no magnifier, no picked words, no link preview. One rule in
+`globals.css`, for whatever carries a hold: `data-holds` (rows, tiles, linked pieces), `data-hold-too` (a card's picture) and every piece on a card with a
+menu (`data-own-menu`). It's always on, because an iPhone has decided what a touch is before a hold is known to be one, and a piece's `<img>` is never what's
+under the finger. Words on a card can still be picked. A picture in a field (`EntryPicture`) keeps the phone's picture menu on a hold, to save it; a tap opens it.
+Checks: `e2e/hold-quiet.spec.ts`, `rules.test.ts`. Only a real iPhone shows its menus.
+
 ## Later
 
 "212 of 394" on a Block's header; other marks (caught, read, wanted); Fortune's Weave's own words in the Planner's rules.
