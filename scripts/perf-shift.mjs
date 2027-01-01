@@ -37,7 +37,7 @@ const cookies = (session) => asks.flatMap((at) => {
   return encodeURIComponent(value).length <= 3180 ? [{ name, value, url: BASE }] : value.match(/.{1,3180}/g).map((part, i) => ({ name: `${name}.${i}`, value: part, url: BASE }));
 });
 
-const PAGES = process.env.PERF_PAGES?.split(',').map((p) => '/' + p) ?? ['/g/fortunes-weave', '/g/ocarina-of-time', '/forums', '/g/fortunes-weave/forums', '/g/fortunes-weave/items', '/g/fortunes-weave/units', '/g/ocarina-of-time/items', '/g/fortunes-weave/items/silver-shield', '/g/fortunes-weave/units/alexandra'];
+const PAGES = process.env.PERF_PAGES?.split(',').map((p) => '/' + p) ?? ['/g/fortunes-weave', '/g/ocarina-of-time', '/forums', '/g/fortunes-weave/forums', '/g/fortunes-weave/forum', '/g/ocarina-of-time/forum', '/forum', '/g/fortunes-weave/items', '/g/fortunes-weave/units', '/g/ocarina-of-time/items', '/g/fortunes-weave/items/silver-shield', '/g/fortunes-weave/units/alexandra'];
 const WHO = ['new', 'back', 'route', 'fennel', 'juniper', 'thistle'];
 const only = (list, by) => (by ? list.filter((x) => (by === 'home' ? /^\/g\/[^/]+$/.test(x) : x.includes(by))) : list);
 

@@ -116,7 +116,9 @@ export function GameForum({ game, whole: sent, routes }: { game: { id: string; s
   }
 
   const inWorkshop = on === WORKSHOP_TOPIC;
-  const waiting = (!inWorkshop && state === 'loading') || ((inWorkshop || on === 'all') && (naming || live.state === 'loading'));
+  // All is drawn once, when its posts and the Workshop's chats are both here: whichever came second would push the other down (a newer chat, a
+  // pinned post). If one can't be had, the other is shown without it.
+  const waiting = (!inWorkshop && state === 'loading' && !posts.length) || ((inWorkshop || on === 'all') && (naming || live.state === 'loading'));
   const offline = inWorkshop ? live.state === 'offline' || whole.state === 'failed' : state === 'offline';
   const sayHi = <Link href={forumHref(place, { chat: MAIN_CHAT })} className={mainButton}><Send size={15} aria-hidden="true" /> Start one</Link>;
   return (
@@ -128,7 +130,7 @@ export function GameForum({ game, whole: sent, routes }: { game: { id: string; s
           <NewPost key={on} place={place} topics={topics} start={on === 'all' ? 'help' : on} title={asked ? params.get('title') ?? '' : ''} onClose={() => setWriting(false)}
             onPosted={(thread) => { setStarted(false); reload(); router[asked ? 'replace' : 'push'](forumHref(place, { chat: thread })); }} />
         )}
-        {items.length > 0 ? (
+        {items.length > 0 && !waiting ? (
           // One column no wider than the screen: a card's long words would stretch it (2026-12-25, "getting attention" lines).
           <ul className="grid grid-cols-1 gap-2.5" aria-label="Chats">
             {items.slice(0, max).map((x) => (x.post ? <PostCard key={x.key} post={x.post} />
@@ -139,8 +141,8 @@ export function GameForum({ game, whole: sent, routes }: { game: { id: string; s
         ) : waiting ? <ListLoading /> : offline ? <ListOffline /> : (
           !writing && <EmptyTopic line={emptyLine('game', on)}>{inWorkshop ? sayHi : <StartOne onClick={() => setWriting(true)} />}</EmptyTopic>
         )}
-        {items.length > max && <button type="button" onClick={() => setMax(max + STEP)} className="btn-quiet justify-self-center rounded-full px-4 py-2 text-sm font-bold">Show more</button>}
-        {on === 'all' && state === 'ready' && isQuiet(posts) && <BusyElsewhere here={game.id} />}
+        {items.length > max && !waiting && <button type="button" onClick={() => setMax(max + STEP)} className="btn-quiet justify-self-center rounded-full px-4 py-2 text-sm font-bold">Show more</button>}
+        {on === 'all' && state === 'ready' && !waiting && isQuiet(posts) && <BusyElsewhere here={game.id} />}
       </ForumList>
     </ChatLinks.Provider>
   );
