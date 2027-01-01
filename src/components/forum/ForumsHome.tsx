@@ -64,6 +64,8 @@ export function ForumsHome({ from = null, times }: { /** The game it was opened 
   const order = useMemo(() => forumOrder(from, yourGames.map((g) => g.id), listed(games).map((g) => g.id), times), [from, yourGames, games, times]);
   // Not the ones in Yours, right beside it. Which those are is known first, so the list doesn't change under a finger.
   const known = me === null || yours.failed || yours.rows !== null;
+  // Talk that's only in Yours is talk all the same: then it isn't quiet.
+  const talking = useMemo(() => busyNow(posts, listed(games).map((g) => g.id), 1).length > 0, [posts, games]);
   const busy = useMemo(() => {
     const had = new Set(yours.rows?.map((c) => refId(c.ref)));
     return known ? busyNow(posts.filter((p) => !had.has(refId(p))), listed(games).map((g) => g.id)) : [];
@@ -95,7 +97,7 @@ export function ForumsHome({ from = null, times }: { /** The game it was opened 
           </section>
         ) : <Suspense fallback={<section aria-label="Yours" className={box}><Title>Yours</Title><div className="h-[2.875rem]" /><div className="border-t border-line"><Waiting label="Loading your chats" /></div></section>}><Yours me={me} game={game} {...yours} /></Suspense>}
         <div className={out ? 'contents' : 'grid grid-cols-[minmax(0,1fr)] gap-3 lg:gap-4'}>
-          <BusyNow busy={busy} loading={!known || (state === 'loading' && !busy.length)} offline={state === 'offline'} order={[...order.near, ...order.others]} ordered={ready} game={game} />
+          <BusyNow busy={busy} talking={talking} loading={!known || (state === 'loading' && !busy.length)} offline={state === 'offline'} order={[...order.near, ...order.others]} ordered={ready} game={game} />
           <Forums from={from} order={order} ready={ready} lastAt={lastAt} game={game} />
         </div>
       </div>
@@ -261,8 +263,8 @@ function ReportsLink({ reports }: { reports: number }) {
 // Busy now -----------------------------------------------------------------------------------------------------------------------
 
 /** The busiest threads of every forum, or with none the pinned starters: never an empty box. */
-function BusyNow({ busy, loading, offline, order, ordered, game }: {
-  busy: ReturnType<typeof usePosts>['posts']; loading: boolean; offline: boolean; order: Place[]; /** Which games are yours is known. */ ordered: boolean; game: GameName;
+function BusyNow({ busy, talking, loading, offline, order, ordered, game }: {
+  busy: ReturnType<typeof usePosts>['posts']; /** Someone answered someone lately, in Yours included. */ talking: boolean; loading: boolean; offline: boolean; order: Place[]; /** Which games are yours is known. */ ordered: boolean; game: GameName;
 }) {
   const quiet = !loading && !busy.length, [starters, setStarters] = useState<Starter[] | null>(null);
   useEffect(() => {
@@ -296,7 +298,7 @@ function BusyNow({ busy, loading, offline, order, ordered, game }: {
         </ul>
       ) : start.length ? (
         <>
-          <p className="px-4 pb-1.5 text-sm text-muted">Quiet right now. Good ones to get talking:</p>
+          <p className="px-4 pb-1.5 text-sm text-muted">{talking ? '' : 'Quiet right now. '}Good ones to get talking:</p>
           <ul aria-label="Good ones to start with" className="border-t border-line">
             {start.map((s) => <Line key={s.thread} row={`busy|${s.thread}`} href={forumHref(s.place, { chat: s.thread })} attrs={{ 'data-starter': s.thread }} path={whereSaid(s.place, nameIn(game, s.place), s.topic)} title={s.title} />)}
           </ul>

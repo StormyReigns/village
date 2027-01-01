@@ -8,7 +8,7 @@ import type { Page } from '@/data/pages';
 import type { RouteOption } from '@/components/app/EntryPanel';
 import { useVillager } from '@/components/useVillager';
 import { gamePlace, isPostThread } from '@/lib/chat-data';
-import { crumbs, emptyLine, forumHref, forumPath, isQuiet, MAIN_CHAT, pinnedFirst, showsInAll, workshopChats, workshopInAll, WORKSHOP_TOPIC } from '@/lib/forum';
+import { crumbs, emptyLine, forumHref, forumPath, isPrompt, isQuiet, MAIN_CHAT, pinnedFirst, showsInAll, workshopChats, workshopInAll, STARTERS_SHOWN, WORKSHOP_TOPIC } from '@/lib/forum';
 import { useWorkshop } from '@/app/g/[game]/workshop/useWorkshop';
 import { ChatLinks, Stream, ThreadPanel, useThreads, type Placed } from '@/app/g/[game]/workshop/chat/Chat';
 import { ChatName } from './ChatPath';
@@ -77,12 +77,13 @@ export function GameForum({ game, pages, routes }: { game: { id: string; shortTi
   const rule = workshopInAll(params.get('workshop_in_all'));
   const workshop = useMemo(() => workshopChats(live.messages, live.drafts), [live.messages, live.drafts]);
   const inTopic = pinnedFirst(on === WORKSHOP_TOPIC ? [] : posts.filter((p) => on === 'all' || p.topic?.key === on)).map((post) => ({ at: post.lastAt, key: post.thread, post, chat: null, line: null }));
-  const items = [...inTopic.filter((x) => x.post.pinned), ...[
-    ...inTopic.filter((x) => !x.post.pinned),
+  const prompts = inTopic.filter((x) => isPrompt(x.post)), said = inTopic.filter((x) => !isPrompt(x.post));
+  const items = [...said.filter((x) => x.post.pinned), ...[
+    ...said.filter((x) => !x.post.pinned),
     // The Village's own lines (busy comments, wins) are only in All.
     ...(on === 'all' ? live.messages.filter((m) => isForumLine(m) && !m.removed) : []).map((line) => ({ at: line.createdAt, key: line.threadKey!, post: null, chat: null, line })),
     ...(on === 'all' ? workshop.filter((c) => showsInAll(c, rule)) : on === WORKSHOP_TOPIC ? workshop : []).map((c) => ({ at: stay[c.key ?? MAIN_CHAT] ?? c.at, key: c.key ?? MAIN_CHAT, post: null, chat: c, line: null })),
-  ].sort((a, b) => b.at.localeCompare(a.at))];
+  ].sort((a, b) => b.at.localeCompare(a.at)), ...prompts.slice(0, on === 'all' ? STARTERS_SHOWN : undefined)];
 
   if (chat && isPostThread(chat)) {
     return <PostChat key={chat} place={place} gameName={game.shortTitle} thread={chat} topic={posts.find((p) => p.thread === chat)?.topic ?? null} msg={msg} blocks={blocks} routes={routes} />;

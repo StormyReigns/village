@@ -29,7 +29,7 @@ const busier = (w: World) => {
   }
 };
 /** Nobody has said a thing for a week. */
-const quiet = (w: World) => { for (const r of w.rows) r.created_at = new Date(Date.parse(r.created_at) - 7 * 86400000).toISOString(); };
+const quiet = (w: World) => { for (const r of w.rows) r.created_at = new Date(Date.parse(r.created_at) - 21 * 86400000).toISOString(); };
 const pins = (page: Page, list: [number, string, string | null, string][]) => page.route(`${supabaseUrl()}/rest/v1/pinned_posts*`, (r) => json(r, r.request().url().includes('scope=eq.') ? [] : list.map(([id, scope, game_id, title]) => ({ message_id: id, scope, game_id, message: { body: `${title}\n\nWords.`, removed_at: null, topic: { key: 'help', name: 'Help' } } }))));
 
 test('the bubble and the Forum button open the forum home, a page of its own that Back leaves', async ({ page }) => {

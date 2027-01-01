@@ -5,7 +5,7 @@ import { json, shoot, supabaseUrl, watch } from './helpers';
 
 // Build 40 (docs/forums.md, "Pins", "Save" and "Quiet forums"), over the forums' stand-in. Who may pin, the three, and that
 // nobody reads your saves are the database's, checked in supabase/tests/pins-check.mjs; this answers as it does.
-interface Pinned { message_id: number; created_at: string }
+interface Pinned { message_id: number; created_at: string; key?: string }
 interface Pins extends Reach { pins: Pinned[]; saves: { message_id: number; created_at: string }[]; asked: number }
 const phone = () => test.info().project.name === 'phone';
 const row = (page: Page, id: number) => page.locator(`[data-message="${id}"]`);
@@ -82,6 +82,26 @@ test('pins sit on top of All and of their own topic, with a small pin', async ({
   await expect.poll(() => order(page)).toEqual(['post:800011', 'post:800001']);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   expect(errors).toEqual([]);
+});
+
+test('a starter nobody has answered is under the talk, without a pin, two at most in All', async ({ page }) => {
+  const w = await start(page, 'player', (w) => { for (const p of (w as Pins).pins) p.key = `start:${GAME}:${p.message_id}`; });
+  await page.goto(`/g/${GAME}/forum`);
+  await expect(card(page, 800001)).toBeVisible();
+  await expect.poll(async () => (await order(page)).filter((k) => /80001[123]/.test(k!))).toHaveLength(2);
+  const keys = await order(page);
+  expect(keys.slice(-2).every((k) => /80001[123]/.test(k!)), 'last').toBe(true);
+  await expect(page.locator('[data-pinned]')).toHaveCount(0);
+  await page.waitForTimeout(400);
+  await shoot(page, 'forum-starters-last');
+  // Each is still in its own topic, under what people asked there.
+  await page.goto(`/g/${GAME}/forum?topic=help`);
+  await expect.poll(() => order(page)).toEqual(['post:800001', 'post:800011']);
+  // Answered, it's a pinned post like any other.
+  w.rows.push(message(800070, 'The lion house, easily.', 1, { thread_key: 'post:800011' }));
+  await page.reload();
+  await expect.poll(() => order(page)).toEqual(['post:800011', 'post:800001']);
+  await expect(page.locator('[data-pinned]')).toHaveCount(1);
 });
 
 for (const as of ['moderator', 'top'] as const) {
