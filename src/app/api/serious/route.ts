@@ -1,3 +1,4 @@
+import { after } from 'next/server';
 import { fromTimer } from '@/lib/cron';
 import { addressOf } from '@/lib/human-check';
 import { visitorMaySend } from '@/lib/oops-server';
@@ -19,6 +20,7 @@ export async function POST(req: Request) {
   if (req.headers.get('sec-fetch-site') !== 'same-origin') return say(403);
   // A few from one visitor: what the last ones left is told with the next.
   if (!visitorMaySend(`serious ${addressOf(req.headers) ?? 'unknown'}`)) return say(429);
-  await tellOfSeriousNow();
+  // Answered first: how long it took would hint at whether one was waiting.
+  after(tellOfSeriousNow);
   return say(204);
 }

@@ -96,7 +96,7 @@ begin
     raise exception 'This list is for the ArchMods and the Admin.' using errcode = 'P0001';
   end if;
   return query select t.id, t.browser, t.name, t.line, t.stack, t.path, t.build, t.first_at, t.last_at, t.times
-    from public.trouble t where t.last_at > now() - interval '14 days' order by t.last_at desc, t.id desc limit 100;
+    from public.trouble t where t.last_at > now() - interval '14 days' order by t.last_at desc, t.id desc limit 200;  -- all there can be: 100 of each side
 end $$;
 
 -- 4. Serious reports nobody was called about ----------------------------------------------------------------------------------

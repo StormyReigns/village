@@ -80,6 +80,8 @@ await db.exec(`update public.trouble set last_at = now() - interval '15 days' wh
 await as(SERVER, 'select public.tidy_trouble()');
 is(await count('not browser') === 0 && await count('browser') === 100, 'after 14 days it goes');
 
+await as(SERVER, keep({ browser: false, same: 'quiet' }));
+await db.exec(`update public.trouble set last_at = now() - interval '2 days' where not browser`);
 console.log('Who reads and writes');
 const WHO = [[null, 'a visitor'], [A, 'a stranger'], [S, "the game's starter"], [G, 'a chosen mod'], [V, 'an ArchMod'], [F, 'the Admin']];
 await db.exec(`insert into public.flags (profile_id, reason, reporter_id) values ('${B}', 'threat', '${A}')`);
@@ -95,7 +97,7 @@ for (const [who, name] of WHO) {
   await refused(who, `insert into public.serious_calls (flag_id, told_at) select id, now() from public.flags`, '...nor mark a report as told');
   await refused(who, `update public.serious_calls set told_at = now()`, '...nor by changing it');
   for (const f of [keep(), 'select * from public.claim_serious()', `select public.serious_told('{1}')`, 'select public.tidy_trouble()']) await refused(who, f, `...nor by ${/public\.(\w+)/.exec(f)[1]}`);
-  if (who === V || who === F) { const r = await attempt(who, 'select * from public.staff_trouble()'); is(r.length === 100 && r[0].last_at >= r[99].last_at && !('same' in r[0]), `${name} reads the list, newest first`, r.length); }
+  if (who === V || who === F) { const r = await attempt(who, 'select * from public.staff_trouble()'); is(r.length === 101 && r[0].last_at >= r[99].last_at && !r[100].browser && !('same' in r[0]), `${name} reads the list, newest first, and a full side of browsers' doesn't push the server's off it`, r.length); }
   else await refused(who, 'select * from public.staff_trouble()', `${name} doesn't read the list`, who ? /for the ArchMods/ : /permission denied/);
 }
 for (const t of ['trouble', 'serious_calls']) await refused(SERVER, `select * from public.${t}`, `the server has no way to ${t} but the functions`);

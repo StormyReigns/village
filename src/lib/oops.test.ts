@@ -103,6 +103,9 @@ test('kept: the database decides, a loop asks it once a minute, and without it t
     says = null;
     for (let i = 0; i < 200; i++) await go(one({ line: 'q'.repeat(i + 1) }), 10 * CAPS.write);
     assert.equal(asked.length, 4 + CAPS.writes);
+    asked.length = 0;
+    for (const browser of [true, false]) for (let i = 0; i < 200; i++) await go(one({ line: 'u'.repeat(i + 1) }), 20 * CAPS.write, HOOK, browser);
+    assert.deepEqual([asked.filter((a) => a[1]).length, asked.filter((a) => !a[1]).length], [CAPS.browserWrites, CAPS.writes - CAPS.browserWrites], "a flood from browsers leaves the server's own room");
   } finally { console.error = quiet; }
 });
 test('sending: nothing without an address, no mentions, and quiet when Discord says no', async () => {

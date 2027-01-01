@@ -10,12 +10,13 @@ export const CAPS = {
   /** The same error, once in this long. */ again: 10 * MIN,
   /** In any hour, all told; and how many of those a browser may use, so made-up ones never keep the server's own out. */ hour: 30, browser: 20,
   /** One visitor's, in `again`. */ visitor: 10,
-  /** The database is asked about the same error once in this long, the rest counted here; and how many times in any minute. */ write: MIN, writes: 30,
+  /** The database is asked about the same error once in this long, the rest counted here; and how many times in any minute, and how many
+   *  of those for a browser, so made-up ones never keep the server's own from being written down. */ write: MIN, writes: 30, browserWrites: 20,
   /** How many things are remembered at once. */ kept: 500,
 } as const;
 
 export interface Counts { sent: { at: number; browser: boolean }[]; seen: Map<string, { at: number; more: number }>; visitors: Map<string, number[]>; quiet: number;
-  /** What the database was last given, and how many since. */ kept: Map<string, { at: number; more: number }>; writes: number[]; /** It couldn't be reached: not asked until then. */ away: number }
+  /** What the database was last given, and how many since. */ kept: Map<string, { at: number; more: number }>; writes: { at: number; browser: boolean }[]; /** It couldn't be reached: not asked until then. */ away: number }
 export const noCounts = (): Counts => ({ sent: [], seen: new Map(), visitors: new Map(), quiet: 0, kept: new Map(), writes: [], away: 0 });
 
 const trim = (m: Map<string, unknown>) => { for (const k of m.keys()) { if (m.size <= CAPS.kept) break; m.delete(k); } };
@@ -49,13 +50,14 @@ export type Keep = (o: Oops, browser: boolean, times: number) => Promise<number 
 async function decide(c: Counts, o: Oops, browser: boolean, now: number, keep: Keep | null): Promise<{ more: number } | null> {
   if (!keep || now < c.away) return take(c, o, browser, now);
   const key = `${browser} ${sameOops(o)}`, had = c.kept.get(key);
-  c.writes = c.writes.filter((at) => now - at < MIN);
+  c.writes = c.writes.filter((w) => now - w.at < MIN);
   // A loop: counted here, and given with the next one.
-  if (c.writes.length >= CAPS.writes || (had && now - had.at < CAPS.write)) { if (had) had.more += 1; return null; }
+  const full = c.writes.length >= CAPS.writes || (browser && c.writes.filter((w) => w.browser).length >= CAPS.browserWrites);
+  if (full || (had && now - had.at < CAPS.write)) { if (had) had.more += 1; return null; }
   c.kept.delete(key);
   c.kept.set(key, { at: now, more: 0 });
   trim(c.kept);
-  c.writes.push(now);
+  c.writes.push({ at: now, browser });
   try {
     const more = await keep(o, browser, 1 + (had?.more ?? 0));
     return more === null ? null : { more };
