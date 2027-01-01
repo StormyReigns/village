@@ -14,7 +14,8 @@ earlier builds are in git and in each spec.
   (1 before); a win cheered on another device in the last minute can cheer here too.
 - **Areas**: `linked.ts`, `usePosts.ts`, `GameForum.tsx`, `BusyElsewhere.tsx`, `news.ts`, `useYourGames.ts`, `badge.ts`, `your-chats.ts`, `work.ts`, `useInbox.ts`, `wins.ts`, `useVillager.ts`, `useWorkshop.ts`,
   `Workshop.tsx`, `early-chat.ts`; new: `asked-user.ts`, `gather.ts`, `page-offer.ts`, `inbox/unread.ts`, `scripts/perf-forum-trips.mjs`. **Migrations**: none. **Specs**: docs/forums.md, docs/database-use.md.
-- **Open**: the full browser suite; three rounds, not reached in either. Slice 2 (SQL): one function for a list's posts with their votes, and `my_chats` with words and titles.
+- **Checks**: `npm test`, and the full suite (1,206 passed, 156 skipped, none failed).
+- **Open**: three rounds, not reached in either; a card's wait after a server refresh has no test of its own. Slice 2 (SQL): one function for a list's posts with their votes, and `my_chats` with words and titles.
 
 ## 2026-12-31: Small fixes, batch 3: Visitor view, the choices list, a long grid's pictures
 
