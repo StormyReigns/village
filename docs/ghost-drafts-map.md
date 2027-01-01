@@ -118,7 +118,7 @@ Its preview picks GuideCard / CharacterCard / EntryDetails the same way (`EntryF
 
 - The hammer-and-wrench pattern is `.editable` (`src/app/globals.css:252-263`, pattern in `src/app/tool-pattern.css`).
   Used in three places only: the editor's editing area `EditorShell.tsx:136`, your Party plan
-  `src/components/planner/BuildPlan.tsx:57`, your own tier list `src/components/tiers/TierList.tsx:647`. The
+  `src/components/planner/BuildPlan.tsx` (gone since Build 78b), your own tier list `src/components/tiers/TierList.tsx:647`. The
   Workbench's typing boxes get a dashed edge without the pattern (`globals.css:266-276`).
 - Other "you can change this" marks on cards: the field pencil `FixPencil` (`EntryPanel.tsx:61`) and `Fix`
   (`CharacterCard.tsx:307`), both turning yellow on hover; the missing-part invite, a dashed box with a yellow "Add it"

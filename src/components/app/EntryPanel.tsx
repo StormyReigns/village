@@ -77,7 +77,7 @@ export function preloadEntryCard(entry: Pick<Entry, 'icon' | 'iconFrame'>, block
  * loads late (videos, who built it): full height on phones, and hung from one line on computers, so only the lower edge moves.
  * Arrows (or ← →) step through the entries the player is looking at.
  */
-export function EntryPanel({ entry, block, list, route, routes, gameId, sharePath, step, place, color, lead, pull = false, onGo, onClose }: {
+export function EntryPanel({ entry, block, list, route, routes, gameId, sharePath, step, place, color, pull = false, onGo, onClose }: {
   entry: Entry; block: Block; list: Entry[]; route: Route | 'all'; routes: RouteOption[]; gameId: string; sharePath: string;
   /** The step or section a walkthrough opens at. */
   step?: string;
@@ -85,8 +85,6 @@ export function EntryPanel({ entry, block, list, route, routes, gameId, sharePat
   color?: string;
   /** A place on a map Block: its "cleared" mark, and what else in the app mentions it. */
   place?: { clearKey: string; here: Mention[] };
-  /** Shown above the card: a party member's plan on the Party Page (docs/blocks/planner.md). */
-  lead?: React.ReactNode;
   /** On a phone, a swipe down from its top closes it (a card opened over a chat). */
   pull?: boolean;
   onGo: (e: Entry) => void; onClose: () => void;
@@ -151,7 +149,6 @@ export function EntryPanel({ entry, block, list, route, routes, gameId, sharePat
 
         <div {...ghost.swipe} className={'thin-scroll min-h-0 overflow-y-auto overscroll-contain px-5 pb-6 ' + (ghost.open ? 'touch-pan-y pt-6' : 'pt-3')}>
           {fix.note}
-          {lead}
           {/* Edit mode: the card itself is the editor (Build 17). */}
           {fix.editing ? fix.editor : (
             <>

@@ -24,6 +24,7 @@ import { FixSeed } from '@/components/fix/seed';
 import { Tip } from '@/components/Tip';
 import { useHint } from '@/components/useHint';
 import { hintDone } from '@/lib/hints';
+import { holds } from '@/lib/my-play';
 import { CARD_MENU, PLAY_HINT, PlayRows, PRESS_MS, usePlay } from './MyPlay';
 import { useTalkCount } from './talk-counts';
 
@@ -135,7 +136,7 @@ export function Talk({ gameId, block, entry, routes, host, ghost, ghosts = NO_GH
   /** The card's own buttons, so the menu does exactly what they do. */
   const tool = (name: string) => (host.current?.closest('[data-capture]') ?? host.current)?.querySelector<HTMLElement>(`[data-tool="${name}"]`);
   // What it can be marked as sits on top (docs/blocks/my-play.md), so an entry has one hold and one menu.
-  const play = usePlay(), marks = entry && play?.of(block, entry), plays = Boolean(marks && (marks.have !== undefined || marks.joins));
+  const play = usePlay(), marks = entry && play?.of(block, entry), plays = Boolean(marks && holds(marks));
   const openMenu = (at: { x: number; y: number }) => {
     if (!real) return;
     if (plays) void hintDone(PLAY_HINT.name);

@@ -16,8 +16,10 @@ import { initials, useOpenEntry } from './entries';
 import { EntryAnchor } from './EntryAnchor';
 import { entryMark } from './find-entry';
 import { FilterChip, OpenPanel, type BlockContext } from './blockParts';
+import { cutOf, holdMark, IconMarks, PlayMarks, usePlay } from './MyPlay';
 import { StatTable, statSort } from './StatTable';
 import { tagText, hasTag, tagCounts } from '@/lib/tags';
+import type { Marks } from '@/lib/my-play';
 
 type View = 'ladder' | 'list' | 'compare';
 
@@ -31,6 +33,7 @@ type View = 'ladder' | 'list' | 'compare';
  * "Comes from" (src/lib/classes.ts).
  */
 export function Classes({ block, ctx }: { block: Block; ctx: BlockContext }) {
+  const play = usePlay();
   const headers = useMemo(() => block.entries.filter((e) => e.header), [block]);
   const classes = useMemo(() => block.entries.filter((e) => !e.header), [block]);
   // What the Block's own setup makes the bands, the skill ranks and the path (src/lib/classes.ts).
@@ -129,12 +132,12 @@ export function Classes({ block, ctx }: { block: Block; ctx: BlockContext }) {
             {view === 'ladder' ? (
               b.items.length > 0 && (
                 <ul className="mt-0.5 grid sm:mt-2 grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-x-2 gap-y-3">
-                  {b.items.map((e) => <Tile key={e.id} block={block} mark={entryMark(block.id, e.id)} e={e} sub={subline(e)} color={color} routes={routeNames(e.routes)} onOpen={() => open(e)} />)}
+                  {b.items.map((e) => <Tile key={e.id} block={block} mark={{ ...entryMark(block.id, e.id), ...holdMark(play?.of(block, e)) }} marks={play?.of(block, e)} e={e} sub={subline(e)} color={color} routes={routeNames(e.routes)} onOpen={() => open(e)} />)}
                 </ul>
               )
             ) : (
               <ul className="mt-1 grid">
-                {b.items.map((e, i) => <Row key={e.id} block={block} mark={entryMark(block.id, e.id)} e={e} sub={shape.ranks ? rankLine(e, shape.ranks) : ''} color={color} first={i === 0} routes={routeNames(e.routes)} tag={chipTag?.key} onOpen={() => open(e)} />)}
+                {b.items.map((e, i) => <Row key={e.id} block={block} mark={{ ...entryMark(block.id, e.id), ...holdMark(play?.of(block, e)) }} marks={play?.of(block, e)} e={e} sub={shape.ranks ? rankLine(e, shape.ranks) : ''} color={color} first={i === 0} routes={routeNames(e.routes)} tag={chipTag?.key} onOpen={() => open(e)} />)}
               </ul>
             )}
             {b.hidden > 0 && (
@@ -191,12 +194,13 @@ function BandHeader({ tier, header, choice, block, count, tint, onOpen }: { tier
 }
 
 /** One class on the ladder: its piece, its name under it like an app icon, and its exam. */
-function Tile({ block, e, mark, sub, color, routes, onOpen }: { block: Block; e: Entry; mark: ReturnType<typeof entryMark>; sub: string; color: string; routes: string; onOpen: () => void }) {
+function Tile({ block, e, mark, marks, sub, color, routes, onOpen }: { block: Block; e: Entry; mark: ReturnType<typeof entryMark>; marks?: Marks | null; sub: string; color: string; routes: string; onOpen: () => void }) {
   return (
     <li {...mark} className="min-w-0">
       <EntryAnchor block={block} entry={e} onOpen={onOpen} className="group grid w-full justify-items-center gap-1 rounded-2xl p-1.5 text-center hover:bg-card-2">
-        <span className="transition group-hover:-translate-y-0.5">
-          <EntryPiece size={56} color={color} image={e.icon} frame={e.iconFrame}>{e.icon ? null : initials(e.name)}</EntryPiece>
+        <span className="relative transition group-hover:-translate-y-0.5">
+          <EntryPiece size={56} cut={cutOf(marks)} color={color} image={e.icon} frame={e.iconFrame}>{e.icon ? null : initials(e.name)}</EntryPiece>
+          <IconMarks marks={marks} className="-bottom-0.5 -right-1" />
         </span>
         <span className="line-clamp-2 w-full text-xs font-bold leading-tight">{e.name}</span>
         {/* Skill ranks are the tile's answer ("can she take it?"), so they get room for three skills on a phone. */}
@@ -208,14 +212,15 @@ function Tile({ block, e, mark, sub, color, routes, onOpen }: { block: Block; e:
 }
 
 /** One class in the List: piece, name, its exam, how it moves and any route lock in a line. */
-function Row({ block, e, mark, sub, color, first, routes, tag, onOpen }: { block: Block; e: Entry; mark: ReturnType<typeof entryMark>; sub: string; color: string; first: boolean; routes: string; tag?: string; onOpen: () => void }) {
+function Row({ block, e, mark, marks, sub, color, first, routes, tag, onOpen }: { block: Block; e: Entry; mark: ReturnType<typeof entryMark>; marks?: Marks | null; sub: string; color: string; first: boolean; routes: string; tag?: string; onOpen: () => void }) {
   return (
     <li {...mark} className={first ? '' : 'border-t border-line'}>
       <EntryAnchor block={block} entry={e} onOpen={onOpen} className="flex w-full items-center gap-3 rounded-xl px-1 py-2.5 text-left hover:bg-card-2">
-        <EntryPiece size={44} color={color} image={e.icon} frame={e.iconFrame}>{e.icon ? null : initials(e.name)}</EntryPiece>
+        <EntryPiece size={44} cut={cutOf(marks)} color={color} image={e.icon} frame={e.iconFrame}>{e.icon ? null : initials(e.name)}</EntryPiece>
         <span className="grid min-w-0 flex-1 gap-0.5">
           <span className="flex flex-wrap items-center gap-x-2">
             <span className="truncate font-bold">{e.name}</span>
+            <PlayMarks marks={marks} />
             {tag && e.categories[tag] && <span className="rounded-full bg-card-2 px-2 text-[11px] font-bold">{tagText(e.categories[tag])}</span>}
           </span>
           <span className="truncate text-sm text-muted">{sub}{routes && <>{sub && ' · '}<Lock size={11} strokeWidth={2.5} className="inline align-[-1px]" aria-label="Only on" /> {routes}</>}</span>

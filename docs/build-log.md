@@ -3,6 +3,37 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-31: The Planner, drawn from what you put together (Build 78b)
+
+- **A card for each party member**: the next thing to do, with its tick, their class, their gear, and "Also with". A pale gem is an empty place: a tap opens the "Use with…" sheet with what fits.
+- **Table** shows the same party in gems only. Under the party, folded: "Not in your party" and "Pairs".
+- **What's put with someone anywhere** takes its place on their card, and what's picked here shows on the entries' own Pages. Everything on a card can be held.
+- **Set up** is one list, "What players plan with": a tick for each Characters, Classes and Items Block.
+- **Gone**: "Your plan for…" on a unit's card, the "Next up" box for a member's own step (their line turns yellow), the party's steps in "Your run", "To recruit" tags, Compare's own button (now in "…"),
+  and in Set up "Party comes from", "Class steps" and "draws from".
+- **Areas**: `plan-cards.ts`, `plan-setup.ts`, `PickSheet.tsx`, `PartyCards.tsx`, `PlacePicker.tsx`, `ClassSteps.tsx`, `things.tsx` (new), `BuildPlan.tsx` (gone); `Planner.tsx`, `MyRun.tsx`, `useParty.ts`, `usePlan.ts`,
+  `PartyHome.tsx`, `Runs.tsx`, `PlannerSetup.tsx`, `UseWith.tsx`, `party-store.ts`, `planner.ts`, `my-play.ts`; shared: `MyPlay.tsx`, `PageView.tsx`, `Peek.tsx`, `EntryPanel.tsx`. **Migrations**: none.
+  **Specs**: docs/blocks/planner.md, docs/blocks/my-play.md.
+- **Speed** (`scripts/perf-my-play.mjs`, new; slowed 4 times, against main the same evening): the Party Page with four members is there in 2.1 s (2.1 before), the hold menu in 541 ms (518), a scroll through all Items the same.
+
+## 2026-12-31: Two accounts on one device
+
+- **Each account's marks, links and parties are apart** on a device two people sign in on. Signing in brings your own and what was marked signed out; what the last person couldn't send waits for them.
+- **Signing out** leaves none of your marks, links or parties on screen.
+- **Once per device**: one from before this can't say whose things it holds, so all of it goes to the first to sign in.
+- **Areas**: `shelf.ts`, `whose.ts` (new); `synced.ts`, `play-store.ts`, `party-store.ts`, `usePlan.ts`, `useParty.ts`, `useVillager.ts`. **Migrations**: none. **Specs**: docs/blocks/my-play.md.
+
+## 2026-12-31: My play: "Use with…" (Build 78a)
+
+- **"Use with…"** in the hold menu puts an entry with another the same Planner picks from (a sword with Anna, from either side): a hold and 2 taps. For someone in the party it's their gear, as before;
+  otherwise it's a link, shown on both entries and on the Planner as "Also with". Classes can be held now too.
+- **A tick taken away on one device stays away on the others.** It used to come back from any device that still had it.
+- **Areas**: `together.ts`, `synced.ts`, `play-store.ts`, `put-together.ts`, `UseWith.tsx` (new); `MyPlay.tsx`, `my-play.ts`, `party-store.ts`, `planner.ts`, `useParty.ts`, `BuildPlan.tsx`, `Classes.tsx`, `Talk.tsx`,
+  `entries.ts`, `app-search.ts`, `e2e/helpers.ts`. **Specs**: docs/blocks/my-play.md.
+- **Migrations**: `20270118000000_my_play_links.sql` (links, caps on marks and links, three tidy-ups the database's advisor asked for). Matt ran it on 2026-12-31, before the code.
+- **Speed**: a tap on "Use with…" to the first names 512 ms slowed 4 times, 347 at full speed; a pick to its tick 175 and 31.
+- **Open**: Matt's yes on the words.
+
 ## 2026-12-31: The rights form: a check without an account, and restored stays
 
 - **Without an account**, the form at `/concern` has Cloudflare's check above Send. Most people only see its tick. Signed in, nothing changes.

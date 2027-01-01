@@ -94,7 +94,7 @@ export function leanPages(pages: Page[]): Page[] {
     blocks: p.blocks.filter((b) => b.entries.length).map((b) => ({
       id: b.id, type: b.type, title: b.title, icon: b.icon, symbols: b.symbols, filters: b.filters,
       entries: b.entries.map((e) => ({
-        id: e.id, name: e.name, icon: e.icon, iconFrame: e.iconFrame, categories: openTags(b, e), routes: e.routes, spoiler: e.spoiler,
+        id: e.id, name: e.name, icon: e.icon, iconFrame: e.iconFrame, categories: openTags(b, e), routes: e.routes, spoiler: e.spoiler, header: e.header,
         description: entryText({ ...e, categories: {} }, b).text.trim() || undefined, sections: [],
       })),
     })),

@@ -3,9 +3,10 @@
 **Status:** Slices 1, 2 and 2b live; slice 3 built (2026-11-14): Set up, and sharing once its SQL is run · **Chat:** `Village · Block: Planner` ·
 **Mockup:** in the chat (2026-11-14) · **Code:** `src/lib/planner.ts` (setup, the party, the next-step
 line, the roster for the Party Page; tested in `planner.test.ts`), `src/components/planner/` (`Planner.tsx`
-the Block and its picker, `BuildPlan.tsx` a unit's plan and its class and gear pickers, `sources.ts` the
+the Block and its unit picker, `PartyCards.tsx` the members' cards, table and what's outside the party, `PlacePicker.tsx` and `ClassSteps.tsx` what an
+empty place and a class open, `sources.ts` the
 Classes ladder as the Planner reads it, `usePlan.ts` saving on the device and to the account), the Blocks it
-picks from handed down by the Page route (`plannerRosters`) through `PageView`, and `lead` on `EntryPanel` ·
+picks from handed down by the Page route (`plannerRosters`) through `PageView` ·
 **Database:** `supabase/migrations/20261115000000_planner.sql` (passed hub review 2026-11-14), then
 `seed-app.sql` (adds Fortune's Weave · Party); slice 2: `20261116000000_planner_builds.sql` (passed hub review 2026-11-14; a step's tier must be one of its
 class's own tags, so plans hold no player text, ready for sharing later)
@@ -60,7 +61,62 @@ What this means for the design:
   suggests ("Classes for Ninae", her strengths), with the full ladder or shelf one tap further.
 - **One plan per route** on games with routes, since recruits differ by route.
 
+## Cards (Build 78b, 2026-12-31): the Planner drawn from what you put together
+
+Matt's picks of the pictures: 1B, 2A, 3B, 5A. What a player does, sees and ticks today; the sections after this one are how it began.
+
+- **A card for each member**: who they are, the one next thing to do, their class, their gear, and "Also with" for what has no place of its own. Two cards a row on
+  a tablet, three on a wide screen.
+- **The next thing** is in the order a player meets it: recruit, the first planned item not got, the first class not reached. It's ticked right there, with the same ticks
+  as everywhere. With nothing left but tiers to go it says "Next class: pick one"; with nothing planned, "Pick a class or gear".
+- **What's next of everything is said once.** A last chance is the box at the top. When it's a member's own step, their line turns yellow and there's no box
+  (in the table, their row).
+- **An empty place is a pale cut gem.** A tap opens the sheet "Use with…" opens (`PickSheet.tsx`), with only what fits: classes of that tier, the ones that suit them first;
+  items, the ones you have first. It closes once the place is full. Taps: 2.
+- **The class on a card** is the one they're heading for. A tap opens all their steps, each with a tick for reached and a way to change it. Changing one changes this
+  route only: a class put with them for every run stays on the other routes, and is listed under "Also with" here. Taking something apart is different: it goes from every run it was made for, with Undo from a hold. **Any other gem** opens its own
+  card; **held**, it's My play, as on its own Page. A full slot is changed that way: hold, "Use with…", the member.
+- **Put together anywhere, seen here.** An item or a class put with a member from its own Page takes its place on the card while there's one free
+  (`fillBuild` in `src/lib/plan-cards.ts`); with none free it's under "Also with". What's picked here shows on the entries' own Pages too, classes included.
+- **Table**: the same party in gems only, so gaps show. One tap there, one back. A gem's name is a hover away with a mouse; a hold has it on top of its menu, a tap on its card. A view setting: cards again on the next visit, a chip while it's on.
+- **Under the party, folded**: "Not in your party" (units you put something with) and "Pairs" (an item with a class). Each with its count. Not drawn when there are none.
+- **Planned but not there yet is the split outline**, there is solid. The pictures had solid gems; the brand's rule won.
+
+**Taken away**: "Your plan for…" on a unit's card, with its own pickers and its "Reached?" and "Got it?" buttons; the "Next up" box when it's about a member; recruits, classes
+and gear in "Your run", which keeps the last chances ("for Goliath"); "To recruit" tags, the "→ Shido" lines, the count of weapons and "Tap a unit for…" on the old tiles; "still to
+recruit" in the header; Compare's own button (it's in "…").
+
+**Where it is now**
+
+| What a player used to look for | Now |
+|---|---|
+| A unit's planned classes, and how to reach each | The class on their card: a tap opens every tier with its exam and what it needs |
+| "Reached?" | The tick on their line for the next class, or any tier's tick in their steps |
+| Planned gear, and where to get it | The gems on their card; their line says where the next one is, each item's own card says it too |
+| "Got it?" | The tick on their line, or hold the item: "I have it" |
+| Who's still to recruit, and how | Outlined icon, and their line; the unit's own card has the whole of it |
+| What to do next of everything | The yellow line, or the box for a last chance |
+| What recruits, classes and gear are left, in one list | One line a card, and the table for gaps. There's no list of every step any more: only each member's next one |
+
+**A shared party** shows each member's classes and gear, with what filled a place on their card. It doesn't show "Also with", units outside the party, or pairs. Saved and shared parties
+from before open as they were. To show links that have no place too, sharing would have to save them beside the plan: a new column or a wider `party_plans` check and `share_party_plan`, so SQL.
+A party shared before something was put with a member elsewhere shows it once it's shared again.
+
+**Set up**: one list, **"What players plan with"**, with a tick for each Characters, Classes and Items Block (`src/lib/plan-setup.ts`). Party size and "How to get a unit" open under the
+characters; under items, its slots: a name, how many fit, and which kinds. It replaces "Party comes from", "Class steps" and each slot's "draws from".
+- One Characters and one Classes Block at a time: ticking another takes the first one's place. Unticked by mistake, ticking it again brings everything under it back.
+- Ticking an Items Block gives it one slot with its name. **Every ticked Items Block has a slot** (the picture had one without): the database keeps slots only, and a change there
+  would be SQL. A slot's key never changes, so renaming keeps everyone's plans.
+- **A Block unticked, saved, and ticked again later** gets a slot with a new key. Players' gear finds its place in it by what it is (`tidyPlan`), as far as it fits. Meanwhile it isn't
+  shown, and stays on the device through any edit (`keepSpare`), class steps too. The account can't hold it without SQL: a player who changes their party in between has it back only on
+  a device that had it.
+- What a setup names that the game no longer has is listed, to be taken out.
+
+**Tested**: `plan-cards.test.ts`, `plan-setup.test.ts`, `e2e/planner.spec.ts`, `e2e/my-play.spec.ts`.
+
 ## What a player sees
+
+*As it began (2026-11-14). Where it differs, "Cards" above is how it is.*
 
 ### The party (the Block's default)
 
@@ -74,7 +130,7 @@ What this means for the design:
   out. A full party says "Your party is full: swap someone out".
 - Reorder by dragging or by the row's menu (Move up, Move down, Remove), never drag only.
 - Empty: "Plan your party" with one line on what it does and a yellow "Pick your first unit".
-- Saved as you go: on this device for everyone, and in the account when signed in.
+- Saved as you go: on this device for everyone, and in the account when signed in. Each account's parties are apart on a shared device, and so are signed-out ones (`my-play.md`, "Two accounts, one device").
 
 ### A member's plan
 
@@ -362,7 +418,9 @@ while reordering; no sideways scroll. Touch dragging needs a real phone (the bro
 
 Matt: "anything tracked outside the Planner is also shown in the planner... without needing to mark it twice". From the
 expanded-design steps. The Planner's job stays one sentence: your party for this run, and the next thing to do for each.
-The app keeps four kinds of ticks, all in one store (`player_marks`): checklist ticks (Last chances), Recruited, Got it
+Two entries put together from anywhere ("Use with…", docs/blocks/my-play.md) are gear when the unit is in the party and has room, and otherwise show on their card here as "Also with".
+
+The app keeps its ticks in one store (`player_marks`): checklist ticks (Last chances), Recruited, Got it
 (items) and Cleared (World places). My run already shows the route's last chances, recruits and class steps with the same
 ticks. What's missing is the link between a tick and the unit it's for.
 

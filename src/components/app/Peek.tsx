@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { HOLD_TOO } from '@/components/chat/useHold';
 import { useAddress } from '@/components/useAddress';
 import type { Entry, Page, Route } from '@/data/pages';
 import { sharePath } from '@/data/pages/links';
@@ -233,10 +234,14 @@ export function usePeekPrefetch() {
  * A link to an entry. Inside a game's Pages it opens the entry in a pop-up on top; with a
  * modifier key (new tab) or outside a Page (Workshop previews), it's a plain link.
  */
-export function EntryLink({ href, className, title, children }: { href: string; className?: string; title?: string; children: React.ReactNode }) {
+export function EntryLink({ href, className, title, hold, label, children }: {
+  href: string; className?: string; title?: string; children: React.ReactNode;
+  /** It's an entry's own row or icon: held, it opens My play like any other (EntryAnchor.tsx). */
+  hold?: boolean; label?: string;
+}) {
   const peek = useContext(PeekContext);
   const link = (
-    <Link href={href} className={className} prefetch={peek ? false : undefined}
+    <Link href={href} className={className} aria-label={label} prefetch={peek ? false : undefined} {...(hold ? { [HOLD_TOO]: '', draggable: false } : {})}
       onPointerEnter={() => peek?.prefetch(href)} onTouchStart={() => peek?.prefetch(href)}
       onClick={(e) => {
         if (!peek || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;

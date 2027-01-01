@@ -128,11 +128,14 @@ export interface Known {
   size: number;
   /** Class id to its tier. */
   classBand?: Map<string, string>;
-  /** Slot key to its items and count. */
-  slots?: Record<string, { ids: Set<string>; count: number }>;
+  /** Slot key to its items and count. `fits`: the ones its tag limit takes, where it has one. */
+  slots?: Record<string, { ids: Set<string>; count: number; fits?: Set<string> }>;
 }
 
-/** Keeps only units still in the roster (each once, within the size), and builds that still fit. */
+/**
+ * Keeps only units still in the roster (each once, within the size), and builds that still fit. An item in a slot the Planner no longer has
+ * goes to one that takes it and has room: a builder who takes a slot out and puts one back gives it another key.
+ */
 export function tidyPlan(plan: unknown, known: Known): Plan {
   const raw = plan && typeof plan === 'object' && Array.isArray((plan as Plan).party) ? (plan as Plan).party : [];
   const seen = new Set<string>();
@@ -155,9 +158,39 @@ export function tidyPlan(plan: unknown, known: Known): Plan {
       const kept = [...new Set(items.filter((x): x is string => typeof x === 'string' && s.ids.has(x)))].slice(0, s.count);
       if (kept.length) gear[slot] = kept;
     }
+    for (const x of spareGear(b, known).flatMap(([, items]) => items)) {
+      if (Object.values(gear).some((g) => g.includes(x))) continue;
+      const to = Object.entries(known.slots ?? {}).find(([slot, s]) => (s.fits ?? s.ids).has(x) && (gear[slot]?.length ?? 0) < s.count)?.[0];
+      if (to) gear[to] = [...(gear[to] ?? []), x];
+    }
     out = withBuild(out, id, { classes, gear });
   }
   return out;
+}
+
+/** A stored build's gear in slots this Planner doesn't have. */
+const spareGear = (b: Build, known: Known) => Object.entries(b.gear ?? {}).filter(([slot, items]) => !known.slots?.[slot] && Array.isArray(items))
+  .map(([slot, items]): [string, string[]] => [slot, items.filter((x) => typeof x === 'string')]);
+
+/**
+ * A plan about to replace `was` on this device, with what the Planner has no use for today kept in it, unseen: gear no slot could hold, and
+ * class steps while it has no classes. It's back when a builder ticks that Block again. The account can't keep it (save_party_plan
+ * takes only the Planner's own slots), so another device, or a plan made there, has it no more.
+ */
+export function keepSpare<P extends Plan>(next: P, was: Plan | undefined, known: Known): P {
+  const builds = { ...next.builds };
+  let more = false;
+  for (const id of next.party) {
+    const b = was?.builds?.[id];
+    if (!b || typeof b !== 'object') continue;
+    const gear = spareGear(b, known).map(([slot, items]): [string, string[]] => [slot, items.filter((x) => !Object.values(known.slots ?? {}).some((s) => s.ids.has(x)))]).filter(([, items]) => items.length);
+    const classes = known.classBand?.size ? {} : b.classes ?? {};
+    if (!gear.length && !Object.keys(classes).length) continue;
+    const now = builds[id] ?? {};
+    builds[id] = { ...now, ...(Object.keys(classes).length ? { classes: { ...classes, ...now.classes } } : {}), ...(gear.length ? { gear: { ...Object.fromEntries(gear), ...now.gear } } : {}) };
+    more = true;
+  }
+  return more ? { ...next, builds } : next;
 }
 
 /** Two plans are the same when they'd be saved the same. */
@@ -257,6 +290,8 @@ export interface NextStep {
   /** What to show after the label ("Killing Edge · Hightown armory."). */
   text: string;
 }
+/** The same, in parts, for a member's card (plan-cards.ts): what it's called, the rest, and which place in their build it is. */
+export interface StepAt extends NextStep { name?: string; note?: string; slot?: string; id?: string; band?: string }
 
 /** What the next-step line needs to know beyond the unit: their build, and the classes and items in it. */
 export interface StepContext {
@@ -298,20 +333,26 @@ function recruitLine(entry: Entry, c: StepContext): NextStep {
  * With all of it done, the plan ("Swordmaster · Killing Edge"); with nothing planned, "Recruited".
  */
 export function nextStep(entry: Entry, c: StepContext): NextStep {
+  const { kind, text } = stepAt(entry, c);
+  return { kind, text };
+}
+export function stepAt(entry: Entry, c: StepContext): StepAt {
   const how = c.recruited ? null : recruitLine(entry, c);
   if (how?.kind === 'recruit') return how;
   const b = c.build ?? {};
   for (const slot of slotsOf(c.setup)) {
     for (const id of b.gear?.[slot.key] ?? []) {
       const item = c.itemOf?.(slot.key, id);
-      if (item && !item.got) return { kind: 'gear', text: [item.name, item.where && firstSentence(item.where)].filter(Boolean).join(' · ') };
+      if (!item || item.got) continue;
+      const note = item.where && firstSentence(item.where);
+      return { kind: 'gear', text: [item.name, note].filter(Boolean).join(' · '), name: item.name, note, slot: slot.key, id };
     }
   }
   const bands = [...(c.bands ?? []), ...Object.keys(b.classes ?? {}).filter((x) => !c.bands?.includes(x))];
   for (const band of bands) {
     const step = b.classes?.[band];
     const cls = step && c.classOf?.(step.id);
-    if (cls && !step!.done) return { kind: 'class', text: [cls.name, cls.exam].filter(Boolean).join(' · ') };
+    if (cls && !step!.done) return { kind: 'class', text: [cls.name, cls.exam].filter(Boolean).join(' · '), name: cls.name, note: cls.exam || band, band, id: step!.id };
   }
   const lastClass = [...bands].reverse().map((band) => b.classes?.[band] && c.classOf?.(b.classes[band].id)?.name).find(Boolean);
   const firstGear = slotsOf(c.setup).flatMap((s) => (b.gear?.[s.key] ?? []).map((id) => c.itemOf?.(s.key, id)?.name)).filter(Boolean);
@@ -385,23 +426,35 @@ export function moveMemberTo(plan: Plan, id: string, to: number): Plan {
 /** What other Pages need to mark a party: who's in it ("units.goliath") and which items are planned
  *  for whom ("weapons-and-magic.levin-sword-plus-1": ["Goliath"]). Kept on the device per route. */
 /** `bands`: by class tier, who still has a class to reach there (for "helps Goliath" on Last chances). */
-export interface PartyIndexRoute { members: string[]; items: Record<string, string[]>; bands?: Record<string, string[]> }
+/** `names`: what the planned items are called, for the unit's own card ("With Levin Sword"). */
+export interface PartyIndexRoute { members: string[]; items: Record<string, string[]>; bands?: Record<string, string[]>; names?: Record<string, string> }
 export interface PartyIndex { href: string; byRoute: Record<string, PartyIndexRoute> }
 
-export function partyIndexRoute(plan: Plan, rosterBlock: string, nameOf: (id: string) => string | undefined, slotBlock: (slot: string) => string | undefined): PartyIndexRoute {
+export function partyIndexRoute(plan: Plan, rosterBlock: string, nameOf: (id: string) => string | undefined, slotBlock: (slot: string) => string | undefined, itemName?: (slot: string, id: string) => string | undefined,
+  /** A planned class, as "block.entry" and its name: it's with them wherever it's shown, like their gear. */
+  classOf?: (id: string) => { key: string; name: string } | undefined): PartyIndexRoute {
   const items: Record<string, string[]> = {};
   const bands: Record<string, string[]> = {};
+  const names: Record<string, string> = {};
   for (const id of plan.party) {
     const name = nameOf(id);
     if (!name) continue;
-    for (const [band, step] of Object.entries(plan.builds?.[id]?.classes ?? {})) if (step && !step.done) (bands[band] ??= []).push(name);
+    for (const [band, step] of Object.entries(plan.builds?.[id]?.classes ?? {})) {
+      if (step && !step.done) (bands[band] ??= []).push(name);
+      const cls = step && classOf?.(step.id);
+      if (cls) { (items[cls.key] ??= []).push(name); names[cls.key] = cls.name; }
+    }
     for (const [slot, ids] of Object.entries(plan.builds?.[id]?.gear ?? {})) {
       const block = slotBlock(slot);
       if (!block) continue;
-      for (const item of ids) (items[`${block}.${item}`] ??= []).push(name);
+      for (const item of ids) {
+        (items[`${block}.${item}`] ??= []).push(name);
+        const called = itemName?.(slot, item);
+        if (called) names[`${block}.${item}`] = called;
+      }
     }
   }
-  return { members: plan.party.map((id) => `${rosterBlock}.${id}`), items, bands };
+  return { members: plan.party.map((id) => `${rosterBlock}.${id}`), items, bands, ...(Object.keys(names).length ? { names } : {}) };
 }
 
 /** Reads a stored index, keeping only what has the right shape. */
@@ -414,7 +467,8 @@ export function readPartyIndex(raw: unknown): PartyIndex | null {
     if (!v || !Array.isArray(v.members)) continue;
     const items = v.items && typeof v.items === 'object' ? Object.fromEntries(Object.entries(v.items).filter(([, n]) => Array.isArray(n)).map(([key, n]) => [key, n.filter((x) => typeof x === 'string')])) : {};
     const bands = v.bands && typeof v.bands === 'object' ? Object.fromEntries(Object.entries(v.bands).filter(([, n]) => Array.isArray(n)).map(([key, n]) => [key, n.filter((x) => typeof x === 'string')])) : {};
-    byRoute[k] = { members: v.members.filter((x) => typeof x === 'string'), items, bands };
+    const names = v.names && typeof v.names === 'object' ? Object.fromEntries(Object.entries(v.names).filter(([, n]) => typeof n === 'string')) : null;
+    byRoute[k] = { members: v.members.filter((x) => typeof x === 'string'), items, bands, ...(names ? { names } : {}) };
   }
   return { href: r.href, byRoute };
 }

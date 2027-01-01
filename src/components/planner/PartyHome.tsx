@@ -11,7 +11,7 @@ import { useParty } from './useParty';
 
 // "Your party" on the game's home (docs/blocks/planner.md, slice 2b; since 2026-11-22 rows inside the
 // home's "Next for you" card, docs/app-design.md): the next thing to do for the first few party members
-// who still have something to do, each opening their plan on the Party Page. Empty party: an invitation.
+// who still have something to do, each opening their card on the Party Page. Empty party: an invitation.
 // Nothing until a route is picked on games with routes.
 
 const ACTION = new Set(['recruit', 'gear', 'class']);
@@ -35,7 +35,7 @@ export function PartySteps({ gameId, pages, route, max = 3 }: { gameId: string; 
 
 function Steps({ gameId, page, block, roster, route, max }: { gameId: string; page: Page; block: Block; roster: Roster; route: Route | 'all'; max: number }) {
   const href = `/g/${gameId}/${page.id}`;
-  const { members, stepOf, rb, ready } = useParty(gameId, block, roster, route, href);
+  const { members, stepOf, ready } = useParty(gameId, block, roster, route, href);
   const todo = members.map((e) => ({ e, step: stepOf(e) })).filter((x) => ACTION.has(x.step.kind));
   const t = TINT[page.tint];
   if (!ready) return null;
@@ -57,7 +57,7 @@ function Steps({ gameId, page, block, roster, route, max }: { gameId: string; pa
     <>
       {todo.slice(0, max).map(({ e, step }) => (
         <li key={e.id}>
-          <Link href={`${href}?e=${rb.id}.${e.id}`} className="block rounded-xl px-2 py-1.5 text-sm leading-snug hover:bg-card-2">
+          <Link href={`${href}#member-${e.id}`} className="block rounded-xl px-2 py-1.5 text-sm leading-snug hover:bg-card-2">
             <span className="font-bold">{e.name}</span>
             <span className="text-muted"> · {STEP_LABEL[step.kind]}: {step.text}</span>
           </Link>

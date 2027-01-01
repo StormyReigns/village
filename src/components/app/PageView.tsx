@@ -272,6 +272,8 @@ export function PageView({ game, page, openOnLoad, scrollTo, links = [], mention
   useShowsPage(game.id);
   // A link straight to a Block ("#accessories"): the browser looks for it before the page has it, so it's followed here.
   useEffect(() => landOnHash(), [game.id, page.id]);
+  // What the Planners here pick from: their units, classes and items are held on this Page too.
+  const picks = useMemo(() => [...new Set(Object.values(rosters ?? {}).flatMap((r) => [r.block, ...(r.classes ? [r.classes.block] : []), ...Object.values(r.slots ?? {}).map((s) => s.block)]))], [rosters]);
   const byRoute = game.routes.length > 0 && page.blocks.some((b) => b.byRoute);
   const hasSpoilers = page.blocks.some((b) => b.entries.some((e) => e.spoiler));
   const t = TINT[page.tint];
@@ -366,7 +368,7 @@ export function PageView({ game, page, openOnLoad, scrollTo, links = [], mention
       {!chips && <KeptStrip />}
 
       <EntryHrefs gameId={game.id} page={page}><OpenFirst.Provider value={openOnLoad ?? null}><TextLinksProvider value={textLinks}><KinProvider kin={kin}><LinksProvider links={blockLinks}><FixSeed.Provider value={page}>
-      <RouteKeptProvider value={kept}><MyPlayProvider gameId={game.id} page={page} places={parties} route={ready ? prefs.route : 'all'} routes={game.routes} noun={routeNoun(game.routeQuestion)}><PeekProvider gameId={game.id} page={page} route={ctx.route} routes={game.routes} spoilers={prefs.spoilers}>
+      <RouteKeptProvider value={kept}><MyPlayProvider gameId={game.id} page={page} more={picks} places={parties} route={ready ? prefs.route : 'all'} routes={game.routes} noun={routeNoun(game.routeQuestion)}><PeekProvider gameId={game.id} page={page} route={ctx.route} routes={game.routes} spoilers={prefs.spoilers}>
         <ShowNotes gameId={game.id} />
         <div className={(chips ? 'mt-0.5' : 'mt-1.5') + ' grid gap-3 sm:mt-3 sm:gap-4'}>
           {/* A Block that differs by route waits for the saved route, so it never shows All's view first. */}
