@@ -3,6 +3,13 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2027-01-01: The strip behind the clock and the bar under it are one color (strip-matches-bar)
+
+- **Seen** (Matt, the app on his iPhone): in Pixel the brown at the top didn't quite match the bar. The bar's plain color was a darker brown than the wood painted over it starts with, and an iPhone may take the plain one. Fantasy had the same, harder to see.
+- **Now** each look names its bar's top color once (`--bar-top`): it's the bar's plain color, its first 4 px, the page's canvas above it and what the phone is told. The wood and the night sky look as they did.
+- **Also fixed**: going from Clean to Pixel in Safari left all of that ink until the next page. `HeaderColor` reads the bar itself now and hands its color on.
+- **Areas**: `HeaderColor.tsx`, `fantasy.css`; shared: `globals.css`. **Migrations**: none. **Test**: `e2e/header-bounce.spec.ts`, one of them in Safari's engine. **Open**: only a real iPhone shows the strip itself.
+
 ## 2027-01-01: A game's forum holds no live line signed out (Build 91, slice 1)
 
 - **Signed out, a game's forum list is only read**: no live line, no chat read before it's pointed at or touched, and "Busy elsewhere" comes from the forum home's kept answer. It's read again on coming back to the tab, or from a chat, after a minute.

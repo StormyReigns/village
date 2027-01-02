@@ -205,7 +205,7 @@ html:has(body [data-skin="fantasy"]:not(.tip, .skin-portal, .skin-sample, [data-
 
 /* ---- The top bar: the deepest night, a gold rule beneath, the game's name engraved in gold. */
 [data-skin="fantasy"] .top-bar {
-  background-image: linear-gradient(180deg, #08061a, #130e30);
+  background-image: linear-gradient(180deg, var(--bar-top) 4px, #130e30);
   box-shadow: inset 0 -1px 0 var(--gold-line), 0 1px 0 rgb(0 0 0 / 0.5), 0 10px 30px -12px rgb(0 0 0 / 0.7);
 }
 /* The chat bubble is a cut emerald set in gold. */
