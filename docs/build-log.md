@@ -3,6 +3,14 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2027-01-02: The village's notes in a chat are never cut (note-not-cut)
+
+- **Seen** (Matt, on an iPhone): on Alexandra's chat, "Updated in the app" was cut through its first line of words. It was never meant to fold: once a chat was longer than its box, the list squeezed every
+  such note, and in a longer one they were gone altogether, on computers too.
+- **Now** every row of a chat is as tall as what's in it. All 11 kinds: updated, new, removed, back, withdrawn, new version, declined, put back, and a sheet's batch added, declined or undone.
+- **Areas**: one class in `Chat.tsx` (every chat's list); a test in `discussion.spec.ts`. **Migrations**: none. **Spec**: docs/chat.md, "System notes".
+- **Open**: nothing.
+
 ## 2027-01-02: The front page's left column can't stay missing (last-report)
 
 - **Seen**: train O's full suite, once. On a wide screen the small games and the links (Credits too) stayed hidden, even at the page's end.

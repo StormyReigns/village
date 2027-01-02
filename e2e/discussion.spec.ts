@@ -16,7 +16,7 @@ async function eshmel() {
   return { card: row.card.id, revision: row.revision.id, content: row.revision.content };
 }
 
-interface Msg { id: number; body: string; thread_key: string; linked_draft_id: string | null; author_id: string; created_at: string; kind: string }
+interface Msg { id: number; body: string; thread_key: string; linked_draft_id: string | null; author_id: string; created_at: string; kind: string; event?: Record<string, unknown> }
 interface Chat { card: string; drafts: Record<string, unknown>[]; messages: Msg[]; posted: string[] }
 
 async function freshChat(): Promise<Chat> {
@@ -43,7 +43,7 @@ async function freshChat(): Promise<Chat> {
 
 const q = (url: string) => new URL(url).searchParams;
 const author = (id: string) => (id === ME ? { id, username: 'newcomer', display_name: 'Newcomer' } : { id, username: 'kestrel_fw', display_name: 'Kestrel' });
-const row = (m: Msg) => ({ ...m, block_key: 'units', spoiler: false, removed_at: null, event: null, attachments: [], reply_to: null, poll: null, author: author(m.author_id) });
+const row = (m: Msg) => ({ ...m, block_key: 'units', spoiler: false, removed_at: null, event: m.event ?? null, attachments: [], reply_to: null, poll: null, author: author(m.author_id) });
 
 /** Routes the stand-in drafts and chat. Call after fakeSignIn (later routes win). */
 async function stand(page: Page, chat: Chat) {
@@ -203,3 +203,41 @@ test('on a phone the sheet keeps to what the keyboard leaves, in the one chat lo
   await shoot(page, 'shell-keyboard-sheet');
   expect(errors).toEqual([]);
 });
+
+// Matt's iPhone, 2027-01-02: "Updated in the app" cut through the middle of its first line. In a chat longer than its box the list squeezed
+// whatever hides its overflow, which is each of these notes.
+const NOTES: [string, Record<string, unknown>][] = [
+  ['Updated in the app', { type: 'published', draft: WD }], ['New in the app', { type: 'published', draft: WD, isNew: true }],
+  ['Removed from the app', { type: 'published', draft: WD, removed: true }], ['Back in the app', { type: 'published', draft: WD, restored: true }],
+  ['Withdrawn', { type: 'withdrawn', draft: WD }], ['New version', { type: 'replaced', draft: WD }], ['Declined', { type: 'declined', draft: WD, reason: 'Chapter 3 says otherwise.' }],
+  ['Put back', { type: 'put_back', before: 1, after: 2, reason: 'The newer one was a guess.' }],
+  ['A batch from a sheet is in the app', { type: 'batch_published', shipped: 12, aside: 1 }], ['A batch was declined', { type: 'batch_declined', reason: 'Twice the same.' }],
+  ['A batch from a sheet was undone', { type: 'batch_undone', back: 3, out: 1, left: 0 }],
+];
+for (const skin of ['clean', 'pixel', 'fantasy']) {
+  test(`every note from the village shows all its words in a long chat (${skin})`, async ({ page }) => {
+    if (test.info().project.name === 'phone') await page.setViewportSize({ width: 390, height: 844 });
+    const errors = watch(page), chat = await freshChat();
+    await page.addInitScript(([g, s]) => localStorage.setItem(`village:${g}:skin`, JSON.stringify(s)), [GAME, skin]);
+    await fakeSignIn(page, 30);
+    chat.messages = NOTES.flatMap(([, event], i): Msg[] => [
+      { id: 900200 + i * 2, body: 'Eshmel: what the village says of it.', thread_key: `card:${chat.card}`, linked_draft_id: null, author_id: KESTREL, created_at: new Date(Date.now() - (40 - i) * 3600000).toISOString(), kind: 'system', event },
+      { id: 900201 + i * 2, body: `And a word about it, ${i}.`, thread_key: `card:${chat.card}`, linked_draft_id: null, author_id: KESTREL, created_at: new Date(Date.now() - (40 - i) * 3600000 + 1000).toISOString(), kind: 'chat' },
+    ]);
+    await stand(page, chat);
+    await page.goto(`/g/${GAME}/units?e=units.eshmel`);
+    await openGhost(page);
+    await card(page).getByRole('button', { name: /^Discussion/ }).click();
+    const sheet = page.getByRole('dialog', { name: 'Discussion: Eshmel' }), list = sheet.locator('[data-chat-list]');
+    await expect(list).toContainText('And a word about it, 10.');
+    await page.waitForTimeout(500);
+    expect(await list.evaluate((el) => el.scrollHeight > el.clientHeight * 1.5), 'longer than its box').toBe(true);
+    for (const [name] of NOTES) await expect(list.getByText(name, { exact: true }).first(), name).toBeAttached();
+    const cut = await list.evaluate((el) => [...el.children].filter((li) => li.scrollHeight > li.clientHeight + 1).map((li) => `${li.textContent!.slice(0, 40)}: ${li.clientHeight} of ${li.scrollHeight} px`));
+    await list.evaluate((el) => { el.scrollTop = 0; });
+    await page.waitForTimeout(300);
+    await shoot(page, `note-not-cut-${skin}`);
+    expect(cut).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+}
