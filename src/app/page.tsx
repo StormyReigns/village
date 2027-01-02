@@ -10,7 +10,7 @@ import { HomeFeed, type Built } from '@/components/home/HomeFeed';
 import { GemsRoom, HomeFind } from '@/components/home/HomeFind';
 import { HomeFooter } from '@/components/home/HomeFooter';
 import { HomeStrip, WhatIsVillage } from '@/components/home/HomeStrip';
-import { HomeTiles } from '@/components/home/HomeTiles';
+import { GamesColumn, HomeTiles } from '@/components/home/HomeTiles';
 import { getApp } from '@/lib/app-data';
 import { getGames } from '@/lib/games-data';
 import { entryCount, gemPeeksOf } from '@/lib/home';
@@ -33,7 +33,8 @@ export default async function Home() {
         <HomeFind games={games} gems={<Suspense fallback={<GemsRoom count={games.length} />}><Gems games={games} /></Suspense>} />
         {/* Under the stage, so the header and the stage are one, and the games stay put when it folds away. */}
         <Suspense fallback={null}><Strip games={games} /></Suspense>
-        <div className="mx-auto w-full max-w-3xl px-4 sm:px-6">
+        <div className="home-wide mx-auto w-full max-w-3xl px-4 sm:px-6">
+          <Suspense fallback={null}><Column games={games} /></Suspense>
           <Suspense fallback={null}><Now games={games} /></Suspense>
           <MostWanted small />
         </div>
@@ -51,10 +52,12 @@ const About = async ({ games }: { games: Game[] }) => <WhatIsVillage {...await b
 /** Every game's app, read once for the gems and the feed. */
 const readApps = cache((games: Game[]) => Promise.all(games.map(async (game) => ({ game, pages: await getApp(game.id) }))));
 
-async function Gems({ games }: { games: Game[] }) {
+const readTiles = cache(async (games: Game[]) => {
   const [apps, waiting] = await Promise.all([readApps(games), waitingCounts(games.map((g) => g.id))]);
-  return <HomeTiles tiles={apps.map(({ game, pages }) => ({ game, peeks: gemPeeksOf(game, pages, symbolFor), live: { entries: entryCount(pages), waiting: waiting[game.id] ?? 0 } }))} />;
-}
+  return apps.map(({ game, pages }) => ({ game, peeks: gemPeeksOf(game, pages, symbolFor), live: { entries: entryCount(pages), waiting: waiting[game.id] ?? 0 } }));
+});
+const Gems = async ({ games }: { games: Game[] }) => <HomeTiles tiles={await readTiles(games)} />;
+const Column = async ({ games }: { games: Game[] }) => <GamesColumn tiles={(await readTiles(games)).map((t) => ({ ...t, peeks: t.peeks.slice(0, 1) }))} />;
 
 async function Now({ games }: { games: Game[] }) {
   const [apps, builds, pins] = await Promise.all([readApps(games), recentBuilds(games.map((g) => g.id)), pinnedPosts()]);

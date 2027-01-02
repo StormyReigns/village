@@ -6,7 +6,7 @@ import { LIST } from './early-chat';
 import { splitPost } from './forum';
 import { readFeed, trimFeed, type Front, type Row } from './front';
 import { getGames } from './games-data';
-import { feedCandidates, type FeedThread } from './home-feed';
+import { FEED, feedAfter, feedCandidates, type FeedPart, type FeedThread } from './home-feed';
 import { pinnedPosts, recentBuilds } from './home-data';
 import { VILLAGE_HOSTS } from './links';
 import type { SharedAnswer } from './my-map';
@@ -19,24 +19,28 @@ import { draftThread, type ThreadKey } from './threads';
 import { readDetails } from './video-details';
 
 // The front page's conversations for everyone signed out, in one answer (Build 90, docs/home.md, "What a post holds"; docs/database-use.md,
-// "Signed out"): the posts a feed could show, their latest words, and the facts each thing they hold needs, so a reader's browser asks the
+// "Signed out"): the posts a feed could start with, or a part of what comes after them (Build 92), their latest words, and the facts each thing they hold needs, so a reader's browser asks the
 // database nothing. What an entry's card says comes from the app's own kept copy. Anything that can't be read fails the whole answer.
 
 const got = <T>({ data, error }: { data: T; error: unknown }) => { if (error) throw error; return data; };
 /** Chats asked about at once: their keys go in the address. */
 const KEYS = 100;
 
-export async function frontAnswer(db: SupabaseClient, host: string): Promise<Front> {
+/** Null: there's no such part. */
+export async function frontAnswer(db: SupabaseClient, host: string, part?: FeedPart): Promise<Front | null> {
   const games = listed(await getGames()).map((g) => g.id), hosts = [...VILLAGE_HOSTS, host];
-  const [pins, builds, ...apps] = await Promise.all([pinnedPosts(), recentBuilds(games), ...games.map((g) => getApp(g))]);
+  if (part?.game && !games.includes(part.game)) return null;
+  const [pins, builds, ...apps] = await Promise.all([pinnedPosts(), part ? [] : recentBuilds(games), ...games.map((g) => getApp(g))]);
   const pagesOf = new Map(games.map((g, i) => [g, apps[i]]));
 
   const list = got(await db.rpc(LIST, { p_scope: 'games' }, { get: true })) as { posts: Row[]; names: unknown[] };
   const threads = list.posts.map((p): FeedThread & { row: Row } => ({
     id: p.id as number, title: splitPost(p.body as string).title, place: { scope: p.scope as string, game: (p.game_id as string) ?? undefined }, author: p.author as { id: string },
-    replies: p.replies as number, reactions: p.reactions as number, lastAt: p.last_at as string, row: p,
+    spoiler: Boolean(p.spoiler), replies: p.replies as number, reactions: p.reactions as number, lastAt: p.last_at as string, row: p,
   }));
-  const posts = feedCandidates(threads, pins, games).map((t) => t.row);
+  const after = feedAfter(threads, pins, games, part?.game), from = part ? (part.page - 1) * FEED.rows : 0;
+  const posts = (part ? after.slice(from, from + FEED.rows) : feedCandidates(threads, pins, games)).map((t) => t.row);
+  const tagged = posts.filter((p) => !p.spoiler).map((p) => p.body as string).join();
   // Nothing in a spoiler post is shown, so nothing in one is sent.
   const rows = trimFeed(await readFeed(db, posts.filter((p) => !p.spoiler).map((p) => `post:${p.id}`)));
 
@@ -65,7 +69,8 @@ export async function frontAnswer(db: SupabaseClient, host: string): Promise<Fro
   const talk: Record<string, number> = {};
   for (const part of said) for (const r of got(part) ?? []) talk[r.thread_key as string] = (talk[r.thread_key as string] ?? 0) + 1;
   return {
-    list: { posts: posts.map((p) => (p.spoiler ? { ...p, body: splitPost(p.body as string).title } : p)), topics: [], names: list.names }, rows, talk,
+    list: { posts: posts.map((p) => (p.spoiler ? { ...p, body: splitPost(p.body as string).title } : p)), topics: [], names: (list.names as { card: string }[]).filter((n) => tagged.includes(n.card)) }, rows, talk,
+    more: after.length > (part ? from + FEED.rows : 0),
     things: Object.fromEntries(things.flatMap(([key, t]) => (t === undefined ? [] : [[key, t && slimThing(t)]]))),
     videos: Object.fromEntries([...videoIds].map((id) => { const v = details!.by.get(id); return [id, v?.ok ? v : null]; })),
   };

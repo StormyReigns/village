@@ -273,8 +273,8 @@ export function StartGem({ small = false }: { small?: boolean }) {
 }
 
 /** A game in the row that stays on a phone (Build 79, HomeTiles.tsx): a small stone, one picture standing still, its name under it.
- *  `back`: the game this device opened last, its name in yellow. */
-export function PinnedGem({ game, peek, back = false }: { game: Game; peek?: Peek; back?: boolean }) {
+ *  `back`: the game this device opened last, its name in yellow. `line`: what's under the name in a wide screen's column (Build 92). */
+export function PinnedGem({ game, peek, back = false, line }: { game: Game; peek?: Peek; back?: boolean; line?: string }) {
   return (
     <Link href={`/g/${game.id}`} aria-label={`${back ? 'Continue ' : ''}${game.title}`} data-last={back ? '' : undefined} className="gem-pin" style={{ '--gem': shadeHex(game.hue, game.shade) } as CSSProperties}>
       <span className="gem-pin-stone">
@@ -288,24 +288,24 @@ export function PinnedGem({ game, peek, back = false }: { game: Game; peek?: Pee
           <polygon className="gem-edge" points={STONE} />
         </svg>
       </span>
-      <span className="gem-pin-name">{game.shortTitle}</span>
+      <span className="gem-pin-name">{game.shortTitle}{line && <small>{line}</small>}</span>
     </Link>
   );
 }
 
-/** "Your game next?" in that row. */
-export function PinnedStart() {
+/** "Your game next?" in that row, or that column. */
+export function PinnedStart({ line }: { line?: string }) {
   return (
     <Link href="/start" className="gem-pin">
       <span className="gem-pin-stone">
         <svg className="gem-layer" viewBox="0 0 100 100" fill="none" strokeWidth={1.5} strokeLinejoin="round" aria-hidden="true">
           <polygon points={STONE} stroke="#8b3dff" transform="translate(-2.2 1.1)" vectorEffect="non-scaling-stroke" />
           <polygon points={STONE} stroke="#ff2bd6" transform="translate(2.2 -1.1)" vectorEffect="non-scaling-stroke" />
-          <polygon points={STONE} fill="var(--ink)" stroke="#fff" vectorEffect="non-scaling-stroke" />
+          <polygon points={STONE} style={{ fill: 'var(--ghost-fill, var(--card))', stroke: 'var(--ghost-ink, var(--ink))' }} vectorEffect="non-scaling-stroke" />
         </svg>
         <Plus size={19} strokeWidth={2.4} className="relative" aria-hidden="true" />
       </span>
-      <span className="gem-pin-name">Your game?</span>
+      <span className="gem-pin-name">{line ? <>Your game next?<small>{line}</small></> : 'Your game?'}</span>
     </Link>
   );
 }

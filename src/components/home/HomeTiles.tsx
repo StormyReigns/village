@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, useLayoutEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import type { Game } from '@/data/games';
 import type { GameLive, Peek } from '@/lib/home';
 import { ScrollRow } from '@/components/ScrollRow';
@@ -15,11 +15,9 @@ const FIRST = 5;
 /** "Your game next?" is always this gem in the row, on a phone's first screen however many games there are (Matt, 2026-12-30). */
 const START_AT = 2;
 
-/** The new home's games (Build 37): the ones this device opened lately first, the last of them saying "Continue". On a phone the same
- *  games again, small, in the row that stays once these have scrolled away (Build 79, FindPin.tsx): every one of them, in the same order. */
-export function HomeTiles({ tiles }: { tiles: Tile[] }) {
+/** The games, the ones this device opened lately first, and which those are. */
+function useOrdered(tiles: Tile[]): { ordered: Tile[]; last?: string } {
   const [recent, setRecent] = useState<string[]>([]);
-  const [all, setAll] = useState(false);
   // Before the browser paints, and again whenever the page is come back to.
   useLayoutEffect(() => {
     try {
@@ -27,12 +25,20 @@ export function HomeTiles({ tiles }: { tiles: Tile[] }) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- reading device storage after hydration
       if (Array.isArray(ids)) setRecent(ids.filter((id) => tiles.some((t) => t.game.id === id)));
     } catch { /* storage unavailable: the usual order */ }
-    earlyDone();
   }, [tiles]);
   const ordered = useMemo(() => {
     const place = (t: Tile) => { const at = recent.indexOf(t.game.id); return at < 0 ? recent.length : at; };
     return [...tiles].sort((a, b) => place(a) - place(b));
   }, [tiles, recent]);
+  return { ordered, last: recent[0] };
+}
+
+/** The new home's games (Build 37): the ones this device opened lately first, the last of them saying "Continue". On a phone the same
+ *  games again, small, in the row that stays once these have scrolled away (Build 79, FindPin.tsx): every one of them, in the same order. */
+export function HomeTiles({ tiles }: { tiles: Tile[] }) {
+  const [all, setAll] = useState(false);
+  const { ordered, last } = useOrdered(tiles);
+  useLayoutEffect(() => { earlyDone(); }, [tiles]);
   const row = ordered.slice(0, all ? undefined : FIRST);
   const start = <li data-start-tile><StartGem small /></li>;
   return (
@@ -44,7 +50,7 @@ export function HomeTiles({ tiles }: { tiles: Tile[] }) {
         {row.map((t, i) => (
           <Fragment key={t.game.id}>
             {i === START_AT && start}
-            <li data-game-tile={t.game.id}><GameGem game={t.game} peeks={t.peeks} live={t.live} small back={t.game.id === recent[0]} /></li>
+            <li data-game-tile={t.game.id}><GameGem game={t.game} peeks={t.peeks} live={t.live} small back={t.game.id === last} /></li>
           </Fragment>
         ))}
         {row.length <= START_AT && start}
@@ -59,12 +65,45 @@ export function HomeTiles({ tiles }: { tiles: Tile[] }) {
           {ordered.map((t, i) => (
             <Fragment key={t.game.id}>
               {i === START_AT && <li><PinnedStart /></li>}
-              <li data-gem-pin={t.game.id}><PinnedGem game={t.game} peek={t.peeks[0]} back={t.game.id === recent[0]} /></li>
+              <li data-gem-pin={t.game.id}><PinnedGem game={t.game} peek={t.peeks[0]} back={t.game.id === last} /></li>
             </Fragment>
           ))}
           {ordered.length <= START_AT && <li><PinnedStart /></li>}
         </ScrollRow>
       </div>
     </section>
+  );
+}
+
+/** A game's room in the column, and what's above and under its games: the header, and "All games" with "Your game next?". */
+const ROW_PX = 62, ROOM_PX = 100 + 62 + 48;
+
+/** On a wide screen, the games again, small, at the left of the conversations once the big ones have scrolled away (Build 92, docs/home.md, "On a
+ *  wide screen"): as many as fit, then "All games", which opens the rest in the same place. */
+export function GamesColumn({ tiles }: { tiles: Tile[] }) {
+  const { ordered, last } = useOrdered(tiles);
+  const [fit, setFit] = useState(tiles.length), [all, setAll] = useState(false), [past, setPast] = useState(false);
+  useEffect(() => {
+    const size = () => setFit(Math.max(3, Math.floor((window.innerHeight - ROOM_PX) / ROW_PX)));
+    size();
+    window.addEventListener('resize', size);
+    // Everything lower than the header counts as seen, so one long jump can't be missed.
+    const stage = document.querySelector('.find-stage'), io = new IntersectionObserver(([e]) => setPast(!e.isIntersecting), { rootMargin: '-100px 0px 99999px' });
+    if (stage) io.observe(stage);
+    return () => { window.removeEventListener('resize', size); io.disconnect(); };
+  }, []);
+  const cut = !all && ordered.length > fit;
+  return (
+    <div className="home-left">
+      <nav aria-label="Games" data-games-column inert={!past} className={'home-side games-column' + (past ? ' games-past' : '')}>
+        <ul>
+          {ordered.slice(0, cut ? fit : undefined).map((t) => (
+            <li key={t.game.id}><PinnedGem game={t.game} peek={t.peeks[0]} back={t.game.id === last} line={t.game.id === last ? 'Continue' : `${t.live.entries.toLocaleString('en-US')} ${t.live.entries === 1 ? 'entry' : 'entries'}`} /></li>
+          ))}
+          <li><PinnedStart line="Start it" /></li>
+        </ul>
+        {cut && <button type="button" onClick={() => setAll(true)} className="btn-quiet mt-1 rounded-full px-4 py-2 text-sm font-bold">All {ordered.length} games</button>}
+      </nav>
+    </div>
   );
 }
