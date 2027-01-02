@@ -38,9 +38,14 @@ test('an entry’s poll is the second card, named after the entry, and leads to 
   await expect(card.getByText('Which class suits her best?')).toHaveCount(1);
   await expect(card.getByRole('list', { name: 'Latest messages' })).toContainText('I will not explain');
   await expect(card).not.toContainText('Said long before');
-  await expect(card.getByRole('link', { name: 'Eshmel', exact: true })).toHaveAttribute('href', new RegExp(encodeURIComponent(`card:${w.card}`)));
+  await expect(card.getByRole('link', { name: 'Eshmel', exact: true })).toHaveAttribute('href', `/g/fortunes-weave/forum?chat=card:${w.card}`);
   await shoot(page, 'home-entry-chat');
+  await card.scrollIntoViewIfNeeded();
+  await card.screenshot({ path: `test-results/smoke/home-entry-chat-card-${test.info().project.name}.png` });
   expect(errors).toEqual([]);
+  // The whole conversation is a tap away, the words from before the poll too.
+  await card.getByRole('link', { name: 'Eshmel', exact: true }).click();
+  await expect(page.getByText('Said long before.')).toBeVisible();
 });
 
 test('signed in, a vote is cast right there', async ({ page }) => {
