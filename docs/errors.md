@@ -29,6 +29,20 @@ channel (audit A10-1). Both from 2027-01-01, free, no new service. The list star
 **To see that it works**, on the live site's page, in the browser's console: `setTimeout(() => { throw new Error('Trying the errors channel') })`. A message
 should be there within a few seconds. **To turn it off**, delete the webhook in Discord, or the variable on Vercel (from the next deploy).
 
+## Is it working?
+
+- **The Staff room says when it isn't**, to the Admin only, in a quiet line under Trouble, one for errors and one for serious reports. Nothing is shown while both work.
+  - "are off: the site has no Discord link": the deploy that's running has no such variable. A variable added or changed on Vercel starts with the **next** deploy, and only where **Production** is ticked. A shared variable has its own ticks: on 2027-01-01 both were on Preview only, so nothing came.
+  - "are off: the link isn't a Discord webhook": something else was pasted.
+  - "are off: Discord doesn't know the link any more (404)": the webhook was deleted or made again. Copy its new address to Vercel.
+  - "may not arrive": Discord is busy or can't be reached just now. Look again later.
+- **How it knows:** each time the Admin opens the Staff room, the site's server asks Discord about the link (a plain read, which posts nothing). So it's how things are now, not how the last message went, and it needs no table.
+  Nothing shown, and still no message? Then the link works, and the message was held back ("How seldom") or Discord's own notifications are off.
+- **The link never leaves the server**: only what's wrong does (`/api/pushes`, which checks with the database that it's the Admin asking). Only the live site answers; a preview or this PC says nothing.
+- **Vercel's log says it too**, once for each server, when a link is missing.
+
+**Code:** `push-check.ts`, `/api/pushes`, `src/components/staff/PushCheck.tsx` · **Tests:** `push-check.test.ts`, `e2e/mods.spec.ts`
+
 ## What a message says
 
 Where it broke (a browser or the server), the page's path, the error's name and first line, the top four steps of its stack, the deploy, and how many

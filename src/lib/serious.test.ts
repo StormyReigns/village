@@ -20,6 +20,8 @@ test('told once it is sent, tried twice, and never says the address', async () =
   console.error = (...a) => { said.push(a.join(' ')); };
   try {
     assert.equal(await tellOfSerious({ hook: undefined, desk, post }), 0);
+    assert.equal(await tellOfSerious({ hook: ' ', desk, post }), 0);
+    assert.deepEqual(said, ["Serious reports aren't told: REPORTS_DISCORD_WEBHOOK is missing on this server."], 'said once');
     assert.equal(await go('https://evil.example/x'), 0);
     assert.equal(claims, 0, 'without a channel none is taken');
     assert.equal(await go(), 1);

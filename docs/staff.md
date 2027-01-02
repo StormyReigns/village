@@ -28,7 +28,7 @@ a time with the chat first.
 
 - **On top, concerns** (see Concerns), then **open reports** in red, when there are any (see Reports), then **bans to review** (see 1-hour bans).
 - **Left, tools:** "Needs you": each game with Drafts waiting, flags and Notice Board items, each
-  opening that Workshop. "Trouble", for the ArchMods and the Admin, when something broke on the site (docs/errors.md). "The village": villagers (new this week), active this week, games live and being
+  opening that Workshop. "Trouble", for the ArchMods and the Admin, when something broke on the site (docs/errors.md). Under it, for the Admin only, a line when phone alerts aren't working, and why (docs/errors.md, "Is it working?"). "The village": villagers (new this week), active this week, games live and being
   built, entries published this week. "Mod team" (see The team). "Go to": every game's Workshop and app, Start a game, Town Hall.
 - **Middle, the staff chat:** only staff can read or write it. Replies, links, taking back your own message
   (a Village-wide moderator or the Founder can take back any), 20 messages a minute at most, live.
@@ -145,7 +145,7 @@ hurt themselves**, **A child's safety** and **Private information**.
   sender was gone too soon, is told by the timer, every 10 minutes. 20 messages an hour at most, and the rest come with the next. A report about the Admin isn't told there, since the channel is theirs: the ArchMods have
   it in the inbox. **Code:** `serious.ts`, `serious-server.ts`, `call-staff.ts`, `/api/serious`.
   **To turn it on** (Matt): the three steps in docs/errors.md, with the name `REPORTS_DISCORD_WEBHOOK`. The Staff room is where Matt reads alerts; Discord only pushes them to his phone (Matt, 2027-01-01). So the errors channel's own webhook link serves, as long as nobody but Matt is in that channel (an ArchMod who read there of a report they can't find in the Staff room would know it's about them); give reports a channel of their own only if errors start to bury them. Set that channel's
-  notifications to **All messages**. When it starts, the serious reports already open are told in one line.
+  notifications to **All messages**. If it stops working, the Staff room tells the Admin (docs/errors.md, "Is it working?"). When it starts, the serious reports already open are told in one line.
 
 ### Without an account
 
