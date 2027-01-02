@@ -3,6 +3,14 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2027-01-01: Trouble shows on coming back to the Staff room (small-fixes-7)
+
+- **The Trouble list is read again** when the Staff room comes back into view, or its Tools tab is picked. It was read once, so what broke while the page was open waited for a reload (Matt, on an iPhone). No timer, no live line.
+- **"Nothing waiting in your games. Nice." no longer stands over an error**: the line is gone while Trouble has one, and "Nice." is gone for good.
+- **Tests**: the made-up creature's card is a test of its own in `my-play.spec.ts`, left out on a dev server, which hasn't got that game.
+- **Areas**: `TroubleList.tsx`, `StaffRoom.tsx`, `mods.spec.ts`, `my-play.spec.ts`. **Migrations**: none. **Spec**: docs/errors.md, "The list in the Staff room".
+- **Open**: the made-up creature's test hasn't run since it was split off; it needs the built test copy.
+
 ## 2027-01-01: Four speed scripts run to the end again (speed-scripts)
 
 - **They follow the site as it is**: `perf-phone` (My list is a tab now; the tray on a map's place is gone, so it isn't timed), `perf-chat` (picks the site forum's own chat with the most replies, and prints which; post 225 isn't

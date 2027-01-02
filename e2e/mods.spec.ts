@@ -337,6 +337,35 @@ test('what broke on the site is one line in the Staff room, for ArchMods only, a
   expect(errors).toEqual([]);
 });
 
+test('what broke while the Staff room was open is there on coming back to it, and no all-clear stands over it', async ({ page }) => {
+  const errors = watch(page), w = await staff(page, 'archmod'), asked: string[] = [];
+  page.on('request', (r) => { if (r.url().includes('/rpc/staff_trouble') && r.method() === 'POST') asked.push(r.url()); });
+  await page.route('**/rest/v1/rpc/staff_stats*', (r) => json(r, { villagers: 2, new_this_week: 0, active_this_week: 1, games_live: 1, games_building: 0, published_this_week: 0, games: [] }));
+  await page.goto('/staff');
+  if (!desktop()) await openTab(page, 'Tools');
+  const list = page.getByRole('region', { name: 'Trouble' }), clear = page.getByText('Nothing waiting in your games.', { exact: true });
+  await expect(clear).toBeVisible();
+  await expect(list).toHaveCount(0);
+  const now = new Date().toISOString(), broke = (id: number) => ({ id, browser: false, name: 'Error', line: `It broke ${id}`, stack: '', path: '/', build: 'abc1234', first_at: now, last_at: now, times: 1 });
+  const sight = (to: string) => page.evaluate((v) => { Object.defineProperty(document, 'visibilityState', { value: v, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }, to);
+  w.trouble = [broke(1)];
+  const before = asked.length;
+  await sight('hidden');
+  await page.waitForTimeout(300);
+  expect(asked).toHaveLength(before);
+  await sight('visible');
+  await expect(list).toContainText('1 error in 14 days');
+  await expect(clear).toHaveCount(0);
+  await shoot(page, 'staff-trouble-back');
+  if (!desktop()) {
+    w.trouble = [broke(2), broke(1)];
+    await openTab(page, 'Staff chat');
+    await openTab(page, 'Tools');
+    await expect(list).toContainText('2 errors in 14 days');
+  }
+  expect(errors).toEqual([]);
+});
+
 test('a game’s mod isn’t shown what broke, and with nothing broken there is no line', async ({ page }) => {
   const asked: string[] = [];
   page.on('request', (r) => { if (r.url().includes('/rpc/staff_trouble')) asked.push(r.url()); });

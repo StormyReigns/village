@@ -5,13 +5,27 @@ import { TriangleAlert } from 'lucide-react';
 import { browserClient } from '@/lib/supabase/browser';
 
 /** One kind of error, as staff_trouble() gives it (20270201000000_trouble.sql). Nothing in it is about a person. */
-interface Row { id: number; browser: boolean; name: string; line: string; stack: string; path: string; build: string; first_at: string; last_at: string; times: number }
+export interface TroubleRow { id: number; browser: boolean; name: string; line: string; stack: string; path: string; build: string; first_at: string; last_at: string; times: number }
+
+/** Read as the Staff room opens, and again when it's come back to: the page in sight again, or its Tools tab. Never by a timer: Discord tells of
+ *  new ones as they happen. Null until it's known; for someone who may not read it, nothing is asked. */
+export function useTrouble(may: boolean, toolsOpen: boolean): TroubleRow[] | null {
+  const [rows, setRows] = useState<TroubleRow[] | null>(null);
+  useEffect(() => {
+    if (!may) return;
+    // One that couldn't be read keeps what it had.
+    const read = () => { browserClient()?.rpc('staff_trouble').then(({ data, error }) => setRows((had) => (error ? had ?? [] : (data ?? []) as TroubleRow[])), () => setRows((had) => had ?? [])); };
+    const back = () => { if (document.visibilityState === 'visible') read(); };
+    read();
+    document.addEventListener('visibilitychange', back);
+    return () => document.removeEventListener('visibilitychange', back);
+  }, [may, toolsOpen]);
+  return may ? rows : [];
+}
 
 /** What broke on the live site in the last 14 days, for whoever runs it (docs/errors.md). One line until it's opened, and none at all on a good fortnight. */
-export function TroubleList({ ago }: { ago: (iso: string) => string }) {
-  const [rows, setRows] = useState<Row[]>([]), [open, setOpen] = useState(false);
-  // Read once: it's a list to look back on, and Discord tells of new ones as they happen.
-  useEffect(() => { browserClient()?.rpc('staff_trouble').then(({ data, error }) => { if (!error) setRows((data ?? []) as Row[]); }, () => {}); }, []);
+export function TroubleList({ rows, ago }: { rows: TroubleRow[]; ago: (iso: string) => string }) {
+  const [open, setOpen] = useState(false);
   if (!rows.length) return null;
   return (
     <section aria-label="Trouble" className="rounded-2xl bg-card ring-1 ring-line">
