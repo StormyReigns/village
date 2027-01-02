@@ -24,7 +24,7 @@ export function FindPin() {
     size.observe(stage);
     // The mark keeps the place the stage's end would have. Above the line, the stage is stuck; anything lower counts as seen, even
     // off a short screen, so one long jump can't be missed.
-    const watch = new IntersectionObserver(([e]) => { stage.toggleAttribute('data-pinned', !e.isIntersecting); }, { rootMargin: `-${line}px 0px 99999px` });
+    const watch = new IntersectionObserver((seen) => { stage.toggleAttribute('data-pinned', !seen.at(-1)!.isIntersecting); }, { rootMargin: `-${line}px 0px 99999px` });
     watch.observe(end);
     return () => { size.disconnect(); watch.disconnect(); delete stage.dataset.pins; delete stage.dataset.pinned; };
   }, []);

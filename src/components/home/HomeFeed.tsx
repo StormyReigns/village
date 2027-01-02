@@ -136,7 +136,7 @@ function FeedEnd({ over, failed, more, none }: { over: boolean; failed: boolean;
   // Watched afresh after each lot, so one that's too short to reach past the screen brings the next.
   useEffect(() => {
     if (over || failed || !end.current) return;
-    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) more(); }, { rootMargin: `0px 0px ${AHEAD_PX}px` });
+    const io = new IntersectionObserver((seen) => { if (seen.at(-1)!.isIntersecting) more(); }, { rootMargin: `0px 0px ${AHEAD_PX}px` });
     io.observe(end.current);
     return () => io.disconnect();
   }, [over, failed, more]);

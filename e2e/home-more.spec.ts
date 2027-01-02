@@ -171,3 +171,43 @@ test('Most wanted and the links are reached without the end: among the posts, or
   await expect(page.getByRole('dialog', { name: 'Credits' })).toContainText('CC BY-SA');
   expect(errors).toEqual([]);
 });
+
+/** A busy page: what the watchers of the screen have to say waits, then comes all at once, oldest first, as a browser does it. */
+const late = (page: Page) => page.addInitScript(() => {
+  const w = window as unknown as { tellAll: () => void }, Real = window.IntersectionObserver;
+  let hold = true;
+  const waiting: (() => void)[] = [];
+  w.tellAll = () => { hold = false; waiting.splice(0).forEach((tell) => tell()); };
+  window.IntersectionObserver = class extends Real {
+    constructor(hear: IntersectionObserverCallback, how?: IntersectionObserverInit) {
+      const kept: IntersectionObserverEntry[] = [];
+      super((seen, io) => {
+        if (!hold) return hear(seen, io);
+        if (!kept.length) waiting.push(() => hear(kept, io));
+        kept.push(...seen);
+      }, how);
+    }
+  };
+});
+const tellAll = (page: Page) => page.evaluate(() => (window as unknown as { tellAll: () => void }).tellAll());
+/** Two frames or so: long enough for each watcher to have looked. */
+const looked = (page: Page) => page.waitForTimeout(300);
+const toEnd = (page: Page) => page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+
+for (const [posts, what] of [[30, 'a long page'], [1, 'a page too short for the gems to leave']] as const) {
+  test(`a busy browser telling of several moves at once: the last one counts (${what})`, async ({ page }) => {
+    const errors = watch(page), w = await busy(posts);
+    await beenHere(page);
+    await late(page);
+    await stand(page, w);
+    await shared(page, w);
+    await page.goto('/');
+    await expect(cards(page)).toHaveCount(Math.min(posts, FEED.rows));
+    await looked(page);
+    await toEnd(page);
+    await looked(page);
+    await tellAll(page);
+    if (!phone()) await expect(page.locator('[data-games-column]')).not.toHaveAttribute('inert', '');
+    expect(errors).toEqual([]);
+  });
+}

@@ -47,7 +47,7 @@ export function BannerStage({ live, fallback, max = BANNER_MAX, pending = false,
   useEffect(() => {
     const el = stage.current;
     if (!el) return;
-    const io = new IntersectionObserver(([e]) => setInView(e.isIntersecting));
+    const io = new IntersectionObserver((seen) => setInView(seen.at(-1)!.isIntersecting));
     io.observe(el);
     return () => io.disconnect();
   }, [cards]);

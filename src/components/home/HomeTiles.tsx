@@ -91,10 +91,11 @@ export function GamesColumn({ tiles, links }: { tiles: Tile[]; links?: ReactNode
     window.addEventListener('resize', size);
     // Everything lower than the header counts as seen, so one long jump can't be missed.
     const stage = document.querySelector('.find-stage');
+    // A busy browser hands over several reports at once, oldest first: the last is how it stands.
     // A page too short to scroll that far shows them at its end, since the links are nowhere else.
     let gone = false, ended = false;
-    const io = new IntersectionObserver(([e]) => { gone = !e.isIntersecting; setPast(gone || ended); }, { rootMargin: '-100px 0px 99999px' });
-    const end = new IntersectionObserver(([e]) => { ended = e.isIntersecting; setPast(gone || ended); });
+    const io = new IntersectionObserver((seen) => { gone = !seen.at(-1)!.isIntersecting; setPast(gone || ended); }, { rootMargin: '-100px 0px 99999px' });
+    const end = new IntersectionObserver((seen) => { ended = seen.at(-1)!.isIntersecting; setPast(gone || ended); });
     if (stage) io.observe(stage);
     if (foot.current) end.observe(foot.current);
     return () => { window.removeEventListener('resize', size); io.disconnect(); end.disconnect(); };
