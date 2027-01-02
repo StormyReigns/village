@@ -40,7 +40,7 @@ export interface Inside {
 const pictures = (r: Row) => (r.attachments as unknown[] | null)?.length ?? 0;
 const holdsIn = (r: Row) => { const all = r.spoiler ? [] : holdsOf({ body: r.body as string, pictures: pictures(r), poll: Boolean(r.poll) }, ownHosts()); return r.root ? chatHolds(all) : all; };
 /** What's asked of a card's chat. */
-export const askedOf = (p: Post): Asked => ({ thread: p.thread, id: p.id, ...(p.entry && { keys: p.entry.keys }) });
+export const askedOf = (p: Post): Asked => ({ thread: p.thread, id: p.id, ...(p.entry && { keys: p.entry.keys, ...(p.place.scope === 'game' && { game: p.place.game }) }) });
 
 /** What the site's own answers said, signed out: each chat's messages as last heard, and what the posts point at. A chat that isn't in the newest
  *  answer (it asks for the first posts only) keeps what it had. */

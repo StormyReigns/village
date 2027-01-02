@@ -27,9 +27,9 @@ const holding = (all: ReturnType<typeof row>[]) => {
   return { from: () => ask(all) } as unknown as SupabaseClient;
 };
 test('an entry’s chat is read from its poll or picture on, under every name it has, and as one chat', async () => {
-  const at = (id: number, thread_key: string | null) => row(id, 90 - id, 'a', { thread_key }) as ReturnType<typeof row>;
-  const chat = { id: 5, card: 'x', keys: ['card:x', 'draft:y'] } as EntryChat;
-  const db = holding([at(1, 'post:1'), at(2, 'post:1'), at(3, 'card:x'), at(5, 'draft:y'), at(6, 'card:x'), at(7, 'card:z'), at(8, 'draft:y')]);
+  const at = (id: number, thread_key: string | null, game_id = 'g') => row(id, 90 - id, 'a', { thread_key, game_id }) as ReturnType<typeof row>;
+  const chat = { id: 5, card: 'x', game_id: 'g', keys: ['card:x', 'draft:y'] } as EntryChat;
+  const db = holding([at(1, 'post:1'), at(2, 'post:1'), at(3, 'card:x'), at(5, 'draft:y'), at(6, 'card:x'), at(7, 'card:z'), at(8, 'draft:y'), at(9, 'card:x', 'other')]);
   const got = await readFeed(db, [{ thread: 'post:1', id: 1 }, entryChatAsked(chat)]);
   assert.deepEqual(got.map((r) => [r.id, r.thread_key, r.root]), [[8, 'card:x', false], [6, 'card:x', false], [5, 'card:x', true], [2, 'post:1', undefined], [1, 'post:1', undefined]]);
   // Its picture is kept whatever was said after it, as a post is.

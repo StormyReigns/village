@@ -16,8 +16,8 @@ export interface EntryChat {
   replies: number; last_at: string; last_by: string | null;
 }
 /** A chat whose messages are read: its name, the message its card is about, and an entry's chat's `keys`. */
-export interface Asked { thread: string; id: number; keys?: string[] }
-export const entryChatAsked = (c: EntryChat): Asked => ({ thread: `card:${c.card}`, id: c.id, keys: c.keys });
+export interface Asked { thread: string; id: number; keys?: string[]; /** An entry's chat is only what was said in its own game. */ game?: string }
+export const entryChatAsked = (c: EntryChat): Asked => ({ thread: `card:${c.card}`, id: c.id, keys: c.keys, game: c.game_id });
 
 /** Every entry's chat the front page may show, before it picks. None while the database doesn't have the function yet. */
 export async function readEntryChats(db: SupabaseClient): Promise<EntryChat[]> {
@@ -77,6 +77,7 @@ export async function readFeed(db: SupabaseClient, chats: Asked[]): Promise<Row[
   return rows.flatMap((r) => {
     const c = byRoot.get(r.id as number) ?? of.get(threadOf(r));
     if (!c?.keys) return [r];
+    if (r.game_id !== c.game) return [];
     return (r.id as number) < c.id ? [] : [{ ...r, thread_key: c.thread, root: r.id === c.id }];
   });
 }
