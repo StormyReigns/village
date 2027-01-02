@@ -6,9 +6,19 @@
 //   PERF_URL=http://localhost:3205 node scripts/perf-long-list.mjs
 import { chromium, devices } from '@playwright/test';
 import { onlyLocal } from './local/only-local.mjs';
+import { LOOK_MS, loud } from './local/must.mjs';
 
 const BASE = process.env.PERF_URL ?? 'http://localhost:3205', RUNS = Number(process.env.PERF_RUNS ?? 3);
 onlyLocal(BASE, 'This speed check');
+const { step, must } = loud('perf-long-list', 120_000), TILE = '[data-whole] img';
+/** Opens the sample and waits for its list: not for a quiet network, which the page doesn't promise. */
+async function open(page, path) {
+  step(`opening ${path}`);
+  page.setDefaultTimeout(LOOK_MS);
+  await page.goto(BASE + path, { waitUntil: 'load' });
+  await page.waitForFunction((s) => document.querySelectorAll(s).length > 10, TILE).catch(() => must(false, `the sample's creatures at ${path}, ${TILE}`));
+  await page.waitForTimeout(1500);
+}
 const VIEWS = { grid: '/lab/long-list?view=grid', list: '/lab/long-list?view=list' };
 
 const probe = () => {
@@ -25,7 +35,7 @@ const browser = await chromium.launch({ channel: process.env.SMOKE_BROWSER ?? 'c
 const webps = new Map();
 if (!process.env.PERF_VECTORS) {
   const page = await browser.newPage();
-  await page.goto(BASE + '/lab/long-list', { waitUntil: 'networkidle' });
+  await open(page, '/lab/long-list');
   const made = await page.evaluate(async () => {
     const all = [...new Set([...document.querySelectorAll('[data-whole] img')].map((i) => new URL(i.src).pathname).filter((x) => x.endsWith('.svg')))];
     return Promise.all(all.map(async (src) => {
@@ -34,6 +44,7 @@ if (!process.env.PERF_VECTORS) {
       return [src, c.toDataURL('image/webp', 0.75).split(',')[1]];
     }));
   });
+  must(made.length > 0, 'the sample\'s drawings (.svg) to make pictures of');
   for (const [src, data] of made) webps.set(src, Buffer.from(data, 'base64'));
   await page.close();
 }
@@ -42,19 +53,20 @@ async function run(path) {
   await ctx.addInitScript(probe);
   if (webps.size) await ctx.route('**/reactions/*.svg*', (r) => { const body = webps.get(new URL(r.request().url()).pathname); return body ? r.fulfill({ body, contentType: 'image/webp' }) : r.continue(); });
   const page = await ctx.newPage(), cdp = await ctx.newCDPSession(page);
-  await page.goto(BASE + path, { waitUntil: 'networkidle' });
-  await page.waitForTimeout(1500);
+  await open(page, path);
+  step(`flicking down ${path}`);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
   await page.waitForTimeout(500);
   await page.evaluate(() => { window.__frames.length = 0; window.__lt.length = 0; window.__shift = 0; });
-  let flicks = 0;
+  let flicks = 0, end = false;
   for (; flicks < 60; flicks++) {
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 180, y: 700 }] });
     for (let k = 1; k <= 8; k++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 180, y: 700 - (450 * k) / 8 }] });
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await page.waitForTimeout(120);
-    if (await page.evaluate(() => window.scrollY >= document.scrollingElement.scrollHeight - innerHeight - 2)) break;
+    if (await page.evaluate(() => window.scrollY >= document.scrollingElement.scrollHeight - innerHeight - 2)) { end = true; break; }
   }
+  must(end, `the end of the list after ${flicks} flicks at ${path}`);
   await page.waitForTimeout(300);
   const r = await page.evaluate(() => ({ f: window.__frames, lt: window.__lt, shift: window.__shift }));
   await ctx.close();
