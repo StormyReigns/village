@@ -110,7 +110,7 @@ test('signed out it all comes in one answer: the same cards, no question to the 
   const rows = w.rows.map((r) => ({ ...dress(r), votes: w.pollVotes!.filter((v) => v.message_id === r.id) })).sort((a, b) => b.id - a.id);
   const eshmel = { kind: 'entry', game: GAME, key: `card:${w.card}`, title: 'Eshmel', draftId: null, href: `/g/${GAME}/units/eshmel`, page: { id: 'units', title: 'Units', tint: 'berry', icon: 'Users', blocks: [] },
     block: { id: 'units', type: 'characters', title: 'Units', icon: 'Users', entries: [] }, entry: { id: 'eshmel', name: 'Eshmel', categories: {}, sections: [] } };
-  await page.route('**/api/asked/front', (r) => json(r, { list: forumList(w, new URLSearchParams({ p_scope: 'games' })), rows, things: { [`${GAME}|card:${w.card}`]: eshmel }, talk: {},
+  await page.route('**/api/asked/front', (r) => json(r, { list: forumList(w, new URLSearchParams({ p_scope: 'games' })), rows, things: { [`${GAME}|card:${w.card}`]: eshmel }, talk: {}, more: false,
     videos: { [YT]: { ok: true, title: VIDEO.title, thumb: VIDEO.thumb_url, seconds: 372, publishedAt: null, views: 1, likes: 1, channel: 'Juniper Plays', channelId: 'UC1', channelUrl: 'https://www.youtube.com/@juniper', avatar: null, subscribers: 5200 } } }));
   await page.route('**/api/asked/wanted', (r) => json(r, []));
   page.on('request', (r) => { if (r.url().startsWith(`${supabaseUrl()}/rest/`)) asked.push(decodeURIComponent(r.url())); });

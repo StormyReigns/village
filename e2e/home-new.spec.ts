@@ -146,7 +146,7 @@ test('at 390 px the search finds games only; what’s inside a game is found in 
   expect(errors).toEqual([]);
 });
 
-test('conversation leads, live, and each opens its chat; builds are a strip below', async ({ page }) => {
+test('conversation leads, live, and each opens its chat; builds are a strip below, or beside them on a wide screen', async ({ page }) => {
   const errors = watch(page), w = await world(), line = new LiveLine();
   await beenHere(page);
   // Signed out it's read, not listened to (docs/database-use.md).
@@ -168,9 +168,10 @@ test('conversation leads, live, and each opens its chat; builds are a strip belo
   await expect(row(page, 'thread').filter({ hasText: 'Tank Eshmel' })).toContainText('Say something first…');
   await expect(key.locator('[data-live-dot]')).toHaveCount(1);
   await expect(feed(page)).not.toContainText('What are you playing this week?');
-  // The builds are fewer, and all under the conversations.
+  // The builds are fewer, and under the first conversations, or at their right.
   expect(await row(page, 'build').count()).toBeLessThan(await row(page, 'thread').count());
-  expect((await row(page, 'build').first().boundingBox())!.y).toBeGreaterThan((await row(page, 'thread').last().boundingBox())!.y);
+  const side = phone() ? 'y' : 'x';
+  expect((await row(page, 'build').first().boundingBox())![side]).toBeGreaterThan((await row(page, 'thread').last().boundingBox())![side]);
   // Who's in that forum, without counting this page among them.
   await expect.poll(() => line.topics()).toContain(`here:${GAME}`);
   for (const who of ['a', 'b']) line.arrive(GAME, who);
