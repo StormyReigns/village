@@ -400,9 +400,11 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
 /* The same place on a Page with one Block, only while a filter that's on is scrolled away. */
 .kept-strip { top: var(--header-h); height: var(--tabs-h); margin-bottom: calc(-1 * var(--tabs-h)); border-radius: 0; box-shadow: 0 1px 0 var(--line), 0 6px 10px -8px rgb(0 0 0 / 0.35); }
 /* On a phone a Page's search shares its row with the route and spoilers. While someone types in it or reads its results it has the whole
-   row, with room for their words. What gives way keeps its place for a keyboard and a screen reader, and is back once the search is put away. */
+   row, with room for their words. What gives way keeps its place for a keyboard and a screen reader, and is back once the search is put away.
+   The search comes first in its row, so this is "what follows it": asked with :has(), a long grid's styles were all worked out again some 20 times
+   in one scroll, and it dropped twice the frames (2027-01-02). */
 @media (max-width: 639px) {
-  .find-row:has(> [data-page-search]:focus-within, > [data-page-search][data-showing]) > :not([data-page-search]) { width: 0; min-width: 0; height: 0; margin-left: -0.375rem; flex: none; overflow: hidden; }
+  .find-row > [data-page-search]:is(:focus-within, [data-showing]) ~ * { width: 0; min-width: 0; height: 0; margin-left: -0.375rem; flex: none; overflow: hidden; }
   .find-row > [data-page-search]:is(:focus-within, [data-showing]) input { min-width: 7.5rem; }
 }
 /* The Page's Block chips, pinned under the header: a panel of their own then (the skin's .surface), square and edge to edge. */

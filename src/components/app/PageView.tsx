@@ -370,7 +370,7 @@ export function PageView({ game, page, openOnLoad, scrollTo, mentions, pages = [
           {/* What players have asked about this Page, one at a time, and Ask (docs/blocks/questions.md). On a phone it's under the Blocks. */}
           <div className="min-w-0 flex-1 max-sm:hidden">{phone === false ? questions : <div className="h-10" aria-hidden="true" />}</div>
         </div>
-        {/* On a phone the search takes the whole row while it's in use; what it shares it with gives way (globals.css, `.find-row`). */}
+        {/* On a phone the search takes the whole row while it's in use; what follows it in the row gives way (globals.css, `.find-row`), so it stays first. */}
         <div className="find-row flex items-center gap-1.5 sm:mt-2.5">
           <PageSearch className="min-w-38 flex-1" links={blockLinks} gameId={game.id} gameName={game.shortTitle} page={page} short={chips && !byRoute ? hasSpoilers && 'hint' : byRoute || hasSpoilers} askPages={qPages} route={ctx.route} routes={game.routes} noun={routeNoun(game.routeQuestion)} spoilers={prefs.spoilers} />
           {!chips && settings && <span className="flex min-w-0 shrink">{settings}</span>}
