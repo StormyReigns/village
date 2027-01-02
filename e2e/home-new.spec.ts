@@ -582,10 +582,13 @@ test('what a search finds in the row that stays ends above the keyboard, and the
   expect(await page.evaluate(() => Math.round(window.scrollY))).toBe(420);
 });
 
-test('on a computer nothing stays but the header', async ({ page }) => {
+test('on a computer nothing stays but the header and the small games at the left', async ({ page }) => {
   test.skip(phone(), 'computers only');
   await beenHere(page);
-  await stand(page, await world());
+  const w = await world();
+  // Enough to scroll.
+  w.rows.push(...[1, 2, 3].map((n) => post(800100 + n, `Another ${n}`, 'Some words.', 30, 'help')));
+  await stand(page, w);
   await page.goto(HOME);
   await expect(row(page, 'thread').first()).toBeVisible();
   await goTo(page, 420);
