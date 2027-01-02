@@ -1,7 +1,7 @@
 // Run with: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FEED, homeBuilds, homeChat, messagesShown, talking } from './home-feed.ts';
+import { FEED, feedAfter, feedCandidates, feedPager, homeBuilds, homeChat, messagesShown, talking } from './home-feed.ts';
 
 const now = Date.parse('2026-12-24T12:00:00Z');
 const ago = (h: number) => new Date(now - h * 3600000).toISOString();
@@ -12,11 +12,51 @@ const ids = (list: { id: number | string }[]) => list.map((r) => r.id);
 const games = ['a', 'b'], DAY = 24;
 const many = <T>(n: number, make: (i: number) => T) => Array.from({ length: n }, (_, i) => make(i));
 
-test('the busiest leads, whichever game it is in, then your games first, four at most', () => {
+test('the busiest leads, whichever game it is in, then your games first, and then it goes on', () => {
   assert.deepEqual(ids(homeChat([thread(1, 'a', 1, 9), thread(2, 'b', 5), thread(3, 'a', 1, 20)], [], ['b'], games, now).rows), [3, 2, 1]);
   const full = homeChat(many(20, (i) => thread(i, 'a', i + 1)), [], [], games, now);
-  assert.equal(full.rows.length, FEED.rows);
+  assert.equal(full.rows.length, 20);
   assert.equal(full.quiet, false);
+});
+
+test('after the first ones: your games’ recent talk, then everyone’s, the newest first, and never a spoiler', () => {
+  const first = many(FEED.rows, (i) => thread(100 + i, 'b', 1, 50));
+  const list = [...first, thread(1, 'a', 30), thread(2, 'b', 20), thread(3, 'a', 40), thread(4, 'a', 20 * DAY), thread(5, 'b', 15 * DAY), thread(6, 'b', 10, 0, { spoiler: true })];
+  assert.deepEqual(ids(homeChat(list, [], [], games, now).rows.slice(FEED.rows)), [2, 1, 3, 5, 4]);
+  const yours = homeChat([...list, ...many(FEED.rows, (i) => thread(200 + i, 'a', 2, 60))], [], ['a'], games, now).rows.slice(FEED.rows);
+  assert.deepEqual(ids(yours).filter((id) => Number(id) < 100), [1, 3, 2, 5, 4]);
+});
+
+test('signed out, asking for a part at a time shows what the whole list would, each once', async () => {
+  let seed = 11;
+  const rnd = (n: number) => { seed = (seed * 48271) % 2147483647; return seed % n; };
+  const all = ['a', 'b', 'c'];
+  for (let round = 0; round < 60; round++) {
+    const threads = many(rnd(120), (i) => thread(i, all[rnd(3)], rnd(3) ? rnd(300) : rnd(3000), rnd(5), { spoiler: !rnd(9) })), had = feedCandidates(threads, [], all, now);
+    for (const yours of [[], ['b'], ['c', 'a']]) {
+      const first = homeChat(had, [], yours, all, now).rows, drawn = first.slice(0, FEED.rows), asked: string[] = [];
+      const next = feedPager(first, yours, ids(drawn) as number[], async ({ game, page }) => { asked.push(`${game} ${page}`); return feedAfter(threads, [], all, game, now).slice((page - 1) * FEED.rows, page * FEED.rows); }, now);
+      const got = [...drawn];
+      for (let over = false, n = 0; !over; n++) { assert.ok(n < 40); const came = await next(); assert.ok(came.over || came.rows.length === FEED.rows); got.push(...came.rows); over = came.over; }
+      assert.equal(new Set(asked).size, asked.length);
+      assert.deepEqual(ids(got).map(Number).sort((x, y) => x - y), ids(homeChat(threads, [], yours, all, now).rows).map(Number).sort((x, y) => x - y));
+      assert.deepEqual(got.map((t) => t.lastAt), homeChat(threads, [], yours, all, now).rows.map((t) => t.lastAt));
+    }
+  }
+});
+
+test('a part that can’t be had is asked for again, and nothing is skipped', async () => {
+  const list = many(20, (i) => thread(i, 'a', i + 1));
+  let down = true;
+  const next = feedPager([], [], [], async ({ page }) => { if (down) throw new Error('offline'); return list.slice((page - 1) * FEED.rows, page * FEED.rows); }, now);
+  await assert.rejects(next());
+  down = false;
+  assert.deepEqual(ids((await next()).rows), [0, 1, 2, 3, 4, 5, 6, 7]);
+  down = true;
+  await assert.rejects(next());
+  down = false;
+  assert.deepEqual(ids((await next()).rows), [8, 9, 10, 11, 12, 13, 14, 15]);
+  assert.deepEqual([ids((await next()).rows), (await next()).rows.length], [[16, 17, 18, 19], 0]);
 });
 
 test('unlisted games and the site forum are left out', () => {
@@ -32,7 +72,7 @@ test('a quiet site fills up: older talk, then starters, then the seed, real talk
   assert.equal(quiet, true);
   // With enough real talk, older or not, neither starters nor seed show.
   const busy = homeChat([...seed, ...many(5, (i) => thread(i, 'a', 30 * DAY)), thread(9, 'b', 1)], [9], [], games, now);
-  assert.deepEqual([ids(busy.rows).sort(), busy.quiet], [[0, 1, 2, 3], false]);
+  assert.deepEqual([ids(busy.rows).sort(), busy.quiet], [[0, 1, 2, 3, 4], false]);
   assert.deepEqual(homeChat([], [], [], games, now), { rows: [], quiet: true });
 });
 

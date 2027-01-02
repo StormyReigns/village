@@ -53,6 +53,23 @@ const person = (r: Who & { id: string }): Person => {
   return { id: r.id, username, name: r.display_name || username, avatarUrl: avatarOf(r) };
 };
 
+/** The list's posts as the site draws them. */
+function toPosts(rows: Answer['posts'], votes: Map<number, VoteCount> | null): Post[] {
+  return rows.flatMap((r): Post[] => {
+    const place = placeOf(r.scope, r.game_id);
+    if (!place) return [];
+    const said = splitPost(r.body), count = votes?.get(r.id);
+    return [{
+      id: r.id, thread: `post:${r.id}`, place, topic: r.topic, ...said, spoiler: r.spoiler, author: person(r.author), replies: r.replies, reactions: r.reactions,
+      at: r.created_at, lastAt: r.last_at, lastBy: r.replies ? r.last_by ?? 'villager' : null,
+      ...(r.pinned_at ? { pinned: r.pinned_at, starter: r.starter } : {}), ...(r.answered ? { answered: true } : {}),
+      ...(count && !asksForWords(said.title) ? { votes: count } : {}),
+    }];
+  });
+}
+/** The posts in an answer that came from the site itself (src/lib/front-answer.ts). */
+export function postsIn(list: unknown): Post[] { const { posts, names } = list as Answer; learnNames(names); return toPosts(posts, null); }
+
 /** Whose posts: a place's, or the ones people have spoken in lately, in every game ('games') or every forum ('everywhere'). 'elsewhere': the
  *  ones people are answering in every game and the site forum, for under a quiet forum. */
 export type From = Place | 'games' | 'everywhere' | 'elsewhere';
@@ -74,17 +91,7 @@ export async function loadPosts(from: From, first?: (list: Listed) => void, olde
   if (error) throw error;
   const { posts: rows, topics, names } = data as Answer;
   learnNames(names);
-  const list = (votes: Map<number, VoteCount> | null): Listed => ({ topics, posts: rows.flatMap((r): Post[] => {
-    const place = placeOf(r.scope, r.game_id);
-    if (!place) return [];
-    const said = splitPost(r.body), count = votes?.get(r.id);
-    return [{
-      id: r.id, thread: `post:${r.id}`, place, topic: r.topic, ...said, spoiler: r.spoiler, author: person(r.author), replies: r.replies, reactions: r.reactions,
-      at: r.created_at, lastAt: r.last_at, lastBy: r.replies ? r.last_by ?? 'villager' : null,
-      ...(r.pinned_at ? { pinned: r.pinned_at, starter: r.starter } : {}), ...(r.answered ? { answered: true } : {}),
-      ...(count && !asksForWords(said.title) ? { votes: count } : {}),
-    }];
-  }) });
+  const list = (votes: Map<number, VoteCount> | null): Listed => ({ topics, posts: toPosts(rows, votes) });
   if (ours) return list(new Map(ours.votes.map((r) => [Number(r.message_id), toCount(r)])));
   first?.(list(null));
   return list(await readVotes(rows.filter((r) => topicKind(r.topic?.kind) === 'opinion').map((r) => r.id)).catch(() => null));

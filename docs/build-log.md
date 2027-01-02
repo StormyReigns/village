@@ -3,6 +3,34 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2027-01-02: A long list scrolls smoothly again, and a flick goes further (grid-stops-waiting)
+
+- **Seen**: scrolling 394 pictures on a slowed phone dropped more frames than it had. Two causes, both ours.
+- **The big one, live since train M (search-box-shrinks)**: the rule that gives a Page's search the whole row on a phone asked with `:has()`. With it, the browser worked out a long list's styles again some 20 times in one scroll, about 90 ms each. It now says "what follows the search in its row", and the row behaves as it did. `rules.test.ts` keeps `:has()` off it.
+- **The small one (small fixes 3)**: pictures past the first screen came to be one by one as they neared. From the first touch, key or scroll none is held back now, and the browser's own waiting does the rest. Opening a phone page still starts only 22 pictures (39 on a computer). Takes away the watcher that followed the scroll.
+- **Measured** on built copies, medians of 9, one night, a new graphics driver. Frames dropped, and the longest:
+
+  | | Train L | Main before this | Now |
+  |---|---|---|---|
+  | Grid | 14.4%, 50 ms | 33.6%, 133 ms | 14.2%, 50 ms |
+  | List | 21.8%, 34 ms | 29.8%, 150 ms | 21.7%, 34 ms |
+  | Flicks to the grid's end | 13 | 13 | 7 |
+
+- **What the small one is worth**: flicks that carry about twice as far over the same page (8 and 14 the evening before), not fewer dropped frames: train L still had the old waiting. The first touch takes one frame of 50 ms (67 at most), 17 before.
+- **Areas**: `LongList.tsx`, `long-list.spec.ts`; shared: `globals.css` (`.find-row`), `rules.test.ts`, comments in `PageView.tsx` and `capture.ts`. **Migrations**: none. **Spec**: docs/blocks/characters.md, "A long cast".
+- **Open**: the full suite, with the train.
+
+## 2027-01-01: The front page is where you discover (Build 92)
+
+- **The posts keep going** (2B): eight at first, eight more by themselves before the end is reached, until none are left. Then it says so and links to the forums.
+- **On a computer from 1,200 px** (1C): once the big gems have scrolled away the games wait, small, at the left. Just built is at the right. Both stay in sight. On a phone Just built is between the 4th and 5th post.
+- **No footer** (Matt picked A, pictures 20). Most wanted is a card after the 8th post with the links under it, or under Just built and under the games on a wide screen. The small print opens from "Credits".
+- **Takes away**: the Just built strip under the posts, "More in the forums", the footer and its "Forums" link, and the yellow on Most wanted's "Start it".
+- **Signed out** it still asks the database nothing: later posts are shared answers, a minute old at most.
+- **Areas**: `HomeFeed`, `HomeTiles`, `useFeed`, `HomeLinks`, `Asks`, `front-answer.ts`, `/api/asked/front`; shared: `globals.css`, `asked.ts`, `usePosts.ts`, `GameGem.tsx`. **Migrations**: none. **Specs**: docs/home.md, docs/database-use.md. **Tests**: new `home-more.spec.ts`; new `scripts/perf-feed-more.mjs`.
+- **Measured** (a built copy, Pixel 7 screen slowed 4x, 4G, 72 made-up posts flicked through, 9 runs): nothing moves (layout shift 0). A bare end is in sight for 0 to 0.3 s in all, over the whole way down. Each lot costs 2 to 5 dropped frames as it arrives; 9 to 15% of frames drop around an arrival, 0 to 6% otherwise (6 runs). The longest single frame was 133 ms, 83 or less in 8 of the 9.
+- **Open**: nothing to compare that with. Reddit's home page answers the speed check with "Prove your humanity", and that wasn't got round, so "not worse than Reddit" is neither shown nor ruled out. The full suite hasn't run on this.
+
 ## 2027-01-01: The strip behind the clock and the bar under it are one color (strip-matches-bar)
 
 - **Seen** (Matt, the app on his iPhone): in Pixel the brown at the top didn't quite match the bar. The bar's plain color was a darker brown than the wood painted over it starts with, and an iPhone may take the plain one. Fantasy had the same, harder to see.

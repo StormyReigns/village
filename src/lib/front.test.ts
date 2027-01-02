@@ -1,8 +1,8 @@
 // Run with: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { trimFeed } from './front.ts';
-import { feedCandidates, homeChat } from './home-feed.ts';
+import { frontPart, frontPath, trimFeed } from './front.ts';
+import { FEED, feedCandidates, homeChat } from './home-feed.ts';
 
 const now = Date.parse('2027-01-01T12:00:00Z'), ago = (h: number) => new Date(now - h * 3600000).toISOString();
 const row = (id: number, h: number, by: string, more = {}) => ({ id, thread_key: 'post:1', created_at: ago(h), author_id: by, author: { username: by, bio: 'long' }, body: `m${id}`, kind: 'chat', spoiler: false, attachments: [], poll: null, votes: [], ...more });
@@ -19,7 +19,7 @@ test('a spoiler’s words never go along, and it takes no reply’s place', () =
   assert.ok(!JSON.stringify(kept).includes('king'));
   assert.deepEqual([kept[0].attachments, kept[0].votes], [[], []]);
 });
-test('whichever games are yours, your feed is the same from the candidates as from every post', () => {
+test('whichever games are yours, your feed starts the same from the candidates as from every post', () => {
   const games = ['a', 'b', 'c', 'd'];
   let seed = 7;
   const rnd = (n: number) => { seed = (seed * 48271) % 2147483647; return seed % n; };
@@ -28,7 +28,14 @@ test('whichever games are yours, your feed is the same from the candidates as fr
     const pins = threads.filter(() => !rnd(5)).map((t) => t.id), some = feedCandidates(threads, pins, games, now);
     for (let m = 0; m < 16; m++) {
       const yours = games.filter((_, i) => m & (1 << i));
-      assert.deepEqual(homeChat(some, pins, yours, games, now), homeChat(threads, pins, yours, games, now));
+      const [a, b] = [some, threads].map((list) => homeChat(list, pins, yours, games, now));
+      assert.deepEqual([a.rows.slice(0, FEED.rows), a.quiet], [b.rows.slice(0, FEED.rows), b.quiet]);
     }
   }
+});
+test('a part of the list has one address, and any other way to write it is refused', () => {
+  const at = (p?: Parameters<typeof frontPath>[0]) => frontPart(frontPath(p).slice('/api/asked/front'.length));
+  assert.equal(at(), undefined);
+  assert.deepEqual([at({ page: 3 }), at({ game: 'a', page: 1 })], [{ game: undefined, page: 3 }, { game: 'a', page: 1 }]);
+  for (const bad of ['?page=0', '?page=51', '?page=1.5', '?page=01', '?page=1&page=1', '?page=1&game=a', '?game=a', '?page=1&x=1', '?', '?game=&page=1']) assert.ok(frontPart(bad) === null, bad);
 });

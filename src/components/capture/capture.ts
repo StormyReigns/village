@@ -64,7 +64,7 @@ function tidy(orig: HTMLElement, clone: HTMLElement) {
     if (/(auto|scroll)/.test(cs.overflowX) && src.scrollWidth > src.clientWidth + 1 && cs.display.includes('flex')) {
       el.style.overflowX = 'visible'; el.style.flexWrap = 'wrap'; el.style.maskImage = 'none'; el.style.setProperty('-webkit-mask-image', 'none');
     }
-    // Pictures held back until they're scrolled near (LongList.tsx) are all in the picture.
+    // Pictures held back until the page is first touched (LongList.tsx) are all in the picture.
     el.removeAttribute('data-pictures-wait');
     if (el instanceof HTMLImageElement) { el.loading = 'eager'; el.decoding = 'sync'; }
   });

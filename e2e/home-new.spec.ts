@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { at, GAME, NAME, message, post, stand, world } from './forum-world';
-import { fakeSignIn, json, shoot, supabaseUrl, watch } from './helpers';
+import { fakeSignIn, homeLinks, json, shoot, supabaseUrl, watch } from './helpers';
 import { LiveLine } from './live-line';
 import { PACE } from '../src/lib/banner-pace';
 
@@ -146,7 +146,7 @@ test('at 390 px the search finds games only; what’s inside a game is found in 
   expect(errors).toEqual([]);
 });
 
-test('conversation leads, live, and each opens its chat; builds are a strip below', async ({ page }) => {
+test('conversation leads, live, and each opens its chat; builds are a strip below, or beside them on a wide screen', async ({ page }) => {
   const errors = watch(page), w = await world(), line = new LiveLine();
   await beenHere(page);
   // Signed out it's read, not listened to (docs/database-use.md).
@@ -168,9 +168,10 @@ test('conversation leads, live, and each opens its chat; builds are a strip belo
   await expect(row(page, 'thread').filter({ hasText: 'Tank Eshmel' })).toContainText('Say something first…');
   await expect(key.locator('[data-live-dot]')).toHaveCount(1);
   await expect(feed(page)).not.toContainText('What are you playing this week?');
-  // The builds are fewer, and all under the conversations.
+  // The builds are fewer, and under the first conversations, or at their right.
   expect(await row(page, 'build').count()).toBeLessThan(await row(page, 'thread').count());
-  expect((await row(page, 'build').first().boundingBox())!.y).toBeGreaterThan((await row(page, 'thread').last().boundingBox())!.y);
+  const side = phone() ? 'y' : 'x';
+  expect((await row(page, 'build').first().boundingBox())![side]).toBeGreaterThan((await row(page, 'thread').last().boundingBox())![side]);
   // Who's in that forum, without counting this page among them.
   await expect.poll(() => line.topics()).toContain(`here:${GAME}`);
   for (const who of ['a', 'b']) line.arrive(GAME, who);
@@ -323,8 +324,8 @@ test('the animation plays once, moves nothing when it ends, and isn’t there on
   await expect(row(page, 'thread').first()).toBeVisible();
   await expect(strip(page)).toHaveCount(0);
   await shoot(page, 'home-new-second-visit');
-  // Any time, from the bottom.
-  await page.getByRole('button', { name: 'What is Village?' }).click();
+  // Any time, from its links.
+  await (await homeLinks(page)).getByRole('button', { name: 'What is Village?' }).click();
   const what = page.getByRole('dialog', { name: 'What is Village?' });
   await expect(what.locator('[data-banner-card]')).toBeVisible();
   await shoot(page, 'home-new-what');
@@ -477,12 +478,19 @@ const countShifts = (page: Page) => page.evaluate(() => {
   new PerformanceObserver((list) => { for (const e of list.getEntries()) w.shifts += (e as unknown as { value: number }).value; }).observe({ type: 'layout-shift' });
 });
 
+/** Posts enough to scroll by 420 px: there's no footer under them any more. */
+async function longer() {
+  const w = await world();
+  w.rows.push(...[1, 2, 3].map((n) => post(800100 + n, `Another ${n}`, 'Some words.', 30, 'help')));
+  return w;
+}
+
 test('on a phone small gems and the search stay under the header, and nothing jumps', async ({ page }) => {
   test.skip(!phone(), 'phones only');
   const errors = watch(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await beenHere(page, ['ocarina-of-time']);
-  await stand(page, await world());
+  await stand(page, await longer());
   await page.goto(HOME);
   await expect(row(page, 'thread').first()).toBeVisible();
   const stage = page.locator('.find-stage:visible');
@@ -528,7 +536,7 @@ test('on a phone small gems and the search stay under the header, and nothing ju
 test('from the row that stays: any game in one tap, and the same search with what was typed', async ({ page }) => {
   test.skip(!phone(), 'phones only');
   await beenHere(page);
-  await stand(page, await world());
+  await stand(page, await longer());
   await page.goto(HOME);
   await expect(row(page, 'thread').first()).toBeVisible();
   const games = await page.locator('[data-game-tile]').count();
@@ -581,10 +589,10 @@ test('what a search finds in the row that stays ends above the keyboard, and the
   expect(await page.evaluate(() => Math.round(window.scrollY))).toBe(420);
 });
 
-test('on a computer nothing stays but the header', async ({ page }) => {
+test('on a computer nothing stays but the header and the small games at the left', async ({ page }) => {
   test.skip(phone(), 'computers only');
   await beenHere(page);
-  await stand(page, await world());
+  await stand(page, await longer());
   await page.goto(HOME);
   await expect(row(page, 'thread').first()).toBeVisible();
   await goTo(page, 420);

@@ -21,31 +21,29 @@ import { wordColor } from '@/lib/skins';
 
 // ------------------------------------------------------------------ The pictures
 
-/** How far below the screen a picture starts to load once the page has moved: about what a browser's own waiting allows. */
-const AHEAD = 1200;
+/** What a player does first, just before the page moves. The scroll itself is there for what moves it without them (a search's find). */
+const FIRST_MOVE = ['pointerdown', 'wheel', 'keydown', 'scroll'] as const;
+/** Heard first, whatever a part of the page does with it. Not the scroll: that would be every row's that slides sideways, not only the page's. */
+const early = (e: typeof FIRST_MOVE[number]) => e !== 'scroll';
 
 /**
  * A browser's own lazy pictures start from more than a screen away: 84 at once in a grid of 394. Here only the first rows' start with the
- * page, by a rule in globals.css (`data-pictures-wait`), so they never wait for a script. This starts the rest: at once what else is on
- * the screen, and, from the first scroll on, what's coming. Every picture's place is its tile's, so nothing moves as it arrives.
+ * page, by a rule in globals.css (`data-pictures-wait`), so they never wait for a script, and what else is on a big screen. From the first
+ * touch the rule is off for the whole grid and the browser's own waiting does the rest. Not tile by tile as they near: each picture coming
+ * to be as the page moved, a flick carried about half as far (2027-01-02). A picture's place is its tile's, so nothing moves.
  */
-function useNearPictures(list: Entry[]) {
+function useFirstPictures(list: Entry[]) {
   const box = useRef<HTMLUListElement>(null);
   useEffect(() => {
     const el = box.current;
-    if (!el) return;
-    let io: IntersectionObserver | undefined;
-    const watch = (ahead: number) => {
-      io?.disconnect();
-      const now = io = new IntersectionObserver((seen) => {
-        for (const s of seen) if (s.isIntersecting) { s.target.setAttribute('data-near', ''); now.unobserve(s.target); }
-      }, { rootMargin: `${ahead}px 0px` });
-      el.querySelectorAll(':scope > li:not([data-near])').forEach((li) => now.observe(li));
-    };
-    const moved = () => watch(AHEAD);
-    if (window.scrollY > 0) moved();
-    else { watch(0); window.addEventListener('scroll', moved, { once: true, passive: true }); }
-    return () => { io?.disconnect(); window.removeEventListener('scroll', moved); };
+    if (!el?.hasAttribute('data-pictures-wait')) return;
+    const io = new IntersectionObserver((seen) => { for (const s of seen) if (s.isIntersecting) s.target.setAttribute('data-near', ''); });
+    const stop = () => { io.disconnect(); for (const e of FIRST_MOVE) window.removeEventListener(e, start, early(e)); };
+    const start = () => { stop(); el.removeAttribute('data-pictures-wait'); };
+    if (window.scrollY > 0) { start(); return; }
+    el.querySelectorAll(':scope > li').forEach((li) => io.observe(li));
+    for (const e of FIRST_MOVE) window.addEventListener(e, start, { capture: early(e), passive: true });
+    return stop;
   }, [list]);
   return box;
 }
@@ -80,7 +78,7 @@ export function PictureGrid({ list, pictured, block, color, marks, note, waiting
   list: Entry[]; pictured: boolean; block: Block; color: string; marks: LetterStep[]; note?: (e: Entry) => string | undefined; waiting: Map<string, number>; onOpen: (e: Entry) => void;
 }) {
   const play = usePlay();
-  const box = useNearPictures(list);
+  const box = useFirstPictures(list);
   const starts = useMemo(() => new Map(marks.map((s) => [s.first, s.letter])), [marks]);
   return (
     <ul ref={box} data-picture-grid data-pictures-wait className="grid grid-cols-4 gap-x-1.5 gap-y-2 pt-1 sm:mt-3 sm:grid-cols-[repeat(auto-fill,minmax(5rem,1fr))] sm:gap-x-2.5 sm:gap-y-3">

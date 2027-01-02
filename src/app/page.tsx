@@ -2,20 +2,20 @@ import { cache, Suspense } from 'react';
 import type { Metadata } from 'next';
 import { listed, type Game } from '@/data/games';
 import { symbolFor } from '@/components/app/symbols';
-import { MostWanted } from '@/components/home/Asks';
 import { bannerCards } from '@/components/home/BannerParts';
 import { HomeBar } from '@/components/home/HomeBar';
 import { HomeEarly } from '@/components/home/HomeEarly';
 import { HomeFeed, type Built } from '@/components/home/HomeFeed';
 import { GemsRoom, HomeFind } from '@/components/home/HomeFind';
-import { HomeFooter } from '@/components/home/HomeFooter';
+import { HomeLinks } from '@/components/home/HomeLinks';
 import { HomeStrip, WhatIsVillage } from '@/components/home/HomeStrip';
-import { HomeTiles } from '@/components/home/HomeTiles';
+import { GamesColumn, HomeTiles } from '@/components/home/HomeTiles';
 import { getApp } from '@/lib/app-data';
 import { getGames } from '@/lib/games-data';
 import { entryCount, gemPeeksOf } from '@/lib/home';
 import { builtOf, entriesFound } from '@/lib/home-built';
 import { pinnedPosts, recentBuilds, waitingCounts } from '@/lib/home-data';
+import { makersOf } from '@/lib/made-by';
 import { withCovers } from '@/lib/pictures';
 
 // The front page (Build 37, docs/home.md, "The new home"): a plain header, find your game, and what's happening right now.
@@ -33,28 +33,28 @@ export default async function Home() {
         <HomeFind games={games} gems={<Suspense fallback={<GemsRoom count={games.length} />}><Gems games={games} /></Suspense>} />
         {/* Under the stage, so the header and the stage are one, and the games stay put when it folds away. */}
         <Suspense fallback={null}><Strip games={games} /></Suspense>
-        <div className="mx-auto w-full max-w-3xl px-4 sm:px-6">
+        <div className="home-wide mx-auto w-full max-w-3xl px-4 pb-10 sm:px-6">
+          <Suspense fallback={null}><Column games={games} /></Suspense>
           <Suspense fallback={null}><Now games={games} /></Suspense>
-          <MostWanted small />
         </div>
       </main>
-      <HomeFooter games={games}>
-        <Suspense fallback={null}><About games={games} /></Suspense>
-      </HomeFooter>
     </>
   );
 }
 
 const Strip = async ({ games }: { games: Game[] }) => <HomeStrip {...await bannerCards(games)} />;
+const Links = ({ games }: { games: Game[] }) => <HomeLinks makers={makersOf(games)}><Suspense fallback={null}><About games={games} /></Suspense></HomeLinks>;
 const About = async ({ games }: { games: Game[] }) => <WhatIsVillage {...await bannerCards(games)} />;
 
 /** Every game's app, read once for the gems and the feed. */
 const readApps = cache((games: Game[]) => Promise.all(games.map(async (game) => ({ game, pages: await getApp(game.id) }))));
 
-async function Gems({ games }: { games: Game[] }) {
+const readTiles = cache(async (games: Game[]) => {
   const [apps, waiting] = await Promise.all([readApps(games), waitingCounts(games.map((g) => g.id))]);
-  return <HomeTiles tiles={apps.map(({ game, pages }) => ({ game, peeks: gemPeeksOf(game, pages, symbolFor), live: { entries: entryCount(pages), waiting: waiting[game.id] ?? 0 } }))} />;
-}
+  return apps.map(({ game, pages }) => ({ game, peeks: gemPeeksOf(game, pages, symbolFor), live: { entries: entryCount(pages), waiting: waiting[game.id] ?? 0 } }));
+});
+const Gems = async ({ games }: { games: Game[] }) => <HomeTiles tiles={await readTiles(games)} />;
+const Column = async ({ games }: { games: Game[] }) => <GamesColumn tiles={(await readTiles(games)).map((t) => ({ ...t, peeks: t.peeks.slice(0, 1) }))} links={<Links games={games} />} />;
 
 async function Now({ games }: { games: Game[] }) {
   const [apps, builds, pins] = await Promise.all([readApps(games), recentBuilds(games.map((g) => g.id)), pinnedPosts()]);
@@ -71,5 +71,5 @@ async function Now({ games }: { games: Game[] }) {
       look: { image: line?.image ?? image, symbol, initials, color },
     };
   });
-  return <HomeFeed builds={fresh} pins={pins} />;
+  return <HomeFeed builds={fresh} pins={pins} links={<Links games={games} />} />;
 }

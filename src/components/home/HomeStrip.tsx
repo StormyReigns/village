@@ -9,7 +9,7 @@ import { BannerStage } from './BannerStage';
 import { HOME_PLAYED } from './HomeEarly';
 
 // The ghost becoming an entry, on the new home (Build 37, docs/home.md): one card, once, for a device's first visit, in a
-// short strip under the games that then rests there, finished, for the rest of that visit; and any time behind "What is Village?" at the bottom.
+// short strip under the games that then rests there, finished, for the rest of that visit; and any time behind "What is Village?" (HomeLinks.tsx).
 
 interface Cards { live: BannerCard[]; fallback: BannerCard[] }
 
@@ -49,7 +49,7 @@ export function WhatIsVillage({ live, fallback }: Cards) {
   const close = useCallback(() => setOpen(false), []);
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className="py-1.5 hover:underline">What is Village?</button>
+      <button type="button" onClick={() => setOpen(true)} className="hover:underline">What is Village?</button>
       {open && (
         <Sheet label="What is Village?" onClose={close}>
           <h2 className="font-display text-2xl">What is Village?</h2>
