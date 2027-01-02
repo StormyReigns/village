@@ -30,6 +30,8 @@ async function staff(page: Page, role: Role): Promise<Team> {
     const p = { id: ME, username: 'newcomer', display_name: 'Newcomer', is_founder: true, created_at: since };
     return json(r, r.request().headers().accept?.includes('vnd.pgrst.object') ? p : [p]);
   });
+  // The site's server asks the database who this is, and it knows no made-up Admin: what a real one is told off the live site.
+  if (role === 'admin') await page.route('**/api/pushes', (r) => json(r, { pushes: null }));
   await page.route(`${base}/rest/v1/profiles?*or=*`, (r) => json(r, [ANA]));
   await page.route(`${base}/rest/v1/staff_messages*`, (r) => json(r, []));
   const rpc = (name: string, answer: (a: Record<string, unknown>) => unknown) => page.route(`${base}/rest/v1/rpc/${name}*`, (r) => {

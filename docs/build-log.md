@@ -39,6 +39,7 @@ earlier builds are in git and in each spec.
 - **Fixed**: with words typed and "Whole game" picked, the room to type was 1 px on Fortune's Weave's Units, so the words couldn't be seen, and "In the app" above the results broke over three lines. The box shared its row with the
   route, and where it looks never gave any room back. At 320 px it was 28 px with nothing picked at all.
 - **Now** the search has the whole row while someone types in it or reads its results; the route or spoilers beside it step aside and come back when it's put away. 120 px or more for the words at 320, 375 and 430 px, in every skin.
+- **The route's chip** is one of what steps aside, on a phone only. It's back, naming the route, once the search is put away; meanwhile each find says which route it's on (`e2e/kept-filters.spec.ts`).
 - **Since when**: Build 63 on a Page with one Block, and Build 71 on every Page with a route, which put the route beside the search. Train L's switch (Build 87) only made it easier to see.
 - **Areas**: `PageSearch.tsx`; shared: `PageView.tsx` (the row's name), `globals.css` (`.find-row`); `e2e/page-search.spec.ts` (fails before the fix). **Migrations**: none. **Spec**: docs/app-design.md, "Page search".
 - **Open**: with the search put away on a 320 px screen, the route's chip still runs to the screen's edge, as before. The full suite hasn't been run.

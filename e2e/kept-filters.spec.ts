@@ -56,16 +56,25 @@ for (const [path, block, words, found] of [
   ['story', 'Story', 'Leda\'s Path', 'Leda\'s Path'],
   ['world', 'Foes', 'Borges', 'Borges'],
 ] as const) {
-  test(`a search on ${block} finds what's on another route, and says whose it is`, async ({ page }) => {
-    const errors = watch(page);
+  test(`a search on ${block} finds what's on another route, and says whose it is`, async ({ page }, info) => {
+    const errors = watch(page), phone = info.project.name !== 'desktop';
     await remember(page, 'cai');
     await page.goto(`/g/${FW}/${path}`);
+    await expect(chip(page)).toHaveCount(1);
+    await expect(chip(page)).toContainText('Flame Lord: Cai');
     // The Page's search looks at every route (Build 63): the find is there, marked, and the route stays as picked.
     const find = (await pageSearch(page, words)).locator('[data-find]').filter({ hasText: found }).first();
     await expect(find).toContainText(/Flame Lord: .+ only/);
     await fits(page);
     if (path === 'units') await shoot(page, 'kept-miss');
+    // On a phone the search has the whole row while it's in use (docs/app-design.md, "Page search"): nothing is left out unsaid, since each find says
+    // its route. On a computer the chip never leaves.
+    await expect(chip(page)).toHaveCount(phone ? 0 : 1);
+    await expect(find).toContainText(/Flame Lord: .+ only/);
+    await page.locator('main').click({ position: { x: 6, y: 600 } });
+    await expect(page.getByRole('region', { name: 'Search results' })).toHaveCount(0);
     await expect(chip(page)).toHaveCount(1);
+    await expect(chip(page)).toContainText('Flame Lord: Cai');
     expect(errors, 'console errors').toEqual([]);
   });
 }
