@@ -150,6 +150,21 @@ When this chat is long, hand over at a calm point (a train just landed, nothing 
 
 ## State on 2026-12-30 (takeover)
 
+- **2027-01-01, 8:15pm: train M is live** (main `9933820a`, one deploy, front page 200, `/api/pushes` 403 signed out; suite on
+  `517bc6b0` 1,537 passed, 6 failed from two tests brought up to date and passing on the built copy at `97c03f9f`): `audit-fixes-8`
+  (SQL 20270202 run by Matt, read back true), `speed-scripts`, `small-fixes-7`, `search-box-shrinks` (on a phone the search takes the
+  row while in use and the route's chip steps aside: the manager's call, told to Matt), `hold-near-controls`, `push-says-so` (an
+  independent review passed it; the Admin sees a line under Trouble when a phone alert is off), Build 91 slice 1 (a game's forum
+  list: 0 live lines signed out, 8 questions to 7; slice 2 is in `docs/builds.md`, not started), `strip-matches-bar`.
+  **No migration is open.** A third errors test was sent at 8:20pm: Matt to say whether Discord got it and whether the Staff room
+  shows no line under Trouble. **For Matt's iPhone:** hold the rank letter, a stat and a linked name on a profile; Pixel's strip
+  after fully closing the home-screen app; the search box with "Whole game" on Units.
+  **CLAUDE.md is behind in two sentences** (Tooltips: a long-press on a control inside a markable card is the My play menu;
+  Remembered filters: the chip steps aside while a phone's search is in use): the app blocks this chat from editing CLAUDE.md, the
+  wording is with Matt. **The crash at 6:13pm was the graphics driver** (`amdkmdag.sys`, a diagnosis chat read the logs; Matt has
+  parked its fixes): three chats, one heavy job at a time, browser runs of 2 workers and one file while others work, a train's
+  build and suite alone. Running: the long-list comparison (small-fixes-3's chat, alone). Also noted by the diagnosis: Windows
+  runs out of network ports most days (tests or dev servers not closing connections?), C: has 108 GB free, Docker has no memory cap.
 - **2027-01-01, about 6:50pm: the PC restarted by itself** while Matt was away, with five worker chats on light work (over the limit of
   three: the manager's miss) and possibly one build. Nothing committed was lost. The local database was started again. **Back to three
   chats, strictly.** Finished and waiting for train M: `audit-fixes-8` (2d88fa77; Matt ran its SQL, read back true), `speed-scripts`
