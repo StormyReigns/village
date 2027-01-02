@@ -55,6 +55,8 @@ const was = await state();
 for (const when of ['running it', 'running it again']) { const r = await run(mine); is(r && Object.entries(r).every(([k, v]) => v === true || k === 'forgotten_each_night'), `${when}: the readout says true on every line`, r); }
 is(await state() === was, 'it changes no report, notice or message');
 for (const f of files.filter((f) => f > mine)) await run(f);
+// B is trusted, so what B reports can wait out of sight (whose-report-hides-check.mjs has whose does).
+await q(`insert into public.level_marks (profile_id) values ('${B}')`);
 
 console.log('A visitor reports a message');
 const m = await say();

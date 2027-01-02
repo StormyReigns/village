@@ -38,7 +38,7 @@ export const VISITOR_REASONS: Choice[] = [
   { key: 'other', label: 'Something else' },
 ];
 export const isSerious = (key: unknown) => SERIOUS.some((r) => r.key === key);
-/** A message reported for one of these waits out of sight until staff decide. */
+/** A message reported for one of these waits out of sight until staff decide, when a villager we know reports it (20270202000000_whose_report_hides.sql). */
 export const holdsMessage = (key: unknown) => key === 'child' || key === 'private';
 /** Shown to whoever reports that someone may hurt themselves. Matt's to write, with the service it names (docs/staff.md, "Serious reports"). */
 export const HELP_LINE = 'If someone is in danger right now, call your local emergency number first. It’s faster than we are.';
@@ -46,7 +46,7 @@ export const reasonLabel = (key: unknown, person = false) => [...(person ? PERSO
 
 /** What happens to a serious report, said before it's sent. Null for the everyday ones. */
 export const seriousNote = (key: unknown, message = false) => (!isSerious(key) ? null
-  : `Only the people who run the village see this one, and it comes first.${message && holdsMessage(key) ? ' The message is hidden until they’ve read it.' : ''}`);
+  : `Only the people who run the village see this one, and it comes first.${message && holdsMessage(key) ? ' The message may be hidden until they’ve read it.' : ''}`);
 /** The thank-you where one tap sends the report. */
 export const reportThanks = (key: unknown) => (key === 'self_harm' ? `Thanks. It went straight to the people who run the village. ${HELP_LINE}`
   : isSerious(key) ? 'Thanks. It went straight to the people who run the village.' : 'Thanks. A moderator will take a look.');
