@@ -39,7 +39,7 @@ should be there within a few seconds. **To turn it off**, delete the webhook in 
   - "may not arrive": Discord is busy or can't be reached just now. Look again later.
 - **How it knows:** each time the Admin opens the Staff room, the site's server asks Discord about the link (a plain read, which posts nothing). So it's how things are now, not how the last message went, and it needs no table.
   Nothing shown, and still no message? Then the link works, and the message was held back ("How seldom") or Discord's own notifications are off.
-- **The link never leaves the server**: only what's wrong does (`/api/pushes`, which checks with the database that it's the Admin asking). Only the live site answers; a preview or this PC says nothing.
+- **The link never leaves the server**: only what's wrong does (`/api/pushes`, which checks with the database that it's the Admin asking). Anyone else is refused (403), on every copy of the site; only the live one asks Discord, and elsewhere the Admin is told nothing.
 - **Vercel's log says it too**, once for each server, when a link is missing.
 
 **Code:** `push-check.ts`, `/api/pushes`, `src/components/staff/PushCheck.tsx` · **Tests:** `push-check.test.ts`, `e2e/mods.spec.ts`

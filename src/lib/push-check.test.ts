@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { checkPush, pushLines, type PushTrouble } from './push-check.ts';
+import { checkPush, pushesFor, pushLines, type PushTrouble } from './push-check.ts';
 
 const TOKEN = 'a'.repeat(68), HOOK = `https://discord.com/api/webhooks/${'1'.repeat(18)}/${TOKEN}`;
 
@@ -19,6 +19,28 @@ test('one Discord refuses, and Discord out of reach', async () => {
   assert.equal(await checkPush(HOOK, answers(404)), 404);
   assert.equal(await checkPush(HOOK, answers(429)), 429);
   assert.equal(await checkPush(HOOK, (async () => { throw new Error(HOOK); }) as typeof fetch), 'away');
+});
+
+test('only the Admin is answered, by the database, and only the live site asks Discord', async () => {
+  let checked = 0;
+  const read: unknown[] = [], check = { errors: async () => { checked++; return 'off' as const; }, reports: async () => { checked++; return null; } };
+  /** The database as someone signed in, or not, sees it. */
+  const as = (id: string | null, profile: { is_founder: boolean } | null) => ({
+    auth: { getUser: async () => ({ data: { user: id ? { id } : null } }) },
+    from: (table: string) => ({ select: () => ({ eq: (_: string, of: string) => ({ maybeSingle: async () => { read.push([table, of]); return { data: profile }; } }) }) }),
+  }) as unknown as Parameters<typeof pushesFor>[0];
+  const no = { status: 403, pushes: null };
+  for (const live of [true, false]) {
+    assert.deepEqual(await pushesFor(null, live, check), no, 'no database');
+    assert.deepEqual(await pushesFor(as(null, null), live, check), no, 'signed out');
+    assert.deepEqual(await pushesFor(as('v1', { is_founder: false }), live, check), no, 'a villager, or an ArchMod');
+    assert.deepEqual(await pushesFor(as('v1', null), live, check), no, "a profile that couldn't be read");
+  }
+  assert.equal(checked, 0);
+  assert.deepEqual(read[0], ['profiles', 'v1'], 'their own row');
+  assert.deepEqual(await pushesFor(as('a1', { is_founder: true }), false, check), { status: 200, pushes: null });
+  assert.equal(checked, 0, 'not the live site: nothing is asked');
+  assert.deepEqual(await pushesFor(as('a1', { is_founder: true }), true, check), { status: 200, pushes: { errors: 'off', reports: null } });
 });
 
 test('a line for each that is wrong, none when both work, and never the link', () => {

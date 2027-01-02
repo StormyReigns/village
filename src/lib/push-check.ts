@@ -1,3 +1,4 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { checkWebhook } from './discord.ts';
 
 // Whether the phone alerts can reach Discord (docs/errors.md, "Is it working?"): one for errors, one for serious reports. Both are silent when
@@ -18,6 +19,17 @@ export async function checkPush(hook: string | undefined, ask: typeof fetch = fe
     await r.body?.cancel().catch(() => {});
     return r.ok ? null : r.status;
   } catch { return 'away'; }
+}
+
+/** What /api/pushes answers. Who's asking is the database's word, as in may_appoint: the channels are the Admin's own, so nobody else is told. `live`: only
+ *  the live site has the links, so anywhere else there's nothing to say, even to the Admin. */
+export async function pushesFor(db: Pick<SupabaseClient, 'auth' | 'from'> | null, live: boolean, check: { errors: () => Promise<PushTrouble | null>; reports: () => Promise<PushTrouble | null> }): Promise<{ status: 200 | 403; pushes: Pushes | null }> {
+  const { data: { user } } = await db?.auth.getUser() ?? { data: { user: null } };
+  const { data: me } = user ? await db!.from('profiles').select('is_founder').eq('id', user.id).maybeSingle() : { data: null };
+  if (me?.is_founder !== true) return { status: 403, pushes: null };
+  if (!live) return { status: 200, pushes: null };
+  const [errors, reports] = await Promise.all([check.errors(), check.reports()]);
+  return { status: 200, pushes: { errors, reports } };
 }
 
 const WHY = (t: PushTrouble, name: string) => (t === 'off' ? `are off: the site has no Discord link (${name})`

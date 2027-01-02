@@ -401,7 +401,7 @@ test('the Admin is told when phone alerts aren’t working, and why; nothing whi
   expect(errors).toEqual([]);
 });
 
-test('an ArchMod isn’t told about phone alerts, and only the live site says anything', async ({ page }) => {
+test('an ArchMod’s page doesn’t ask about phone alerts', async ({ page }) => {
   const asked: string[] = [];
   page.on('request', (r) => { if (r.url().includes('/api/pushes')) asked.push(r.url()); });
   await staff(page, 'archmod');
@@ -410,7 +410,15 @@ test('an ArchMod isn’t told about phone alerts, and only the live site says an
   await expect(team(page)).toBeVisible();
   await page.waitForTimeout(500);
   expect(asked).toEqual([]);
-  expect(await (await page.request.get('/api/pushes')).json()).toEqual({ pushes: null });
+});
+
+test('whether phone alerts work is told to nobody else: signed out and a villager are refused', async ({ page }) => {
+  const ask = async () => { const r = await page.request.get('/api/pushes'); return [r.status(), r.headers()['cache-control'], await r.json()]; };
+  const refused = [403, 'no-store', { pushes: null }];
+  expect(await ask()).toEqual(refused);
+  // The cookie of a made-up sign-in, which the database refuses: with one it takes, push-check.test.ts.
+  await staff(page, 'none');
+  expect(await ask()).toEqual(refused);
 });
 
 test('someone who only started a game isn’t in the Staff room', async ({ page }) => {
