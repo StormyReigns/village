@@ -32,6 +32,9 @@ export function holdsOf(m: { body: string; pictures: number; poll: boolean }, ho
   return [...(m.poll ? [{ kind: 'poll' } as const] : []), ...placed, ...attached, ...cards.values(), ...videos];
 }
 
+/** The same for a message in an entry's chat, which is on the front page for its poll or its picture: that's the one drawn. */
+export const chatHolds = (holds: Hold[]): Hold[] => { const at = holds.findIndex((h) => h.kind === 'poll' || h.kind === 'picture'); return at < 0 ? [] : [holds[at], ...holds.filter((_, i) => i !== at)]; };
+
 /** What the rest of it is called, when one thing is drawn and there's more: null when there isn't. Cards don't count: the words name them. */
 export function restOf(holds: Hold[]): string | null {
   const shown = holds.slice(0, 1).concat(holds.slice(1).filter((h) => h.kind !== 'card'));

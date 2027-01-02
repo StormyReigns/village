@@ -30,6 +30,8 @@ import { PostHolds } from './PostHolds';
 import { sayVideos, wordsBeside } from '@/lib/post-holds';
 import { signedOut } from '@/components/asked';
 import { PostState } from '@/components/forum/PostVotes';
+import { EntryHead } from './EntryHead';
+import { useEntryChats } from './useEntryChats';
 import { useFeed, type Batch } from './useFeed';
 import { useBuildChats, useFeedPosts, type Inside } from './useFeedPosts';
 
@@ -52,13 +54,14 @@ export function HomeFeed({ builds, pins = [], links }: { builds: Built[]; pins?:
   const asPlayer = useViewAsSetting() !== 'self';
   const { yours, ready } = useYourGames();
   const { posts, state } = usePosts('games', 'feed', true, asPlayer);
+  const { chats: entryChats, ready: chatsIn } = useEntryChats(asPlayer);
   // Which games are yours, what's being said and the replies are settled first (in the browser), so rows don't change
   // places or grow under a finger.
   // Signed out it all comes in one answer, so what this device kept isn't shown first.
-  const known = ready && (state !== 'loading' || (posts.length > 0 && !signedOut()));
+  const known = ready && chatsIn && (state !== 'loading' || (posts.length > 0 && !signedOut()));
   const mine = useMemo(() => yours.map((g) => g.id), [yours]), games = useMemo(() => listed(all), [all]);
   const ids = useMemo(() => games.map((g) => g.id), [games]);
-  const { settled: dealt, first: rows, batches, quiet, over, failed, more } = useFeed({ posts, known, whole: state !== 'loading', pins, mine, games: ids, asPlayer });
+  const { settled: dealt, first: rows, batches, quiet, over, failed, more } = useFeed({ posts, chats: entryChats, known, whole: state !== 'loading', pins, mine, games: ids, asPlayer });
   const strip = useMemo(() => (known ? homeBuilds(builds, mine, ids, rows.length) : []), [known, builds, mine, ids, rows.length]);
   const wide = useWide();
   const { inside, ready: read } = useFeedPosts(rows, asPlayer);
@@ -133,7 +136,7 @@ function FeedEnd({ over, failed, more, none }: { over: boolean; failed: boolean;
   // Watched afresh after each lot, so one that's too short to reach past the screen brings the next.
   useEffect(() => {
     if (over || failed || !end.current) return;
-    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) more(); }, { rootMargin: `0px 0px ${AHEAD_PX}px` });
+    const io = new IntersectionObserver((seen) => { if (seen.at(-1)!.isIntersecting) more(); }, { rootMargin: `0px 0px ${AHEAD_PX}px` });
     io.observe(end.current);
     return () => io.disconnect();
   }, [over, failed, more]);
@@ -157,28 +160,31 @@ const wordsOf = (p: Post, hold: Inside['hold']) => sayVideos(withoutOwnLinks(pla
  * A conversation, read as one (Build 45): where it lives and who's talking, its title, the latest things said in it as the
  * chat shows them, the newest at the bottom, and a box to answer in. The box is the way into the chat, at its newest
  * message with the keyboard up; the rest of the card opens it where docs/forums.md, "Reading", says. `leads`: the busiest,
- * a little larger, with more said. What the post holds is drawn under its title in every card (PostHolds.tsx).
+ * a little larger, with more said. What the post holds is drawn under its title in every card (PostHolds.tsx). An entry's own
+ * chat (Build 93) is the same card, named after the entry with its picture, and starts at the poll or picture it's here for.
  */
 function ChatCard({ post: p, game, gameId, me, inside, leads }: { post: Post; game: string; gameId: string; me: string | null | undefined; inside?: Inside; leads: boolean }) {
   const place = gamePlace(gameId), here = useHereLine(place);
   // Nothing inside a spoiler post shows here.
   const held = p.spoiler ? undefined : inside, { hold, said = [], people = [] } = held ?? {};
   const words = p.spoiler ? 'Spoilers inside' : wordsOf(p, hold);
-  const talk = [...(words ? [{ id: p.id, author: p.author, createdAt: p.at, line: words }] : []), ...said].slice(-messagesShown(leads, people.length, Boolean(hold)));
+  const talk = [...(words && !p.entry ? [{ id: p.id, author: p.author, createdAt: p.at, line: words }] : []), ...said].slice(-messagesShown(leads, people.length, Boolean(hold)));
   const title = <h3 className={'break-words font-display leading-tight ' + (leads ? 'text-lg' : 'text-base')}><Link href={forumHref(p.place, { chat: p.thread })} className={cover}>{p.title}</Link></h3>;
+  const say = p.entry && (words || (hold?.kind === 'poll' ? 'A poll in the chat' : 'A picture in the chat'));
+  const holds = forumHref(p.place, { chat: p.thread, ...(p.entry && { msg: p.id }) });
   return (
-    <li data-feed-row="thread" data-leads={leads ? '' : undefined} className={'surface relative rounded-2xl hover:ring-1 hover:ring-ink ' + (leads ? 'p-4' : 'p-3.5')}>
+    <li data-feed-row="thread" data-entry-chat={p.entry ? '' : undefined} data-leads={leads ? '' : undefined} className={'surface relative rounded-2xl hover:ring-1 hover:ring-ink ' + (leads ? 'p-4' : 'p-3.5')}>
       <p className="mb-1 flex h-5 items-center gap-2 text-xs text-muted">
-        <span className="min-w-0 truncate font-bold">{whereSaid(p.place, game, p.topic).join(' › ')}</span>
+        <span className="min-w-0 truncate font-bold">{(p.entry ? [game, p.entry.page] : whereSaid(p.place, game, p.topic)).join(' › ')}</span>
         {here && <span data-here-now className="shrink-0 font-bold text-leaf">{here}</span>}
         <span className="ml-auto flex shrink-0 items-center gap-1.5">
           <LiveDot at={p.lastAt} />
           {people.length ? <Talking people={people} /> : <time dateTime={p.lastAt}>{ago(p.lastAt)}</time>}
         </span>
       </p>
-      {(talk.length > 0 || hold) && title}
-      {held && <PostHolds inside={held} title={p.title} href={forumHref(p.place, { chat: p.thread })} />}
-      {(talk.length > 0 || !hold) && <ul aria-label="Latest messages" className="mt-2 grid grid-cols-1 gap-1">
+      {say ? <EntryHead at={{ game: gameId, key: p.thread }} known={held?.entry} title={title} say={say} /> : (talk.length > 0 || hold) && title}
+      {held && <PostHolds inside={held} title={say ?? p.title} href={holds} />}
+      {(talk.length > 0 || (!hold && !say)) && <ul aria-label="Latest messages" className="mt-2 grid grid-cols-1 gap-1">
         {talk.map((m, i) => (
           <Bubble key={m.id} who={m.author} own={m.author.id === me} place={place} grouped={carriesOn(talk[i - 1], m)} href={m.id === p.id ? undefined : forumHref(p.place, { chat: p.thread, msg: m.id })}>
             {/* The newest has room; the ones before it are a line each in the smaller cards. */}

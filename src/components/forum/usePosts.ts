@@ -3,10 +3,11 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { asked, askedFront, signedOut } from '@/components/asked';
 import { ranksReady } from '@/components/BuilderName';
+import type { EntryChat } from '@/lib/front';
 import { browserClient } from '@/lib/supabase/browser';
 import { onWhose } from '@/lib/whose';
 import { avatarOf } from '@/lib/avatar';
-import { isPostThread, placeOf, type CameName, type Place } from '@/lib/chat-data';
+import { gamePlace, isPostThread, placeOf, type CameName, type Place } from '@/lib/chat-data';
 import { FIRST_TOPICS, pinnedFirst, RISING_DAYS, splitPost } from '@/lib/forum';
 import { catchUp, onReturn } from '@/lib/catch-up';
 import { ASKED_S } from '@/lib/asked';
@@ -35,6 +36,8 @@ export interface Post {
   answered?: boolean;
   /** An opinion post's votes, its split hidden until you've voted or enough people have. */
   votes?: VoteCount;
+  /** Not a post but an entry's own chat, on the front page for the poll or picture in it, which is `id` (Build 93). `title` is the entry's name. */
+  entry?: { page: string; keys: string[] };
 }
 export interface TopicChoice { id: string | null; key: string; name: string }
 
@@ -69,6 +72,12 @@ function toPosts(rows: Answer['posts'], votes: Map<number, VoteCount> | null): P
 }
 /** The posts in an answer that came from the site itself (src/lib/front-answer.ts). */
 export function postsIn(list: unknown): Post[] { const { posts, names } = list as Answer; learnNames(names); return toPosts(posts, null); }
+
+/** An entry's chat, as the front page's list has it among the posts. */
+export const chatAsPost = (c: EntryChat): Post => ({
+  id: c.id, thread: `card:${c.card}`, place: gamePlace(c.game_id), topic: null, title: c.name, rest: c.body, spoiler: false, author: person(c.author),
+  replies: c.replies, reactions: 0, at: c.created_at, lastAt: c.last_at, lastBy: c.replies ? c.last_by ?? 'villager' : null, entry: { page: c.page, keys: c.keys },
+});
 
 /** Whose posts: a place's, or the ones people have spoken in lately, in every game ('games') or every forum ('everywhere'). 'elsewhere': the
  *  ones people are answering in every game and the site forum, for under a quiet forum. */
