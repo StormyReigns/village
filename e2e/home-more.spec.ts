@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
 import { dress, forumList, GAME, message, post, stand, world, type World } from './forum-world';
 import { fakeSignIn, json, supabaseUrl, watch } from './helpers';
 import { frontPart } from '../src/lib/front';
@@ -133,12 +133,41 @@ test('a wide screen keeps the games at the left and Just built at the right; any
   expect(left.x + left.width).toBeLessThanOrEqual(mid.x);
   expect(right.x).toBeGreaterThanOrEqual(mid.x + mid.width);
   for (const c of [left, right]) { expect(c.y).toBeGreaterThan(52); expect(c.y + c.height).toBeLessThanOrEqual(tall); }
-  await expect(column.getByRole('link').first()).toHaveAttribute('href', `/g/${GAME}`);
-  await expect(column.getByRole('link').last()).toHaveAttribute('href', '/start');
+  const games = column.getByRole('navigation', { name: 'Games' });
+  await expect(games.getByRole('link').first()).toHaveAttribute('href', `/g/${GAME}`);
+  await expect(games.getByRole('link').last()).toHaveAttribute('href', '/start');
   await page.setViewportSize({ width: 1180, height: 800 });
   await expect(column).toBeHidden();
   await expect(built).toHaveAttribute('data-built', 'among');
   await among();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  expect(errors).toEqual([]);
+});
+
+test('Most wanted and the links are reached without the end: among the posts, or beside them on a wide screen', async ({ page }) => {
+  const errors = watch(page), w = await busy(30);
+  await beenHere(page);
+  await stand(page, w);
+  await shared(page, w);
+  await page.route(/\/api\/asked\/wanted/, (r) => json(r, [{ name: 'Elden Ring', name_key: 'eldenring', asks: 7 }, { name: 'Silksong', name_key: 'silksong', asks: 4 }]));
+  await page.goto('/');
+  const wanted = page.getByRole('region', { name: 'Most wanted' }), links = page.getByRole('navigation', { name: 'More of the village' }).locator('visible=true');
+  await expect(wanted.getByRole('link', { name: 'Start Elden Ring' })).toBeAttached();
+  await expect(page.locator('footer')).toHaveCount(0);
+  const top = async (of: Locator) => (await of.boundingBox())!.y;
+  if (phone()) {
+    await expect(links).toHaveCount(1);
+    expect(await top(wanted)).toBeGreaterThan(await top(cards(page).nth(FEED.rows - 1)));
+    expect(await top(links)).toBeGreaterThan(await top(wanted));
+    await wanted.scrollIntoViewIfNeeded();
+  } else await down(page, async () => page.evaluate(() => window.scrollY > 1500));
+  // More posts come after them, so neither waits for an end.
+  await expect(async () => expect(await cards(page).count()).toBeGreaterThan(FEED.rows)).toPass();
+  if (phone()) expect(await top(cards(page).nth(FEED.rows))).toBeGreaterThan(await top(links));
+  await expect(wanted).toBeInViewport({ ratio: 0.9 });
+  if (!phone()) await expect(links).toBeInViewport({ ratio: 0.9 });
+  await shoot(page, 'home-more-wanted');
+  await links.getByRole('button', { name: 'Credits' }).click();
+  await expect(page.getByRole('dialog', { name: 'Credits' })).toContainText('CC BY-SA');
   expect(errors).toEqual([]);
 });

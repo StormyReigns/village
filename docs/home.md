@@ -111,9 +111,11 @@ and the build animation came from it.
   the stage (2026-12-30; under the bar before, which now runs into the stage, and the games moved when it folded) on a device's first visit to this home. One card (about 12 seconds), which then
   rests there, finished, for the rest of that visit. It's gone the next time, also if they left halfway (`village:home-played`). It used to fold away as it ended, which moved
   every conversation under it up 144 px, out from under a finger (2026-12-31). Reduced motion: the finished card, for
-  that visit. Any time: "What is Village?" at the bottom.
-- **The footer** links the forums, Village talk, the village's Builders page (`/builders`, 2027-01-01: nothing led to it once the old home was gone), "What is Village?" and Report a concern.
-- **Most wanted** is under the feed, smaller.
+  that visit. Any time: "What is Village?" among the links.
+- **What was at the bottom** (Build 92, pictures 20, option A): there's no footer, since the posts keep going. **Most wanted** is a card after the first eight posts, or under Just built on a wide screen. Its
+  "Start it" isn't yellow: always in sight, three would be the loudest thing on the page. **The links** (`HomeLinks.tsx`: Village talk, the village's Builders page, "What is Village?", Report a concern, Credits) are under it, or under the
+  games in a wide screen's left column. The forums aren't among them: the chat bubble is in the header. **Credits** opens the small print: the license, Twemoji, who made each game.
+  A wide page too short to scroll past the big gems shows the left column at its end.
 - **Left out**: the diagonal banner with its line, "Start building" and the video card; the Try chips; the Market Day countdown;
   Just built as its own section; Built by the village and the Founding Builder spots;
   "Know a game? Help build its app"; the creators' videos and Discord lines.

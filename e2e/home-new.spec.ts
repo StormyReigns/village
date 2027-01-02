@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { at, GAME, NAME, message, post, stand, world } from './forum-world';
-import { fakeSignIn, json, shoot, supabaseUrl, watch } from './helpers';
+import { fakeSignIn, homeLinks, json, shoot, supabaseUrl, watch } from './helpers';
 import { LiveLine } from './live-line';
 import { PACE } from '../src/lib/banner-pace';
 
@@ -324,8 +324,8 @@ test('the animation plays once, moves nothing when it ends, and isn’t there on
   await expect(row(page, 'thread').first()).toBeVisible();
   await expect(strip(page)).toHaveCount(0);
   await shoot(page, 'home-new-second-visit');
-  // Any time, from the bottom.
-  await page.getByRole('button', { name: 'What is Village?' }).click();
+  // Any time, from its links.
+  await (await homeLinks(page)).getByRole('button', { name: 'What is Village?' }).click();
   const what = page.getByRole('dialog', { name: 'What is Village?' });
   await expect(what.locator('[data-banner-card]')).toBeVisible();
   await shoot(page, 'home-new-what');

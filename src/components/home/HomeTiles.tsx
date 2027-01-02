@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Game } from '@/data/games';
 import type { GameLive, Peek } from '@/lib/home';
 import { ScrollRow } from '@/components/ScrollRow';
@@ -75,27 +75,35 @@ export function HomeTiles({ tiles }: { tiles: Tile[] }) {
   );
 }
 
-/** A game's room in the column, and what's above and under its games: the header, and "All games" with "Your game next?". */
-const ROW_PX = 62, ROOM_PX = 100 + 62 + 48;
+/** A game's room in the column, and what's above and under its games: the header, and "Your game next?", "All games" and the links. */
+const ROW_PX = 62, ROOM_PX = 100 + 62 + 48 + 130;
 
 /** On a wide screen, the games again, small, at the left of the conversations once the big ones have scrolled away (Build 92, docs/home.md, "On a
- *  wide screen"): as many as fit, then "All games", which opens the rest in the same place. */
-export function GamesColumn({ tiles }: { tiles: Tile[] }) {
+ *  wide screen"): as many as fit, then "All games", which opens the rest in the same place. `links`: what
+ *  a footer would have, under them. */
+export function GamesColumn({ tiles, links }: { tiles: Tile[]; links?: ReactNode }) {
   const { ordered, last } = useOrdered(tiles);
   const [fit, setFit] = useState(tiles.length), [all, setAll] = useState(false), [past, setPast] = useState(false);
+  const foot = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     const size = () => setFit(Math.max(3, Math.floor((window.innerHeight - ROOM_PX) / ROW_PX)));
     size();
     window.addEventListener('resize', size);
     // Everything lower than the header counts as seen, so one long jump can't be missed.
-    const stage = document.querySelector('.find-stage'), io = new IntersectionObserver(([e]) => setPast(!e.isIntersecting), { rootMargin: '-100px 0px 99999px' });
+    const stage = document.querySelector('.find-stage');
+    // A page too short to scroll that far shows them at its end, since the links are nowhere else.
+    let gone = false, ended = false;
+    const io = new IntersectionObserver(([e]) => { gone = !e.isIntersecting; setPast(gone || ended); }, { rootMargin: '-100px 0px 99999px' });
+    const end = new IntersectionObserver(([e]) => { ended = e.isIntersecting; setPast(gone || ended); });
     if (stage) io.observe(stage);
-    return () => { window.removeEventListener('resize', size); io.disconnect(); };
+    if (foot.current) end.observe(foot.current);
+    return () => { window.removeEventListener('resize', size); io.disconnect(); end.disconnect(); };
   }, []);
   const cut = !all && ordered.length > fit;
   return (
     <div className="home-left">
-      <nav aria-label="Games" data-games-column inert={!past} className={'home-side games-column' + (past ? ' games-past' : '')}>
+      <div data-games-column inert={!past} className={'home-side games-column' + (past ? ' games-past' : '')}>
+      <nav aria-label="Games">
         <ul>
           {ordered.slice(0, cut ? fit : undefined).map((t) => (
             <li key={t.game.id}><PinnedGem game={t.game} peek={t.peeks[0]} back={t.game.id === last} line={t.game.id === last ? 'Continue' : `${t.live.entries.toLocaleString('en-US')} ${t.live.entries === 1 ? 'entry' : 'entries'}`} /></li>
@@ -104,6 +112,9 @@ export function GamesColumn({ tiles }: { tiles: Tile[] }) {
         </ul>
         {cut && <button type="button" onClick={() => setAll(true)} className="btn-quiet mt-1 rounded-full px-4 py-2 text-sm font-bold">All {ordered.length} games</button>}
       </nav>
+      {links}
+      </div>
+      <span ref={foot} aria-hidden="true" className="absolute bottom-0 h-px w-px" />
     </div>
   );
 }

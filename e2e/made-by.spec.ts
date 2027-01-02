@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { watch, shoot } from './helpers';
+import { homeLinks, watch, shoot } from './helpers';
 
 // Who made each game (docs/games.md, "Who made it"): the line at the foot of a game's pages and the front page, and its box.
 const FW = "Fortune's Weave is made by Intelligent Systems, published by Nintendo.";
@@ -14,7 +14,8 @@ test("a game's home, its Builders page and the front page say who made it", asyn
   await page.goto('/g/ocarina-of-time');
   await expect(page.locator('[data-made-by]')).toContainText('Ocarina of Time is published by Nintendo. Village');
   await page.goto('/');
-  await expect(page.locator('footer').last()).toContainText(`CC BY 4.0. ${FW} Ocarina of Time is published by Nintendo. Village is an unofficial fan project`);
+  await (await homeLinks(page)).getByRole('button', { name: 'Credits' }).click();
+  await expect(page.getByRole('dialog', { name: 'Credits' })).toContainText(`${FW} Ocarina of Time is published by Nintendo. Village is an unofficial fan project`);
   expect(errors, 'console errors').toEqual([]);
 });
 

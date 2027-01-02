@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useRef, useSyncExternalStore, type ReactNode } from 'react';
 import Link from 'next/link';
 import { ArrowRight, EyeOff, MessageCircle, MessageCirclePlus, Send, SmilePlus } from 'lucide-react';
 import { ago, carriesOn } from '@/app/g/[game]/workshop/chat/bits';
@@ -24,6 +24,7 @@ import { ownHosts, withoutOwnLinks } from '@/lib/links';
 import { plainRefs } from '@/lib/refs';
 import type { PieceLook } from '@/lib/home';
 import { FEED, homeBuilds, messagesShown } from '@/lib/home-feed';
+import { MostWanted } from './Asks';
 import { PeekPiece } from './Square';
 import { PostHolds } from './PostHolds';
 import { sayVideos, wordsBeside } from '@/lib/post-holds';
@@ -43,8 +44,9 @@ const useWide = () => useSyncExternalStore(onWide, () => window.matchMedia(WIDE)
 /** "What's happening" on the new home (Builds 37, 37b, 45 and 92, docs/home.md): conversations, each showing its latest words and a box to
  *  answer in, the busiest leading, more of them as the reader nears the end; and, smaller, what was just built: beside them on a wide screen, among
  *  them elsewhere. Which and in what order: src/lib/home-feed.ts.
- *  When it's quiet there's a way in to ask something, so it's never blank. */
-export function HomeFeed({ builds, pins = [] }: { builds: Built[]; pins?: number[] }) {
+ *  When it's quiet there's a way in to ask something, so it's never blank. Most wanted goes under Just built on a wide screen, and elsewhere after the
+ *  first lot, with `links`, what a footer would have (HomeLinks.tsx), under it. */
+export function HomeFeed({ builds, pins = [], links }: { builds: Built[]; pins?: number[]; links?: ReactNode }) {
   const all = useGames(), me = useMyId();
   // Only staff are given the made-up villagers' words: a moderator seeing the site as someone else isn't shown them.
   const asPlayer = useViewAsSetting() !== 'self';
@@ -72,7 +74,7 @@ export function HomeFeed({ builds, pins = [] }: { builds: Built[]; pins?: number
     return <ChatCard key={p.thread} post={p} game={name(gameId)} gameId={gameId} me={me} inside={held} leads={leads} />;
   };
   const built = strip.length > 0 && (
-    <section aria-labelledby="built" className={wide ? 'home-side' : 'my-1.5'} data-built={wide ? 'side' : 'among'}>
+    <section aria-labelledby="built" className={wide ? undefined : 'my-1.5'} data-built={wide ? 'side' : 'among'}>
       <h3 id="built" className="mb-1.5 text-sm font-bold text-muted">Just built</h3>
       {wide ? <ul className="grid gap-2">{strip.map((b) => <BuiltCard key={b.id} built={b} chat={chats.get(b.id) ?? 0} />)}</ul> : (
         <ScrollRow label="Just built">
@@ -94,6 +96,8 @@ export function HomeFeed({ builds, pins = [] }: { builds: Built[]; pins?: number
             {rows.slice(0, FEED.builtAfter).map((p, i) => card(p, inside.get(p.thread), i === 0))}
             {!wide && built && <li className="min-w-0">{built}</li>}
             {rows.slice(FEED.builtAfter).map((p) => card(p, inside.get(p.thread)))}
+            {!wide && <li className="empty:hidden"><MostWanted /></li>}
+            {!wide && links && <li>{links}</li>}
             {batches.map((b) => <More key={b.posts[0]?.thread ?? 'gone'} batch={b} asPlayer={asPlayer} card={card} />)}
           </ul>
           {asks.length > 0 && (
@@ -107,7 +111,7 @@ export function HomeFeed({ builds, pins = [] }: { builds: Built[]; pins?: number
             </div>
           )}
           <FeedEnd over={over} failed={failed} more={more} none={!rows.length} />
-          {wide && built && <div className="home-right">{built}</div>}
+          {wide && <div className="home-right"><div className="home-side">{built}<MostWanted beside /></div></div>}
         </>
       )}
     </section>
