@@ -19,6 +19,8 @@ https://claude.ai/artifact/NnqXsrFs1RvDXrG3q6t9Ji, board 3, option A.
 
 ## Build 92: the front page is where you discover (Matt's picks 1C and 2B, pictures 19)
 
+**State, 2027-01-02:** built on `build-92-front-discovers` with pictures 20's option A, not merged. What was measured and what's open: `docs/build-log.md`.
+
 **Matt, 2027-01-01:** "It seems like the home page could take a lot more forum posts." "On the home page, desktop, I'm not aiming
 to fill the page, however it feels like we're just wasting space. One thought is, with scrolling on the app we keep game
 visibility at the top, maybe we can have it shift to the left of the forum content?" And on his pick: "2b: this should feel like

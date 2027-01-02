@@ -2,6 +2,8 @@
 // screen, CPU slowed 4x, a 4G line): how long the reader looks at an end with nothing after it, frames dropped while more arrive, and what moved.
 // The posts are made up here, each lot holding one picture, one poll and words, and answered as the site answers someone signed out.
 //   node scripts/test-site.mjs 3202, then: PERF_URL=http://localhost:3202 node scripts/perf-feed-more.mjs
+// whileArrivingPct beside otherwisePct says whether more arriving costs anything scrolling alone doesn't.
+// Reddit's home page answers it with "Prove your humanity" (2027-01-02), and that's respected: no numbers from there.
 //   PERF_FEED=https://… PERF_CARD='css of one card'  the same flicks down another site's feed, signed out, one visit, nothing stood in
 import { chromium, devices } from '@playwright/test';
 import { onlyLocal } from './local/only-local.mjs';
@@ -74,15 +76,15 @@ async function run() {
   }
   const r = await page.evaluate((s) => ({ ...window.__p, cards: document.querySelectorAll(s).length, down: Math.round(scrollY) }), CARD);
   await ctx.close();
-  let dropped = 0, near = 0, worst = 0;
+  let dropped = 0, near = 0, nearAll = 0, worst = 0;
   for (let i = 1; i < r.frames.length; i++) {
     const gap = r.frames[i] - r.frames[i - 1], lost = gap > 25 ? Math.round(gap / 16.7) - 1 : 0;
     worst = Math.max(worst, gap);
     dropped += lost;
     // Within a quarter of a second of more being drawn.
-    if (r.arrivals.some((t) => Math.abs(t - r.frames[i]) < 250)) near += lost;
+    if (r.arrivals.some((t) => Math.abs(t - r.frames[i]) < 250)) { near += lost; nearAll += lost + 1; }
   }
-  return { down: r.down, cards: r.cards, arrivals: r.arrivals.length, blankMs: Math.round(r.blank), droppedPct: +((100 * dropped) / (r.frames.length + dropped)).toFixed(1), droppedPerArrival: +(near / (r.arrivals.length || 1)).toFixed(1), worstFrame: Math.round(worst), longTasks: r.tasks.length, shift: +r.shift.toFixed(3) };
+  return { down: r.down, cards: r.cards, arrivals: r.arrivals.length, blankMs: Math.round(r.blank), droppedPct: +((100 * dropped) / (r.frames.length + dropped)).toFixed(1), droppedPerArrival: +(near / (r.arrivals.length || 1)).toFixed(1), whileArrivingPct: +((100 * near) / (nearAll || 1)).toFixed(1), otherwisePct: +((100 * (dropped - near)) / (r.frames.length + dropped - nearAll || 1)).toFixed(1), worstFrame: Math.round(worst), longTasks: r.tasks.length, shift: +r.shift.toFixed(3) };
 }
 for (let i = 0; i < RUNS; i++) console.log(JSON.stringify(await run()));
 await browser.close();

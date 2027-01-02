@@ -11,7 +11,8 @@ earlier builds are in git and in each spec.
 - **Takes away**: the Just built strip under the posts, "More in the forums", the footer and its "Forums" link, and the yellow on Most wanted's "Start it".
 - **Signed out** it still asks the database nothing: later posts are shared answers, a minute old at most.
 - **Areas**: `HomeFeed`, `HomeTiles`, `useFeed`, `HomeLinks`, `Asks`, `front-answer.ts`, `/api/asked/front`; shared: `globals.css`, `asked.ts`, `usePosts.ts`, `GameGem.tsx`. **Migrations**: none. **Specs**: docs/home.md, docs/database-use.md. **Tests**: new `home-more.spec.ts`; new `scripts/perf-feed-more.mjs`.
-- **Open**: PERF-PENDING
+- **Measured** (a built copy, Pixel 7 screen slowed 4x, 4G, 72 made-up posts flicked through, 9 runs): nothing moves (layout shift 0). A bare end is in sight for 0 to 0.3 s in all, over the whole way down. Each lot costs 2 to 5 dropped frames as it arrives; 9 to 15% of frames drop around an arrival, 0 to 6% otherwise (6 runs). The longest single frame was 133 ms, 83 or less in 8 of the 9.
+- **Open**: nothing to compare that with. Reddit's home page answers the speed check with "Prove your humanity", and that wasn't got round, so "not worse than Reddit" is neither shown nor ruled out. The full suite hasn't run on this.
 
 ## 2027-01-01: The strip behind the clock and the bar under it are one color (strip-matches-bar)
 
