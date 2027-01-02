@@ -3,6 +3,23 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2027-01-02: A long list scrolls smoothly again, and a flick goes further (grid-stops-waiting)
+
+- **Seen**: scrolling 394 pictures on a slowed phone dropped more frames than it had. Two causes, both ours.
+- **The big one, live since train M (search-box-shrinks)**: the rule that gives a Page's search the whole row on a phone asked with `:has()`. With it, the browser worked out a long list's styles again some 20 times in one scroll, about 90 ms each. It now says "what follows the search in its row", and the row behaves as it did. `rules.test.ts` keeps `:has()` off it.
+- **The small one (small fixes 3)**: pictures past the first screen came to be one by one as they neared. From the first touch, key or scroll none is held back now, and the browser's own waiting does the rest. Opening a phone page still starts only 22 pictures (39 on a computer). Takes away the watcher that followed the scroll.
+- **Measured** on built copies, medians of 9, one night, a new graphics driver. Frames dropped, and the longest:
+
+  | | Train L | Main before this | Now |
+  |---|---|---|---|
+  | Grid | 14.4%, 50 ms | 33.6%, 133 ms | 14.2%, 50 ms |
+  | List | 21.8%, 34 ms | 29.8%, 150 ms | 21.7%, 34 ms |
+  | Flicks to the grid's end | 13 | 13 | 7 |
+
+- **What the small one is worth**: flicks that carry about twice as far over the same page (8 and 14 the evening before), not fewer dropped frames: train L still had the old waiting. The first touch takes one frame of 50 ms (67 at most), 17 before.
+- **Areas**: `LongList.tsx`, `long-list.spec.ts`; shared: `globals.css` (`.find-row`), `rules.test.ts`, comments in `PageView.tsx` and `capture.ts`. **Migrations**: none. **Spec**: docs/blocks/characters.md, "A long cast".
+- **Open**: the full suite, with the train.
+
 ## 2027-01-01: The front page is where you discover (Build 92)
 
 - **The posts keep going** (2B): eight at first, eight more by themselves before the end is reached, until none are left. Then it says so and links to the forums.

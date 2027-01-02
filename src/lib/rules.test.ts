@@ -14,6 +14,12 @@ test('no rule asks :has() about a style: every move of anything would recheck th
   }
 });
 
+test("a Page's search row asks nothing of :has(): it had a long grid's styles all worked out again as it scrolled (docs/blocks/characters.md, \"A long cast\")", () => {
+  const css = readFileSync(new URL('globals.css', app), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.ok(css.includes('.find-row'), 'the row is still there to look at');
+  assert.deepEqual(css.split('\n').filter((l) => l.includes(':has(') && (l.includes('.find-row') || l.includes('[data-page-search]'))), []);
+});
+
 test("holding an entry brings up nothing of an iPhone's own: one rule for everything held (docs/blocks/my-play.md, \"On an iPhone\")", () => {
   const css = readFileSync(new URL('globals.css', app), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   const rule = css.split('\n').find((l) => l.trimStart().startsWith('[data-holds], [data-hold-too], [data-own-menu]'));
