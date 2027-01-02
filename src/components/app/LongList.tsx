@@ -30,7 +30,7 @@ const early = (e: typeof FIRST_MOVE[number]) => e !== 'scroll';
  * A browser's own lazy pictures start from more than a screen away: 84 at once in a grid of 394. Here only the first rows' start with the
  * page, by a rule in globals.css (`data-pictures-wait`), so they never wait for a script, and what else is on a big screen. From the first
  * touch the rule is off for the whole grid and the browser's own waiting does the rest. Not tile by tile as they near: each picture coming
- * to be as the page moved dropped a third more frames (2027-01-01). A picture's place is its tile's, so nothing moves.
+ * to be as the page moved, a flick carried about half as far (2027-01-02). A picture's place is its tile's, so nothing moves.
  */
 function useFirstPictures(list: Entry[]) {
   const box = useRef<HTMLUListElement>(null);
