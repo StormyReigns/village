@@ -184,7 +184,7 @@ export function GameGem({ game, peeks, live, small = false, back = false }: { ga
   useEffect(() => {
     const el = stone.current;
     if (!el || typeof IntersectionObserver === 'undefined') return;
-    const io = new IntersectionObserver(([e]) => setSeen(e.isIntersecting), { rootMargin: '80px' });
+    const io = new IntersectionObserver((now) => setSeen(now.at(-1)!.isIntersecting), { rootMargin: '80px' });
     io.observe(el);
     return () => io.disconnect();
   }, []);

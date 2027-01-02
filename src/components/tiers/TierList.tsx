@@ -618,7 +618,7 @@ function MineView({ title, tiers, shown, data, community, color, ranked, block, 
   useEffect(() => {
     const el = board.current;
     if (!el) return;
-    const io = new IntersectionObserver(([e]) => setInView(e.isIntersecting), { rootMargin: '-72px 0px -140px 0px' });
+    const io = new IntersectionObserver((seen) => setInView(seen.at(-1)!.isIntersecting), { rootMargin: '-72px 0px -140px 0px' });
     io.observe(el);
     return () => io.disconnect();
   }, []);

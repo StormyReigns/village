@@ -3,6 +3,13 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2027-01-02: The front page's left column can't stay missing (last-report)
+
+- **Seen**: train O's full suite, once. On a wide screen the small games and the links (Credits too) stayed hidden, even at the page's end.
+- **Why**: a busy browser hands a screen watcher several reports at once, oldest first, and ours read the first. The column kept the old answer until the next crossing. All seven watchers written that way read the last one now.
+- **Kept out**: a rule in `rules.test.ts`, and a test in `home-more.spec.ts` that holds the reports back and hands them over together. Only the column is proven by that test; the others are the same one-word mistake.
+- **Areas**: `HomeTiles`, `HomeFeed`, `FindPin`, `GameGem`, `BannerStage`, `TierList`. **Migrations**: none. **Open**: the full suite, with the train.
+
 ## 2027-01-02: A long list scrolls smoothly again, and a flick goes further (grid-stops-waiting)
 
 - **Seen**: scrolling 394 pictures on a slowed phone dropped more frames than it had. Two causes, both ours.

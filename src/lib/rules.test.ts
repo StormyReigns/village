@@ -88,3 +88,10 @@ test("a game's screens don't fetch other parts of the site ahead: those links ar
       .map((s) => s.split(/(?<!=)>/)[0]).filter((tag) => AWAY.test(tag) && !tag.includes('prefetch={false}')).map((tag) => `${f}: <Link${tag.slice(0, 80)}`));
   assert.deepEqual(ahead, []);
 });
+
+test('a watcher of the screen reads the last report, not the first: a busy browser hands over several at once, oldest first (2027-01-02)', () => {
+  const src = new URL('../', import.meta.url);
+  const first = (readdirSync(src, { recursive: true }) as string[]).map((f) => f.replaceAll('\\', '/'))
+    .filter((f) => /\.tsx?$/.test(f) && !f.endsWith('.test.ts') && /new IntersectionObserver\(\s*\(?\s*\[/.test(readFileSync(new URL(encodeURI(f), src), 'utf8')));
+  assert.deepEqual(first, []);
+});
