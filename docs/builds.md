@@ -8,6 +8,72 @@ the manager, and never merges, pushes to main, or runs SQL on the live database.
 
 ---
 
+## Build 93: an entry's chat with a poll or picture reaches the front page (Matt's pick 3A, pictures 19)
+
+Not started. Needs SQL (`forum_list` gives `post:` threads only), so it opens with a plan and the SQL for review, after Build 92.
+Matt added a poll to Alexandra's own chat and looked for it on the front page. What should be true: a chat on an entry that
+holds a poll or a picture can appear among the front page's posts as its own card, named after the entry with its picture, the
+poll or picture inside, and a vote cast right there. At most one in every four cards; chats with only words stay out, and so do
+entries marked as spoilers. It takes one forum post's place when there is one to show. Pictures:
+https://claude.ai/artifact/NnqXsrFs1RvDXrG3q6t9Ji, board 3, option A.
+
+## Build 92: the front page is where you discover (Matt's picks 1C and 2B, pictures 19)
+
+**Matt, 2027-01-01:** "It seems like the home page could take a lot more forum posts." "On the home page, desktop, I'm not aiming
+to fill the page, however it feels like we're just wasting space. One thought is, with scrolling on the app we keep game
+visibility at the top, maybe we can have it shift to the left of the forum content?" And on his pick: "2b: this should feel like
+a discovery point, similar to reddit's home page."
+
+**Pictures he picked from:** https://claude.ai/artifact/NnqXsrFs1RvDXrG3q6t9Ji (source `.claude/town/options-19/`): board 1
+option C, board 2 option B. Build what those two pictures show; where they disagree with the site's rules, the rules win and you say so.
+
+**What should be true after.**
+1. **The posts keep going** (2B). The front page's conversations load more by themselves as the reader nears the end, eight or
+   so at a time, until there are no more; then it says so plainly and links to the forums. No "Show more" button, no tabs.
+2. **On a computer, the games and Just built stay in sight** (1C). The top of the page is as today (the big gems). Once the
+   reader scrolls past them, small game gems wait in a column at the left, and Just built sits in a column at the right, both
+   in sight all the way down. Below about 1,200 px wide it is today's layout; phones don't change (the games already stay on top).
+3. **Nothing is lost at the bottom.** A page with no end can't keep Most wanted and the footer's links under the posts. Give
+   each a place a reader still reaches: your proposal, drawn before you build it (see Open).
+4. **Just built** no longer sits as a strip under the posts: on a phone it goes between the 4th and 5th post (as in the
+   picture), on a computer in the right column.
+
+**How it should feel.** A discovery point: someone with two minutes opens Village and keeps finding things worth a tap, from
+their games first and then the others, the way Reddit's home page does. Each card is the real thing (Build 90): vote, open the
+picture, play the video, without leaving. Scrolling never hitches when more arrive, never jumps (each kind of card holds its
+height before it loads, as now), and coming back from a chat lands on the post you left.
+
+**Measure, and the comparable.** Reddit's mobile web home page, same phone profile and network (the launch plan's comparable
+for feeds): time from reaching the end to the next posts drawn, frames dropped while they arrive, layout shift. Ours must not
+be worse on a slowed phone (`scripts/perf-*.mjs` show the method; add one for this). Signed out, the page still asks the
+database nothing (`docs/database-use.md`, "Signed out"): the first screen comes from the shared answer, and further pages are
+shared answers too (`/api/asked/front` with a page, a minute old at most), never a query per reader. Say how big each answer
+is. `e2e/database-use.spec.ts` keeps the count at 0.
+
+**Already there.** `src/components/home/HomeFeed.tsx`, `PostHolds.tsx`, `src/lib/home-feed.ts` (`homeChat`, `feedCandidates`:
+today a handful of rows picked per reader), `front.ts`, `front-answer.ts`, `asked.ts`; `docs/home.md` ("What a post holds",
+"Just built"); the no-jump rules and `e2e/no-jump.spec.ts`, `home-holds.spec.ts`; `ScrollRow` for anything sideways.
+
+**Take away.** The Just built strip under the posts; "More in the forums" until the posts run out; the page's old end.
+
+**Don't touch.** The top of the page (gems, search, the first-visit animation), the phone's layout above the posts, what a card
+holds (Build 90), spoilers never being sent, the header. No SQL: if the longer list can't be had from `forum_list` as it is,
+stop and say what it would need.
+
+**Open, with defaults.**
+- Where Most wanted and the footer's links go (default: Most wanted as a card between posts further down on a phone and in the
+  right column under Just built on a computer; the footer's links in the left column's foot on a computer and behind the Home
+  button's menu or a short line after the 8th post on a phone). Draw two quick options as a picture and send them before
+  building this part; the rest doesn't wait for it.
+- The order once the reader's own games' posts run out (default: newest activity first across all listed games, never a
+  spoiler post, never the same post twice).
+- How many games the left column shows before "All games" (default: what fits without scrolling, about 12).
+
+**Proof.** The touched specs at both widths, a new spec for the endless list (more arrive, the end says so, back lands on the
+same post, 0 database questions signed out), the new speed script's numbers beside Reddit's, before and after screenshots at
+390 and 1440, `npm test`, lint, types. The full suite runs on the train, not in your chat. Stop rule: three failed tries at a
+hitch-free append, report what's left.
+
 ## Build 91: a game's forum asks nothing signed out
 
 **State:** written 2027-01-01, in two slices. **Slice 1** (steps 3, 4 and 5): branch `build-91a-forum-signed-out`. **Slice 2** (steps 1, 2 and what's left of 6): not started.
