@@ -7,7 +7,7 @@ import { browserClient } from '@/lib/supabase/browser';
 import { isPostThread } from '@/lib/chat-data';
 import { ownPictures } from '@/lib/forum';
 import { signalLine } from '@/lib/live-signals';
-import { gatherReports, reasonLabel, reportedThing, reportHref, type OpenReport, type ReportRow } from '@/lib/reports';
+import { holdsMessage, gatherReports, reasonLabel, reportedThing, reportHref, type OpenReport, type ReportRow } from '@/lib/reports';
 import { firstLine, messagePlace, useMessage, type FoundMessage } from '@/components/forum/linked';
 import { reportSeen, reportsChanged } from '@/components/chat/badge';
 import { settlePictures } from '@/components/chat/PutAway';
@@ -102,6 +102,8 @@ function Report({ report, gameName, ago, onDone }: { report: OpenReport; gameNam
         {urgent && <span data-urgent className="rounded-full bg-report px-2 py-0.5 text-xs font-extrabold uppercase tracking-wide text-white">Urgent</span>}
         <span className={'rounded-full px-2 py-0.5 text-xs font-bold ' + (urgent ? 'bg-card text-report ring-1 ring-report/40' : 'bg-report text-white')}>{reasons}</span>
         {r.held ? <span className="rounded-full bg-card px-2 py-0.5 text-xs font-bold text-report ring-1 ring-report/40">Hidden until you decide</span> : r.hidden && <span className="rounded-full bg-card px-2 py-0.5 text-xs font-bold text-report ring-1 ring-report/40">Already hidden</span>}
+        {/* For these reasons staff expect it gone: say when it isn't. */}
+        {!r.hidden && report.rows.some((x) => x.message_id && holdsMessage(x.reason)) && <span className="rounded-full bg-card px-2 py-0.5 text-xs font-bold text-report ring-1 ring-report/40">Still in its chat</span>}
         <span className="text-xs text-muted">{report.rows.length > 1 && `${report.rows.length} reports · `}{ago(r.at)}</span>
       </p>
       <p className="mt-1.5 break-words text-ink">

@@ -26,6 +26,8 @@ async function second(browser: Browser, page: Page, w: World, line: LiveLine) {
 test('here now shows at three, in the forum and its chats together, and goes at two', async ({ page, browser }) => {
   const errors = watch(page), w = await world(), line = new LiveLine();
   await page.clock.install();
+  // Signed out, a game's list holds no line (below).
+  await fakeSignIn(page, 30);
   await line.serve(page);
   await stand(page, w);
   await page.goto(FORUM);
@@ -48,6 +50,105 @@ test('here now shows at three, in the forum and its chats together, and goes at 
   await page.clock.fastForward(121_000);
   await expect(here(page)).toHaveCount(0);
   expect(errors).toEqual([]);
+});
+
+// Build 91, slice 1 (docs/database-use.md, "Signed out").
+const show = (page: Page, state: string) => page.evaluate((s) => {
+  Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => s });
+  document.dispatchEvent(new Event('visibilitychange'));
+}, state);
+const eshmel = (w: World) => `card:${w.card}`;
+
+test('signed out, a game’s list holds no line, a chat opened from it is live, and back at the list there is none again', async ({ page }) => {
+  const errors = watch(page), w = await world(), line = new LiveLine();
+  await line.serve(page);
+  await stand(page, w);
+  for (const who of ['a', 'b', 'c']) line.arrive(GAME, who);
+  await page.goto(FORUM);
+  await expect(row(page, 800001)).toBeVisible();
+  await page.waitForTimeout(1500);
+  expect(line.topics()).toEqual([]);
+  // A post's chat: its own lines and who's here, not the list's.
+  await row(page, 800001).getByRole('link').click();
+  await expect(page.locator('#msg-800002')).toBeVisible();
+  await expect.poll(() => line.topics().some((t) => t.startsWith('chat:') && t.endsWith(':post:800001'))).toBe(true);
+  await expect.poll(() => line.topics()).toContain(`here:${GAME}`);
+  const said = message(800051, 'Said while you read.', 0, { thread_key: 'post:800001' });
+  w.rows.push(said);
+  line.say(said);
+  await expect(page.locator('#msg-800051')).toBeVisible();
+  expect(line.topics().filter((t) => t.startsWith('forum:') || t.startsWith('workshop:'))).toEqual([]);
+  await page.goBack();
+  await expect(row(page, 800001)).toBeVisible();
+  await expect(here(page), 'not for the moment its line is still up').toHaveCount(0);
+  await expect.poll(() => line.topics()).toEqual([]);
+  // An entry's chat is the Workshop's: that line.
+  const card = page.locator(`[data-chat-row="${eshmel(w)}"]:visible`), missed = message(800052, 'Said before you opened it.', 0, { thread_key: eshmel(w) });
+  await expect(card).toBeVisible();
+  w.rows.push(missed);
+  await page.evaluate((to) => { const a = document.querySelector<HTMLAnchorElement>(`[data-chat-row="${to}"] a[href*="chat="]`); a!.click(); }, eshmel(w));
+  await expect(page.locator('[data-open-chat]:visible')).toBeVisible();
+  await expect(page.locator('#msg-800052:visible'), 'what the list missed').toBeVisible();
+  await expect.poll(() => line.topics()).toContain(`workshop:${GAME}`);
+  await page.waitForTimeout(300);
+  line.say(message(800053, 'And this just now.', 0, { thread_key: eshmel(w) }));
+  await expect(page.locator('#msg-800053:visible')).toBeVisible();
+  await page.goBack();
+  await expect(card).toContainText('And this just now.');
+  await expect.poll(() => line.topics()).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('signed out, a game’s list is read again on coming back to it after a minute, and nothing is asked before', async ({ page }) => {
+  const errors = watch(page), w = await world(), line = new LiveLine();
+  await page.clock.install();
+  await line.serve(page);
+  await stand(page, w);
+  await page.goto(FORUM);
+  await expect(row(page, 800001)).toBeVisible();
+  await page.clock.runFor(3000);
+  await page.waitForTimeout(500);
+  const asked: string[] = [];
+  page.on('request', (r) => { if (/rest\/v1\/(rpc\/forum_list|chat_messages|drafts)/.test(r.url())) asked.push(r.url()); });
+  w.rows.push(message(800054, 'Said while you were away.', 0, { thread_key: 'post:800001' }), message(800055, 'On her card, too.', 0, { thread_key: eshmel(w) }));
+  await show(page, 'hidden'); await show(page, 'visible');
+  await page.waitForTimeout(500);
+  expect(asked, 'a glance away').toEqual([]);
+  await show(page, 'hidden');
+  await page.clock.runFor(61_000);
+  expect(asked, 'nobody is reading').toEqual([]);
+  await show(page, 'visible');
+  await expect(row(page, 800001)).toContainText('2 replies');
+  await expect(page.locator(`[data-chat-row="${eshmel(w)}"]:visible`)).toContainText('On her card, too.');
+  // A chat left open longer than that: the list behind it is read again when it's back.
+  await row(page, 800001).getByRole('link').click();
+  await expect(page.locator('#msg-800054')).toBeVisible();
+  await page.clock.runFor(61_000);
+  w.rows.push(message(800056, 'And once more.', 0, { thread_key: 'post:800001' }));
+  await page.goBack();
+  await expect(row(page, 800001)).toContainText('3 replies');
+  expect(line.topics().filter((t) => t.startsWith('forum:') || t.startsWith('workshop:'))).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('signed out, no chat of a game’s list is read until it’s pointed at; signing in makes the list live', async ({ page }) => {
+  const w = await world(), line = new LiveLine();
+  await line.serve(page);
+  await stand(page, w);
+  const ahead: string[] = [];
+  page.on('request', (r) => { const u = decodeURIComponent(r.url()); if (u.includes('/chat_messages') && u.includes('thread_key=in.')) ahead.push(u); });
+  await page.goto(FORUM);
+  await expect(row(page, 800001)).toBeVisible();
+  await page.waitForTimeout(2000);
+  expect(ahead).toEqual([]);
+  await row(page, 800001).dispatchEvent('pointerover');
+  await expect.poll(() => ahead.length).toBe(1);
+  expect(ahead[0]).toContain('post:800001');
+  expect(ahead[0]).not.toContain('post:800003');
+  // Signed in from another tab: this one looks again as it's come back to.
+  await fakeSignIn(page, 30);
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  for (const t of ['forum', 'workshop', 'here']) await expect.poll(() => line.topics(), t).toContain(`${t}:${GAME}`);
 });
 
 test('a hidden tab leaves, and a program’s browser never joins', async ({ page }) => {
@@ -74,6 +175,7 @@ test('a hidden tab leaves, and a program’s browser never joins', async ({ page
 test('a new message gives its post a dot: pulsing for a minute, still until five, then gone', async ({ page }) => {
   const errors = watch(page), w = await world(), line = new LiveLine();
   await page.clock.install();
+  await fakeSignIn(page, 30);
   await line.serve(page);
   await stand(page, w);
   await page.goto(FORUM);

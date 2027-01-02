@@ -58,6 +58,8 @@ const was = await state();
 for (const when of ['running it', 'running it again']) { const r = await run(mine); is(r && Object.values(r).every((v) => v === true), `${when}: the readout says true on every line`, r); }
 is(await state() === was, 'it changes no report, notice, message, villager or log line');
 for (const f of files.filter((f) => f > mine)) await run(f);
+// Everyone who reports here is trusted, so their reports set messages aside. Whose do and don't: whose-report-hides-check.mjs.
+await q(`insert into public.level_marks (profile_id) values ${[B, S, X].map((x) => `('${x}')`)}`);
 
 console.log('An ordinary report is as before');
 { const m = await say(A), f = await flag('message_id', m, B, 'spam');

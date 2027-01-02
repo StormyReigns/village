@@ -5,13 +5,16 @@
 // Measures, per page jump: time from tap to the new Page's content on screen, long tasks (over
 // 50ms) and dropped frames in the 1.5s after; per tray drag: the delay from the finger moving to
 // the tray moving, dropped frames and React redraws during the drag. The tray is also grabbed
-// while the page is still gliding from a flick, as on a phone.
+// while the page is still gliding from a flick, as on a phone. The tray is the tier list's: a place on the map had one too,
+// until it became the card every entry opens, which doesn't drag.
 import { chromium, devices } from '@playwright/test';
 import { onlyLocal } from './local/only-local.mjs';
+import { LOOK_MS, loud } from './local/must.mjs';
 
 const BASE = process.env.PERF_URL ?? 'http://localhost:3100';
 onlyLocal(BASE, 'This speed check');
 const RUNS = Number(process.env.PERF_RUNS ?? 3);
+const { step, must } = loud('perf-phone');
 const label = process.argv[2] ?? 'run';
 const GAME = '/g/fortunes-weave';
 
@@ -49,6 +52,7 @@ async function newPhone(browser) {
   const ctx = await browser.newContext({ ...devices['Pixel 7'], serviceWorkers: 'block' });
   await ctx.addInitScript(probe);
   const page = await ctx.newPage();
+  page.setDefaultTimeout(LOOK_MS);
   const cdp = await ctx.newCDPSession(page);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
   return { ctx, page, cdp };
@@ -58,7 +62,7 @@ async function newPhone(browser) {
 async function jump(page, href, ready) {
   const r = await page.evaluate(async ({ href, ready }) => {
     const el = [...document.querySelectorAll(`a[href="${href}"]`)].find((a) => a.getClientRects().length && getComputedStyle(a).visibility !== 'hidden');
-    if (!el) return { error: 'no link ' + href };
+    if (!el) return { error: 'a link on the screen to ' + href };
     el.scrollIntoView({ block: 'center', inline: 'center' });
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     const c0 = window.__commits, s0 = window.__shifts;
@@ -73,12 +77,12 @@ async function jump(page, href, ready) {
       };
       tick();
     });
-    if (done == null) return { error: 'timed out ' + href };
+    if (done == null) return { error: `${href} drawn within 15 seconds (${ready.sel}${ready.text ? ` saying "${ready.text}"` : ''}, and no loading shapes)` };
     await new Promise((r) => setTimeout(r, 1500));
     const lt = window.__lt.filter((e) => e.start >= t0 - 1 && e.start <= done + 1500);
     return { t0, done, ms: Math.round(done - t0), commits: window.__commits - c0, longTasks: lt.length, longestTask: Math.round(Math.max(0, ...lt.map((e) => e.dur))), blocking: Math.round(lt.reduce((n, e) => n + Math.max(0, e.dur - 50), 0)), shift: +(window.__shifts - s0).toFixed(3) };
   }, { href, ready });
-  if (r.error) return r;
+  must(!r.error, r.error);
   const frames = await page.evaluate(() => window.__frames);
   return { ...r, ...droppedIn(frames, r.t0, r.done + 1500) };
 }
@@ -103,8 +107,9 @@ async function navRun(browser) {
   const loadMs = Date.now() - t;
   await page.waitForTimeout(2500); // prefetches and hydration settle, as a person reads the page
   const out = [];
-  for (const step of ROUTE) {
-    out.push({ name: step.name, ...(await jump(page, step.href, step.ready)) });
+  for (const s of ROUTE) {
+    step(`jumping: ${s.name}`);
+    out.push({ name: s.name, ...(await jump(page, s.href, s.ready)) });
     await page.waitForTimeout(800);
   }
   await ctx.close();
@@ -116,8 +121,8 @@ async function navRun(browser) {
  * is still gliding. Returns how long the tray took to follow, frames dropped and React redraws.
  */
 async function drag(page, cdp, { handle, moving, dy, steps = 16, flick = false }) {
-  const box = await page.locator(handle).first().boundingBox();
-  if (!box) return { error: 'no handle ' + handle };
+  const box = must(await page.locator(handle).first().boundingBox(), `the tray's handle, ${handle}`);
+  must(await page.locator(moving).count() > 0, `the tray, ${moving}`);
   const x = box.x + box.width / 2, y = box.y + box.height / 2;
   await page.evaluate(({ moving }) => {
     window.__drag = { moves: [], tops: [], c0: window.__commits, armed: false };
@@ -158,6 +163,7 @@ async function drag(page, cdp, { handle, moving, dy, steps = 16, flick = false }
     const end = d.moves[d.moves.length - 1];
     return { first, end, delay: followed ? Math.round(followed[0] - first) : null, moved: followed ? Math.round(d.tops[d.tops.length - 1][1] - top0) : 0, commits: window.__commits - d.c0 };
   });
+  must(r.delay, `the tray following the finger, ${moving}: it never moved`);
   const scrollAfter = await page.evaluate(() => window.scrollY);
   const frames = await page.evaluate(() => window.__frames);
   return { delay: r.delay, moved: r.moved, commits: r.commits, pageScrolledDuringDrag: Math.round(scrollAfter - scrollBefore), ...droppedIn(frames, r.first, r.end) };
@@ -167,40 +173,22 @@ async function trayRun(browser) {
   const res = {};
   // The tier list's tray (Units).
   {
+    step('opening the tier list on Units');
     const { ctx, page, cdp } = await newPhone(browser);
     await page.goto(BASE + `${GAME}/units`, { waitUntil: 'load' });
     await page.waitForTimeout(2000);
     // "My list" holds the tray (Community is read-only).
     await page.locator('#unit-tiers').scrollIntoViewIfNeeded();
-    await page.locator('#unit-tiers').getByRole('button', { name: 'My list' }).first().click();
+    await page.locator('#unit-tiers').getByRole('tab', { name: 'My list' }).click();
     await page.waitForTimeout(1200);
     await page.evaluate(() => { const b = document.querySelector('[data-tier]:not([data-tier=""])'); b?.scrollIntoView({ block: 'center' }); });
     await page.waitForTimeout(1200);
     const handle = '[aria-label^="Tray size"]';
     const moving = '[data-tier=""] > div';
-    if (await page.locator(handle).count()) {
-      res.tierStill = await drag(page, cdp, { handle, moving, dy: -160 });
-      await page.waitForTimeout(400);
-      res.tierAfterFlick = await drag(page, cdp, { handle, moving, dy: 120, flick: true });
-    } else res.tier = { error: 'no tier tray' };
-    await ctx.close();
-  }
-  // The map's place tray (World).
-  {
-    const { ctx, page, cdp } = await newPhone(browser);
-    await page.goto(BASE + `${GAME}/world`, { waitUntil: 'load' });
-    await page.waitForTimeout(2500);
-    const pin = page.locator('[role="application"] button[data-map-ui][aria-pressed]').first();
-    if (await pin.count()) {
-      await pin.scrollIntoViewIfNeeded();
-      await pin.click();
-      await page.waitForTimeout(900);
-      const handle = '[role="dialog"][data-capture] > div:first-child';
-      const moving = '[role="dialog"][data-capture]';
-      res.placeStill = await drag(page, cdp, { handle, moving, dy: -220 });
-      await page.waitForTimeout(500);
-      res.placeAfterFlick = await drag(page, cdp, { handle, moving, dy: 200, flick: true });
-    } else res.place = { error: 'no pin' };
+    step('dragging the tier list\'s tray');
+    res.tierStill = await drag(page, cdp, { handle, moving, dy: -160 });
+    await page.waitForTimeout(400);
+    res.tierAfterFlick = await drag(page, cdp, { handle, moving, dy: 120, flick: true });
     await ctx.close();
   }
   return res;
@@ -217,12 +205,11 @@ await browser.close();
 const steps = !navs.length ? [] : ROUTE.map((s, i) => {
   const all = navs.map((n) => n.steps[i]);
   const pick = (k) => median(all.map((x) => x[k]));
-  return { name: s.name, ms: pick('ms'), longTasks: pick('longTasks'), longestTask: pick('longestTask'), blocking: pick('blocking'), dropped: pick('dropped'), commits: pick('commits'), shift: pick('shift'), errors: all.filter((x) => x.error).map((x) => x.error) };
+  return { name: s.name, ms: pick('ms'), longTasks: pick('longTasks'), longestTask: pick('longestTask'), blocking: pick('blocking'), dropped: pick('dropped'), commits: pick('commits'), shift: pick('shift') };
 });
 const trayKeys = Object.keys(trays[0] ?? {});
 const traySummary = Object.fromEntries(trayKeys.map((k) => {
   const all = trays.map((t) => t[k]);
-  if (all[0]?.error) return [k, all[0]];
   const pick = (f) => median(all.map((x) => x[f]));
   return [k, { delay: pick('delay'), moved: pick('moved'), dropped: pick('dropped'), worstFrame: pick('worst'), commits: pick('commits'), pageScrolledDuringDrag: pick('pageScrolledDuringDrag'), raw: all.map((x) => x.delay) }];
 }));

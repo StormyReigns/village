@@ -28,7 +28,7 @@ a time with the chat first.
 
 - **On top, concerns** (see Concerns), then **open reports** in red, when there are any (see Reports), then **bans to review** (see 1-hour bans).
 - **Left, tools:** "Needs you": each game with Drafts waiting, flags and Notice Board items, each
-  opening that Workshop. "Trouble", for the ArchMods and the Admin, when something broke on the site (docs/errors.md). "The village": villagers (new this week), active this week, games live and being
+  opening that Workshop. "Trouble", for the ArchMods and the Admin, when something broke on the site (docs/errors.md). Under it, for the Admin only, a line when phone alerts aren't working, and why (docs/errors.md, "Is it working?"). "The village": villagers (new this week), active this week, games live and being
   built, entries published this week. "Mod team" (see The team). "Go to": every game's Workshop and app, Start a game, Town Hall.
 - **Middle, the staff chat:** only staff can read or write it. Replies, links, taking back your own message
   (a Village-wide moderator or the Founder can take back any), 20 messages a minute at most, live.
@@ -133,7 +133,10 @@ hurt themselves**, **A child's safety** and **Private information**.
 - **Only the ArchMods and the Admin** are told, read them and close them. A game's mods and its starter don't see that there is one. One about an ArchMod goes to the
   others, never to that person.
 - **First, always:** they stand on top of the Staff room's reports with a red "Urgent", whatever their age, and the inbox says "Urgent report".
-- **A child's safety and Private information hide the message at once**, until staff decide: "Bring it back" or "Keep it hidden", two taps each. Its author reads in
+- **A child's safety and Private information hide the message at once** when the villager who reports it has votes that count, or is trusted there ("Levels"; 2027-01-02, `20270202000000_whose_report_hides.sql`).
+  From anyone else the report is just as urgent, first in the list and told in Discord, and the message stays: the Staff room says "Still in its chat", with **Hide message** beside it. The form says "may be hidden" to everyone.
+  How long an account has been here doesn't matter. Checked by `whose-report-hides-check.mjs`.
+- **A message that waits** is out of sight until staff decide: "Bring it back" or "Keep it hidden", two taps each. Its author reads in
   their inbox that it's being looked at, and then what was decided; never who reported it or why. One villager's reports hide 5 messages a day at most (later ones
   still reach staff), and a message staff have decided about isn't hidden again by a new report.
 - **A waiting message's pictures** open behind a tap, for whoever decides. They come back with the message, or stay put away with it (`src/lib/put-away.ts`).
@@ -145,7 +148,7 @@ hurt themselves**, **A child's safety** and **Private information**.
   sender was gone too soon, is told by the timer, every 10 minutes. 20 messages an hour at most, and the rest come with the next. A report about the Admin isn't told there, since the channel is theirs: the ArchMods have
   it in the inbox. **Code:** `serious.ts`, `serious-server.ts`, `call-staff.ts`, `/api/serious`.
   **To turn it on** (Matt): the three steps in docs/errors.md, with the name `REPORTS_DISCORD_WEBHOOK`. The Staff room is where Matt reads alerts; Discord only pushes them to his phone (Matt, 2027-01-01). So the errors channel's own webhook link serves, as long as nobody but Matt is in that channel (an ArchMod who read there of a report they can't find in the Staff room would know it's about them); give reports a channel of their own only if errors start to bury them. Set that channel's
-  notifications to **All messages**. When it starts, the serious reports already open are told in one line.
+  notifications to **All messages**. If it stops working, the Staff room tells the Admin (docs/errors.md, "Is it working?"). When it starts, the serious reports already open are told in one line.
 
 ### Without an account
 
@@ -158,7 +161,7 @@ Build 86, 2027-01-01, Matt's pick 3B. `20270131000000_visitor_reports.sql`: unti
   stand above villagers' ordinary reports. A message with 3 open ones takes no more
   (private details counted apart, and one with an email always comes through), and villagers' reports always stand above visitors'.
 - **It reaches the same staff as any report**, marked "Reported without an account". "Private details" goes to the ArchMods and the Admin, first. **It never hides a message by
-  itself**: only a villager's report does. The email shows to the ArchMods and the Admin only; answering it is by hand.
+  itself**: only the report of a villager staff know does. The email shows to the ArchMods and the Admin only; answering it is by hand.
   It's deleted 14 days after the report closes, with the scrambled number of the device (`forget_visitors`, each night).
 
 ### Reporting a person
@@ -272,11 +275,11 @@ before that; the vote is kept, and counts from the day they have one. The votes 
   made after that version, by anyone; bringing back a removed entry or Block takes out the removal. Bring the change back and it counts again. An ordinary later change, or an
   approved removal, takes nothing from the changes before it. A game that has launched stays launched. The list is `counted_changes`, kept by a trigger;
   `rebuild_counted_changes()` makes it again from history.
-- **What reads it**: launching a game (5 votes that count; looked at again when a voter's first change counts and when one is chosen as a moderator), blurring a picture by itself (3 people whose votes count), the Standouts order, and which
+- **What reads it**: whose report can hide a message ("Serious reports"), launching a game (5 votes that count; looked at again when a voter's first change counts and when one is chosen as a moderator), blurring a picture by itself (3 people whose votes count), the Standouts order, and which
   updates a moderator sees first (5 that count, more for than against). Nothing is published by votes.
 - **Who sees what**: a moderator reads both numbers beside the vote buttons, "3 right · 1 wrong · 2 more don't count yet". Players see what they saw before.
 - **Trusted** (`level_marks`): given and taken by hand, by a game's chosen moderators in their game and by ArchMods and the Admin anywhere. 30 a day, logged,
-  never to yourself, never by someone who only started the game. It ends "new" for that person where it was given: in that game, or everywhere. It doesn't make their votes count by itself. No button
+  never to yourself, never by someone who only started the game. It ends "new" for that person where it was given: in that game, or everywhere. It doesn't make their votes count by itself, but their serious reports hide a message there. No button
   yet: what it's called and where it shows is Build 81d.
 - `level_of(person, game)`: admin, archmod, mod, trusted, builder, villager or new. Internal. These are the database's words, not titles.
 - Checked by `votes-that-count-check.mjs`.

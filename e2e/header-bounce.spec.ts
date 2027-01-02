@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, webkit, devices, type Page } from '@playwright/test';
 import { shoot, watch } from './helpers';
 import { openLook } from './where';
 
@@ -36,6 +36,10 @@ for (const [skin, color] of Object.entries(SKINS)) {
     await expect(page.locator('#units')).toBeVisible();
     await expect.poll(() => status(page)).toBe(color);
     const bar = page.locator('.top-bar:visible');
+    // One color: what the strip behind the clock is given, the bar's plain color (an iPhone may take that one), and its first rows as painted.
+    await expect(bar).toHaveCSS('background-color', `rgb(${rgb(color).join(', ')})`);
+    await expect(page.locator('html')).toHaveCSS('background-color', `rgb(${rgb(color).join(', ')})`);
+    for (const c of await drawn(page, [0, 1, 2])) expect(c).toEqual(rgb(color));
     // Down the page, the header stays at the top.
     await page.evaluate(() => window.scrollTo({ top: 900, behavior: 'instant' }));
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(500);
@@ -93,6 +97,25 @@ test('the phone app: the strip behind the clock is the page\'s own color, on one
   await expect.poll(() => status(page)).toBe(SKINS.pixel);
   expect(await page.locator('meta[data-header]').count()).toBe(1);
   expect(await page.evaluate(() => (window as unknown as { gone: number }).gone)).toBe(0);
+});
+
+test('on an iPhone the strip, the canvas and the bar change color together when the look does', async ({}, { project }) => {
+  test.skip(project.name !== 'phone', 'Safari\'s engine, once');
+  // It didn't always read the page-wide rules again: from Clean to Pixel, everything above the wood stayed ink (2027-01-01).
+  const browser = await webkit.launch({ channel: undefined, args: [] });
+  try {
+    const page = await (await browser.newContext({ ...devices['iPhone 15'], baseURL: project.use.baseURL })).newPage();
+    await page.goto(`/g/${GAME}`);
+    for (const skin of ['clean', 'pixel', 'fantasy', 'clean', 'pixel'] as const) {
+      await page.evaluate(([k, v]) => { localStorage.setItem(k, v); dispatchEvent(new StorageEvent('storage', { key: k })); }, [`village:${GAME}:skin`, JSON.stringify(skin)]);
+      const want = `rgb(${rgb(SKINS[skin]).join(', ')})`;
+      await expect.poll(() => status(page), { message: skin }).toBe(SKINS[skin]);
+      const bar = page.locator('.top-bar:visible');
+      await expect(bar, skin).toHaveCSS('background-color', want);
+      await expect(page.locator('html'), skin).toHaveCSS('background-color', want);
+      expect(await bar.evaluate((e) => getComputedStyle(e, '::before').backgroundColor), skin).toBe(want);
+    }
+  } finally { await browser.close(); }
 });
 
 test('the status bar follows the page and the look; the old front page is as it was', async ({ page }) => {

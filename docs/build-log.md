@@ -3,6 +3,74 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2027-01-01: The strip behind the clock and the bar under it are one color (strip-matches-bar)
+
+- **Seen** (Matt, the app on his iPhone): in Pixel the brown at the top didn't quite match the bar. The bar's plain color was a darker brown than the wood painted over it starts with, and an iPhone may take the plain one. Fantasy had the same, harder to see.
+- **Now** each look names its bar's top color once (`--bar-top`): it's the bar's plain color, its first 4 px, the page's canvas above it and what the phone is told. The wood and the night sky look as they did.
+- **Also fixed**: going from Clean to Pixel in Safari left all of that ink until the next page. `HeaderColor` reads the bar itself now and hands its color on.
+- **Areas**: `HeaderColor.tsx`, `fantasy.css`; shared: `globals.css`. **Migrations**: none. **Test**: `e2e/header-bounce.spec.ts`, one of them in Safari's engine. **Open**: only a real iPhone shows the strip itself.
+
+## 2027-01-01: A game's forum holds no live line signed out (Build 91, slice 1)
+
+- **Signed out, a game's forum list is only read**: no live line, no chat read before it's pointed at or touched, and "Busy elsewhere" comes from the forum home's kept answer. It's read again on coming back to the tab, or from a chat, after a minute.
+- **A chat opened from it is live as before**, and signing in makes the list live again. Signed in, the page works as it did.
+- **Counted** (Fortune's Weave and Ocarina, a dev server, its doubled question left out): live lines 5 and now 0; questions as it opens 8 and now 7; Busy elsewhere's 2 and now 0.
+- **Takes away**: "3 here now" on that list for someone signed out. They aren't counted in it either, so everyone else's number there can be lower.
+- **Areas**: `usePosts.ts`, `useWorkshop.ts`, `here.ts`, `ForumShell.tsx`, `GameForum.tsx`, `catch-up.ts`. **Migrations**: none. **Specs**: docs/database-use.md, "Signed out"; docs/forums.md. **Tests**: three in `forum-live.spec.ts`, a row in `database-use.spec.ts`.
+- **Open**: slice 2, the 7 questions left (docs/builds.md, Build 91).
+
+## 2027-01-01: The Staff room says when phone alerts aren't working (push-says-so)
+
+- **For the Admin only, under Trouble**: a quiet line when errors or serious reports can't reach Discord, and why: no link, not a webhook, or Discord doesn't know it any more. Nothing is shown while both work.
+- **It asks Discord about the link** when the Admin opens the Staff room, which posts nothing. So it's how things are now, with no table. The link itself never leaves the server.
+- **Vercel's log** says once, for each server, that a link is missing. Before, nothing did.
+- **Areas**: new `push-check.ts`, `/api/pushes`, `PushCheck.tsx`; `StaffRoom.tsx`; shared: `oops-send.ts`, `oops-server.ts`, `serious.ts`, `serious-server.ts`. **Migrations**: none. **Specs**: docs/errors.md, "Is it working?"; docs/staff.md.
+- **Open**: the full suite and a built copy haven't been run on this. Discord's real answer can only be seen on the live site.
+
+## 2027-01-01: A hold on a card's controls is a hold on the card (hold-near-controls)
+
+- **Seen** (Matt, on an iPhone): a hold that landed on a profile's tier letter opened the tier list, not My play.
+- **Why**: a card's hold left out every button and link on it. **Now** on a card that can be marked they act on a tap only, and a hold anywhere opens the menu. A control's own long-press tip gives way there.
+- **Areas**: `Talk.tsx`, `Tip.tsx`, `TextLinks.tsx`, `globals.css`; `hold-quiet.spec.ts`, `rules.test.ts`. **Migrations**: none. **Spec**: docs/blocks/my-play.md, "On an iPhone".
+- **Open**: that no link preview shows beside the menu is for Matt's iPhone to prove.
+
+## 2027-01-01: What you type in a Page's search stays in view on a phone (search-box-shrinks)
+
+- **Fixed**: with words typed and "Whole game" picked, the room to type was 1 px on Fortune's Weave's Units, so the words couldn't be seen, and "In the app" above the results broke over three lines. The box shared its row with the
+  route, and where it looks never gave any room back. At 320 px it was 28 px with nothing picked at all.
+- **Now** the search has the whole row while someone types in it or reads its results; the route or spoilers beside it step aside and come back when it's put away. 120 px or more for the words at 320, 375 and 430 px, in every skin.
+- **The route's chip** is one of what steps aside, on a phone only. It's back, naming the route, once the search is put away; meanwhile each find says which route it's on (`e2e/kept-filters.spec.ts`).
+- **Since when**: Build 63 on a Page with one Block, and Build 71 on every Page with a route, which put the route beside the search. Train L's switch (Build 87) only made it easier to see.
+- **Areas**: `PageSearch.tsx`; shared: `PageView.tsx` (the row's name), `globals.css` (`.find-row`); `e2e/page-search.spec.ts` (fails before the fix). **Migrations**: none. **Spec**: docs/app-design.md, "Page search".
+- **Open**: with the search put away on a 320 px screen, the route's chip still runs to the screen's edge, as before. The full suite hasn't been run.
+
+## 2027-01-01: Trouble shows on coming back to the Staff room (small-fixes-7)
+
+- **The Trouble list is read again** when the Staff room comes back into view, or its Tools tab is picked. It was read once, so what broke while the page was open waited for a reload (Matt, on an iPhone). No timer, no live line.
+- **"Nothing waiting in your games. Nice." no longer stands over an error**: the line is gone while Trouble has one, and "Nice." is gone for good.
+- **Tests**: the made-up creature's card is a test of its own in `my-play.spec.ts`, left out on a dev server, which hasn't got that game.
+- **Areas**: `TroubleList.tsx`, `StaffRoom.tsx`, `mods.spec.ts`, `my-play.spec.ts`. **Migrations**: none. **Spec**: docs/errors.md, "The list in the Staff room".
+- **Open**: the made-up creature's test hasn't run since it was split off; it needs the built test copy.
+
+## 2027-01-01: Four speed scripts run to the end again (speed-scripts)
+
+- **They follow the site as it is**: `perf-phone` (My list is a tab now; the tray on a map's place is gone, so it isn't timed), `perf-chat` (picks the site forum's own chat with the most replies, and prints which; post 225 isn't
+  on this PC), `perf-page-search` (focuses the box instead of clicking it) and `perf-long-list` (waits for its list, not for a quiet network).
+- **A thing that's gone stops the run** with what the script was doing and what it looked for, and no numbers (`scripts/local/must.mjs`). Tried on all four by taking something away.
+- **Measured** on a built copy of `545334a3`, local database, medians. CPU 4x slower, except the chat's first row:
+  - Page jumps, ms: home to game 389, Units 579, Classes 305, Items 1,360, World 486, back to the game 223; the second time Units 340, Classes 322, Items 896. The tier tray follows the finger in 25 ms, 28 after a flick, no frames dropped.
+  - A chat of 2 messages, no picture, ms: fresh link 253, again 83, the list 230, opened from it 32, back 17, reopened 17. On a 4x slower CPU: 852, 336, 894, 149, 73, 56.
+  - Page search, from the pause to the list, ms: this Page 44, the whole game 61 the first time and 48 after, the home 71.
+  - Long list, frames dropped to the end: grid 29% (84 ms at worst), List 30% (83 ms).
+- **Areas**: the four scripts, new `scripts/local/must.mjs`. **Migrations**: none.
+- **Open**: on a phone with a game's route beside it, the search box is 1 px wide once words are typed and "Whole game" is picked, so the words can't be seen. The long list drops more frames than Build 72's record (12% and 21%), and why isn't known.
+
+## 2027-01-02: Who can set a message aside with a report (audit-fixes-8)
+
+- **A report for a child's safety or private information hides the message at once** when it's from a villager whose votes count, or one trusted there. Anyone else's reaches staff the same way, first and urgent, and the message stays until they've read it.
+- **The form says "may be hidden"**, and the Staff room marks such a message "Still in its chat" when it hasn't been hidden.
+- **Areas**: `reports.ts`, `OpenReports.tsx`, `hold_reported` in the database; `package.json` (the new check). **Migration**: `20270202000000_whose_report_hides.sql` (not run yet; before or after the site, either way). **Spec**: docs/staff.md, "Serious reports".
+
 ## 2027-01-01: A hold on an iPhone opens only our menu (hold-on-iphone)
 
 - **Seen** (Matt, on an iPhone): holding a portrait in Profiles opened the phone's own picture menu and never ours, and on an item's card the phone's magnifier stood over the gem.

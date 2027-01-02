@@ -1,5 +1,6 @@
 import 'server-only';
 import { sameOops, type Oops } from './oops';
+import { checkPush } from './push-check';
 import { noCounts, sendOops, visitorMay, type Counts, type Keep } from './oops-send';
 import { serverDb } from './youtube-server';
 
@@ -24,4 +25,6 @@ const keep: Keep = async (o, browser, times) => {
 export const tellOfOops = (o: Oops | null, browser: boolean) => sendOops(o, browser, {
   hook: process.env.ERRORS_DISCORD_WEBHOOK, keep: live() ? keep : null, deploy: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? '', counts: counts(),
 });
+/** Whether the channel can be reached, for the Admin. */
+export const errorsPush = () => checkPush(process.env.ERRORS_DISCORD_WEBHOOK);
 export const visitorMaySend = (who: string) => visitorMay(counts(), who, Date.now());

@@ -168,7 +168,7 @@ export function PageSearch({ gameId, gameName, page, whole, hint: homeHint, askP
 
   const turn = (to: 'app' | 'chats', label: string, n: ReactNode) => (
     <button type="button" aria-pressed={side === to} onClick={() => setSide(to)}
-      className={'tap -mb-px flex h-9 items-center gap-1.5 border-b-2 font-bold ' + (side === to ? 'border-signal text-ink' : 'border-transparent text-muted hover:text-ink')}>
+      className={'tap -mb-px flex h-9 items-center whitespace-nowrap gap-1.5 border-b-2 font-bold ' + (side === to ? 'border-signal text-ink' : 'border-transparent text-muted hover:text-ink')}>
       {label} <span data-side-count className="min-w-4 text-left font-normal tabular-nums">{n}</span>
     </button>
   );
@@ -194,23 +194,24 @@ export function PageSearch({ gameId, gameName, page, whole, hint: homeHint, askP
 
   const showing = !shut && asked.trim().length > 0 && (found !== null || (scope === 'game' && !Array.isArray(fetched)));
   return (
-    <div ref={root} data-page-search data-scope={scope} className={'relative min-w-0 ' + className}>
+    <div ref={root} data-page-search data-scope={scope} data-showing={showing || undefined} className={'relative min-w-0 ' + className}>
       <div className={'flex items-center rounded-full bg-card focus-within:ring-sky ' + (big ? 'gap-3 py-1.5 pl-4 ring-2 ring-ink' : 'h-10 gap-2 pl-3 ring-1 ring-line focus-within:ring-2')}>
-        <Search size={big ? 20 : 16} className={big ? 'shrink-0' : 'shrink-0 text-muted'} aria-hidden="true" />
+        <Search size={big ? 20 : 16} className={big ? 'shrink-0' : 'shrink-0 text-muted max-[359px]:hidden'} aria-hidden="true" />
         <input ref={input} type="search" enterKeyHint="search" autoComplete="off" value={query} placeholder={short && phoneHint ? 'Search…' : hint}
           data-short={short || undefined} aria-label={page ? `Search ${page.title}` : 'Search the app'}
           onChange={(e) => { setQuery(e.target.value); setShut(false); }} onFocus={() => setShut(false)}
           onKeyDown={(e) => { if (e.key === 'Escape') { if (showing) setShut(true); else clear(); } }}
-          className={'min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted [&::-webkit-search-cancel-button]:hidden ' + (big ? 'py-2 text-lg' : 'text-base sm:text-sm')} />
+          className={'min-w-10 flex-1 bg-transparent outline-none placeholder:text-muted [&::-webkit-search-cancel-button]:hidden ' + (big ? 'py-2 text-lg' : 'text-base sm:text-sm')} />
         {query && (
           <button type="button" onClick={clear} aria-label="Clear search" className="tap grid size-7 shrink-0 place-items-center rounded-full text-muted hover:bg-card-2 hover:text-ink">
             <X size={15} aria-hidden="true" />
           </button>
         )}
-        {/* Where it looks, part of the box (Matt, 2026-12-30): a short line, the words, a quiet arrow. The phone's own picker lies over them. */}
-        <span className={'relative inline-flex h-10 shrink-0 items-center gap-1 text-sm before:absolute before:left-0 before:h-5 before:w-px before:bg-line has-[:focus-visible]:underline ' + (short === true && phoneHint && scope === 'page' ? 'w-11 justify-center pr-1' : 'pl-3 ' + (big ? 'pr-4' : 'pr-3'))}>
+        {/* Where it looks, part of the box (Matt, 2026-12-30): a short line, the words, a quiet arrow. The phone's own picker lies over them.
+            In a narrow box its words are cut before the room to type is (2027-01-01: that had gone down to 1 px). */}
+        <span className={'relative inline-flex h-10 min-w-11 items-center gap-1 text-sm before:absolute before:left-0 before:h-5 before:w-px before:bg-line has-[:focus-visible]:underline ' + (short === true && phoneHint && scope === 'page' ? 'w-11 shrink-0 justify-center pr-1' : 'pl-3 ' + (big ? 'pr-4' : 'pr-3'))}>
           {/* Sharing its row on a phone, at the default: just the arrow, so the box keeps room to type in. */}
-          <span data-scope-name className={'max-w-28 truncate sm:max-w-44' + (short === true && phoneHint && scope === 'page' ? ' sr-only' : '')}>{where}</span>
+          <span data-scope-name className={'min-w-0 max-w-28 truncate sm:max-w-44' + (short === true && phoneHint && scope === 'page' ? ' sr-only' : '')}>{where}</span>
           <ChevronDown size={14} className="shrink-0 text-muted" aria-hidden="true" />
           <select value={scope} onChange={(e) => pick(e.target.value as Scope)} aria-label="Search in" className="absolute inset-x-0 -inset-y-0.5 h-11 w-full cursor-pointer opacity-0">
             {page && <option value="page">This page</option>}

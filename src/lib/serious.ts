@@ -15,9 +15,15 @@ export function seriousWords(list: Waiting[]): string {
   return `${list.length === 1 ? 'A serious report is waiting' : `${list.length} serious reports are waiting`}: **${kinds.join(', ')}** · ${SITE_URL}/staff`;
 }
 
+/** The log was told there's no channel: once, not every ten minutes. */
+let saidOff = false;
+
 /** Tells of the ones nobody was told of. One that can't be sent is taken up again by the next call, from five minutes on. Never throws. */
 export async function tellOfSerious({ hook, desk, post = fetch, wait = 2000 }: { hook: string | undefined; desk: Desk | null; post?: typeof fetch; wait?: number }): Promise<number> {
-  if (!hook?.trim()) return 0;
+  if (!hook?.trim()) {
+    if (!saidOff) { saidOff = true; console.error("Serious reports aren't told: REPORTS_DISCORD_WEBHOOK is missing on this server."); }
+    return 0;
+  }
   const to = checkWebhook(hook);
   if (!to.ok) { console.error("Serious reports aren't told: REPORTS_DISCORD_WEBHOOK isn't a Discord webhook link."); return 0; }
   if (!desk) { console.error("Serious reports aren't told: SUPABASE_SECRET_KEY is missing on this server."); return 0; }

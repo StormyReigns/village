@@ -12,6 +12,7 @@ channel (audit A10-1). Both from 2027-01-01, free, no new service. The list star
 
 - **One line, "Trouble · 3 errors in 14 days", under "Needs you"**, and only when there are any. It opens to what broke, in a browser or on the server, the page, how many times, when last,
   and the deploy; "For a fix" opens the stack. One row per error, whatever page it's on and whatever numbers are in it, newest first.
+- **Read as the Staff room opens, and again on coming back to it**: the page in sight again, or its Tools tab picked. Nothing asks by a timer. While it has a row, "Nothing waiting in your games" isn't said above it.
 - **For the ArchMods and the Admin.** They run the site, can bring a deploy back or call someone who can, and see when "it's broken for me" in the chat is real. A game's mods can do nothing with it, so they aren't shown it.
 - **Kept 14 days** from the last time, then cleared by the daily job. 100 from browsers and 100 from the server at most: the one that's been quiet longest makes room.
 - **Nothing more is kept than Discord is told**: below, "What a message says". Only the live site's, not a preview's.
@@ -28,6 +29,20 @@ channel (audit A10-1). Both from 2027-01-01, free, no new service. The list star
 
 **To see that it works**, on the live site's page, in the browser's console: `setTimeout(() => { throw new Error('Trying the errors channel') })`. A message
 should be there within a few seconds. **To turn it off**, delete the webhook in Discord, or the variable on Vercel (from the next deploy).
+
+## Is it working?
+
+- **The Staff room says when it isn't**, to the Admin only, in a quiet line under Trouble, one for errors and one for serious reports. Nothing is shown while both work.
+  - "are off: the site has no Discord link": the deploy that's running has no such variable. A variable added or changed on Vercel starts with the **next** deploy, and only where **Production** is ticked. A shared variable has its own ticks: on 2027-01-01 both were on Preview only, so nothing came.
+  - "are off: the link isn't a Discord webhook": something else was pasted.
+  - "are off: Discord doesn't know the link any more (404)": the webhook was deleted or made again. Copy its new address to Vercel.
+  - "may not arrive": Discord is busy or can't be reached just now. Look again later.
+- **How it knows:** each time the Admin opens the Staff room, the site's server asks Discord about the link (a plain read, which posts nothing). So it's how things are now, not how the last message went, and it needs no table.
+  Nothing shown, and still no message? Then the link works, and the message was held back ("How seldom") or Discord's own notifications are off.
+- **The link never leaves the server**: only what's wrong does (`/api/pushes`, which checks with the database that it's the Admin asking). Anyone else is refused (403), on every copy of the site; only the live one asks Discord, and elsewhere the Admin is told nothing.
+- **Vercel's log says it too**, once for each server, when a link is missing.
+
+**Code:** `push-check.ts`, `/api/pushes`, `src/components/staff/PushCheck.tsx` · **Tests:** `push-check.test.ts`, `e2e/mods.spec.ts`
 
 ## What a message says
 

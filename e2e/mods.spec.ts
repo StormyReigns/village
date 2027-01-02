@@ -30,6 +30,8 @@ async function staff(page: Page, role: Role): Promise<Team> {
     const p = { id: ME, username: 'newcomer', display_name: 'Newcomer', is_founder: true, created_at: since };
     return json(r, r.request().headers().accept?.includes('vnd.pgrst.object') ? p : [p]);
   });
+  // The site's server asks the database who this is, and it knows no made-up Admin: what a real one is told off the live site.
+  if (role === 'admin') await page.route('**/api/pushes', (r) => json(r, { pushes: null }));
   await page.route(`${base}/rest/v1/profiles?*or=*`, (r) => json(r, [ANA]));
   await page.route(`${base}/rest/v1/staff_messages*`, (r) => json(r, []));
   const rpc = (name: string, answer: (a: Record<string, unknown>) => unknown) => page.route(`${base}/rest/v1/rpc/${name}*`, (r) => {
@@ -337,6 +339,35 @@ test('what broke on the site is one line in the Staff room, for ArchMods only, a
   expect(errors).toEqual([]);
 });
 
+test('what broke while the Staff room was open is there on coming back to it, and no all-clear stands over it', async ({ page }) => {
+  const errors = watch(page), w = await staff(page, 'archmod'), asked: string[] = [];
+  page.on('request', (r) => { if (r.url().includes('/rpc/staff_trouble') && r.method() === 'POST') asked.push(r.url()); });
+  await page.route('**/rest/v1/rpc/staff_stats*', (r) => json(r, { villagers: 2, new_this_week: 0, active_this_week: 1, games_live: 1, games_building: 0, published_this_week: 0, games: [] }));
+  await page.goto('/staff');
+  if (!desktop()) await openTab(page, 'Tools');
+  const list = page.getByRole('region', { name: 'Trouble' }), clear = page.getByText('Nothing waiting in your games.', { exact: true });
+  await expect(clear).toBeVisible();
+  await expect(list).toHaveCount(0);
+  const now = new Date().toISOString(), broke = (id: number) => ({ id, browser: false, name: 'Error', line: `It broke ${id}`, stack: '', path: '/', build: 'abc1234', first_at: now, last_at: now, times: 1 });
+  const sight = (to: string) => page.evaluate((v) => { Object.defineProperty(document, 'visibilityState', { value: v, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }, to);
+  w.trouble = [broke(1)];
+  const before = asked.length;
+  await sight('hidden');
+  await page.waitForTimeout(300);
+  expect(asked).toHaveLength(before);
+  await sight('visible');
+  await expect(list).toContainText('1 error in 14 days');
+  await expect(clear).toHaveCount(0);
+  await shoot(page, 'staff-trouble-back');
+  if (!desktop()) {
+    w.trouble = [broke(2), broke(1)];
+    await openTab(page, 'Staff chat');
+    await openTab(page, 'Tools');
+    await expect(list).toContainText('2 errors in 14 days');
+  }
+  expect(errors).toEqual([]);
+});
+
 test('a game’s mod isn’t shown what broke, and with nothing broken there is no line', async ({ page }) => {
   const asked: string[] = [];
   page.on('request', (r) => { if (r.url().includes('/rpc/staff_trouble')) asked.push(r.url()); });
@@ -346,6 +377,50 @@ test('a game’s mod isn’t shown what broke, and with nothing broken there is 
   await expect(team(page)).toBeVisible();
   expect(asked).toEqual([]);
   await expect(page.getByRole('region', { name: 'Trouble' })).toHaveCount(0);
+});
+
+test('the Admin is told when phone alerts aren’t working, and why; nothing while both do', async ({ page }) => {
+  const errors = watch(page), alerts = page.getByRole('list', { name: 'Phone alerts' });
+  let pushes: Record<string, unknown> | null = { errors: 'off', reports: 404 }, asked = 0;
+  await staff(page, 'admin');
+  await page.route('**/api/pushes', (r) => { asked += 1; return r.fulfill({ json: { pushes } }); });
+  const open = async () => { const was = asked; await page.goto('/staff'); if (!desktop()) await openTab(page, 'Tools'); await expect(team(page)).toBeVisible(); await expect.poll(() => asked).toBeGreaterThan(was); };
+  await open();
+  await expect(alerts.getByRole('listitem')).toHaveText(['Phone alerts for errors are off: the site has no Discord link (ERRORS_DISCORD_WEBHOOK).',
+    'Phone alerts for serious reports are off: Discord doesn’t know the link any more (404, REPORTS_DISCORD_WEBHOOK).']);
+  await alerts.scrollIntoViewIfNeeded();
+  await fits(page);
+  await shoot(page, 'staff-phone-alerts');
+  pushes = { errors: null, reports: null };
+  await open();
+  await page.waitForTimeout(500);
+  await expect(alerts).toHaveCount(0);
+  // A copy of the site that isn't the live one has nothing to say.
+  pushes = null;
+  await open();
+  await page.waitForTimeout(500);
+  await expect(alerts).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('an ArchMod’s page doesn’t ask about phone alerts', async ({ page }) => {
+  const asked: string[] = [];
+  page.on('request', (r) => { if (r.url().includes('/api/pushes')) asked.push(r.url()); });
+  await staff(page, 'archmod');
+  await page.goto('/staff');
+  if (!desktop()) await openTab(page, 'Tools');
+  await expect(team(page)).toBeVisible();
+  await page.waitForTimeout(500);
+  expect(asked).toEqual([]);
+});
+
+test('whether phone alerts work is told to nobody else: signed out and a villager are refused', async ({ page }) => {
+  const ask = async () => { const r = await page.request.get('/api/pushes'); return [r.status(), r.headers()['cache-control'], await r.json()]; };
+  const refused = [403, 'no-store', { pushes: null }];
+  expect(await ask()).toEqual(refused);
+  // The cookie of a made-up sign-in, which the database refuses: with one it takes, push-check.test.ts.
+  await staff(page, 'none');
+  expect(await ask()).toEqual(refused);
 });
 
 test('someone who only started a game isn’t in the Staff room', async ({ page }) => {

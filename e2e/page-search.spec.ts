@@ -418,3 +418,41 @@ test('Android: the chips slide sideways without moving the page, pinned or not, 
   expect(Math.abs(await down() - y)).toBeLessThanOrEqual(2);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 });
+
+// 2027-01-01: on a phone the box shares its row with the route. With words typed and a place picked, its room to type was 1 px.
+for (const skin of ['plain', 'pixel', 'fantasy']) {
+  test(`on a phone what was typed stays in view with every place picked, at 320, 375 and 430 px${skin === 'plain' ? '' : `, ${skin}`}`, async ({ page }, info) => {
+    test.skip(info.project.name === 'desktop', 'the row is shared on phones');
+    test.setTimeout(120_000);
+    await page.addInitScript((s) => localStorage.setItem('village:fortunes-weave:skin', JSON.stringify(s)), skin);
+    // Two Blocks and a route; two Blocks, a route and spoilers; two Blocks; one Block.
+    for (const [path, name] of [['units', 'Units'], ['world', 'World'], ['items', 'Items'], ['classes', 'Classes']]) {
+      await page.setViewportSize({ width: 375, height: 812 });
+      await page.goto(`${FW}/${path}`);
+      await search(page, name, 'the');
+      const places = await scope(page).locator('option').allTextContents();
+      for (const width of [320, 375, 430]) {
+        await page.setViewportSize({ width, height: 812 });
+        for (const place of places) {
+          await scope(page).selectOption({ label: place });
+          const at = `${name}, ${place}, ${width}px`;
+          await expect.poll(async () => (await box(page, name).boundingBox())!.width, { message: `room to type on ${at}` }).toBeGreaterThanOrEqual(120);
+          // Where it looks still has its 44px, inside the screen, and nothing makes the page slide sideways.
+          const pick = (await scope(page).boundingBox())!;
+          expect(pick.width, at).toBeGreaterThanOrEqual(44);
+          expect(pick.x + pick.width, at).toBeLessThanOrEqual(width);
+          expect(await page.evaluate(() => document.scrollingElement!.scrollWidth - innerWidth), `${at}: sideways`).toBeLessThanOrEqual(0);
+        }
+        // The last place is the whole game: its switch is one line.
+        for (const side of await results(page).locator('[data-search-switch] button').all()) expect((await side.evaluate((b) => { const r = document.createRange(); r.selectNodeContents(b.firstChild!); return r.getClientRects().length; })), `${name}, ${width}px: the switch`).toBe(1);
+      }
+      // Put away, the row is shared again: the route is back where it was.
+      if (path === 'units') {
+        await shoot(page, `page-search-whole-game-${skin}`);
+        await page.locator('main').click({ position: { x: 6, y: 600 } });
+        await expect(results(page)).toHaveCount(0);
+        await expect(page.getByRole('combobox', { name: 'Which Flame Lord are you playing?' }).locator('visible=true').first()).toBeInViewport();
+      }
+    }
+  });
+}

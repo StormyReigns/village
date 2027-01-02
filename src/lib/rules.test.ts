@@ -19,6 +19,7 @@ test("holding an entry brings up nothing of an iPhone's own: one rule for everyt
   const rule = css.split('\n').find((l) => l.trimStart().startsWith('[data-holds], [data-hold-too], [data-own-menu]'));
   for (const said of ['-webkit-touch-callout: none', '-webkit-user-select: none', ' user-select: none']) assert.ok(rule?.includes(said), said);
   assert.match(css, /:is\(\[data-holds\], \[data-hold-too\], \[data-own-menu\]\) :is\(\.entry-tile, \.piece\) img \{ pointer-events: none;/);
+  assert.match(css, /\[data-own-menu="marks"\] :is\(a, button\) \{ -webkit-touch-callout: none; -webkit-user-drag: none; \}/);
   // Whatever listens for a hold: a new one is added here once what it holds carries one of those marks, or has a rule of its own (a
   // message: .msg; a Block's name: .block-tab).
   const src = new URL('../', app), holds = (readdirSync(src, { recursive: true }) as string[]).map((f) => f.replaceAll('\\', '/'))
@@ -39,7 +40,8 @@ test('who is signed in is asked once for the whole page: useAccount, never a rea
   const src = new URL('../', import.meta.url);
   const asks = (readdirSync(src, { recursive: true }) as string[]).map((f) => f.replaceAll('\\', '/'))
     .filter((f) => /\.tsx?$/.test(f) && !f.endsWith('.test.ts') && /auth\.getUser\(|from\('moderators'\)\.select/.test(readFileSync(new URL(encodeURI(f), src), 'utf8')));
-  assert.deepEqual(asks.filter((f) => !['app/actions.ts', 'components/useVillager.ts', 'lib/asked-user.ts'].includes(f)), []);
+  // On the server there is no useAccount: what an action or the Admin's check of the phone alerts may do is asked there.
+  assert.deepEqual(asks.filter((f) => !['app/actions.ts', 'components/useVillager.ts', 'lib/asked-user.ts', 'lib/push-check.ts'].includes(f)), []);
 });
 
 test("nothing in the page is level with the header: being later, it would cover the header's menus (CLAUDE.md, \"Layers\")", () => {

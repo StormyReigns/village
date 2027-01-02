@@ -162,7 +162,9 @@ test('an urgent report comes first, and its message waits for a decision; a vill
   const settled: unknown[] = [];
   await page.route('**/api/put-away', (r) => { settled.push(r.request().postDataJSON()); return json(r, { ok: true }); });
   let list = [more(50, { at: at(0.1), message_id: RUDE, game_id: GAME, body: 'An everyday one' }),
-    more(61, { reason: 'private', message_id: HIDDEN, game_id: GAME, body: 'Something already hidden', hidden: true, held: true, urgent: true }), more(62, { profile_id: KESTREL, body: 'Rude Name · kestrel' })];
+    more(61, { reason: 'private', message_id: HIDDEN, game_id: GAME, body: 'Something already hidden', hidden: true, held: true, urgent: true }),
+    // As urgent, from someone staff don't know yet: its message stays (20270202000000_whose_report_hides.sql).
+    more(63, { at: at(4), reason: 'child', message_id: TALK, body: 'Nobody asked for your map', urgent: true }), more(62, { profile_id: KESTREL, body: 'Rude Name · kestrel' })];
   await page.route(`${base}/rest/v1/rpc/staff_reports*`, (r) => json(r, list));
   await page.route(`${base}/rest/v1/rpc/handle_report*`, (r) => { const a = r.request().postDataJSON(); w.handled.push(a); list = list.filter((x) => x.id !== a.p_flag); return json(r, null); });
   await page.route(`${base}/rest/v1/rpc/reset_name*`, (r) => { resets.push(r.request().postDataJSON()); return json(r, 'Villager 2'); });
@@ -170,7 +172,12 @@ test('an urgent report comes first, and its message waits for a decision; a vill
   const first = block(page).locator('[data-report]').first();
   await expect(first).toHaveAttribute('data-report', '61');
   for (const words of ['Urgent', 'Private information', 'Hidden until you decide', 'Something already hidden']) await expect(first).toContainText(words);
-  await expect(block(page).locator('[data-urgent]')).toHaveCount(1);
+  await expect(first).not.toContainText('Still in its chat');
+  const stays = report(page, 63);
+  for (const words of ['Urgent', 'A child’s safety', 'Still in its chat', 'Nobody asked for your map']) await expect(stays).toContainText(words);
+  await expect(stays.getByRole('button', { name: 'Hide message' })).toBeVisible();
+  await expect(report(page, 50)).not.toContainText('Still in its chat');
+  await expect(block(page).locator('[data-urgent]')).toHaveCount(2);
   await shoot(page, 'reports-urgent');
   await first.getByRole('button', { name: 'Keep it hidden' }).click();
   await first.getByRole('button', { name: 'Keep it hidden and close' }).click();

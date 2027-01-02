@@ -179,6 +179,9 @@ Block header, and "Units" showed four times. **Tests:** `e2e/page-search.spec.ts
   look, nothing else). The text field is plain.
 - **Where it looks** is a dropdown at the box's right end: **This page** (where it starts), any one Block of the Page that has
   entries, or **Whole game**. On the game's home there is only Whole game. A scope is a view setting: back at the default on every visit.
+- **On a phone it takes the whole row while it's in use** (2027-01-01): while someone types or reads what was found, the route or spoilers beside it step aside, so
+  there are always 120 px or more for the words, down to a 320 px screen. Put away (a tap outside), they're back; if a place is still picked, its name is cut before the words are.
+  So a picked route's chip is out of sight during a search, and nothing is hidden unsaid: the results look at every route, and each find names its own. On a computer the chip never leaves (`e2e/kept-filters.spec.ts`).
 - **What's found** is grouped by Block, the Block with the best find first, each with its name and count. A find shows its piece
   (picture, symbol or initials), its name, and the field that matched with the words around the match ("Recruit: …in the **harbor**
   at night"); nothing under the name when the name itself is what matched. Four finds a Block when several share the list, twelve

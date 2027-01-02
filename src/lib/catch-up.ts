@@ -14,6 +14,18 @@ export const CATCH_UP = {
   gapMs: 3_000,
 } as const;
 
+/**
+ * What a signed-out reader only reads has no line (docs/database-use.md, "Signed out"): `read` runs when it's come back to, or the network is, if
+ * what's there is `due`. Also now, for a list come back to from a chat. Returns how to stop.
+ */
+export function onReturn(due: () => boolean, read: () => void): () => void {
+  const back = () => { if (document.visibilityState === 'visible' && due()) read(); };
+  back();
+  document.addEventListener('visibilitychange', back);
+  window.addEventListener('online', back);
+  return () => { document.removeEventListener('visibilitychange', back); window.removeEventListener('online', back); };
+}
+
 /** The browser's word on being seen and being connected; stood in by the tests. */
 interface Around { doc: Pick<Document, 'visibilityState' | 'addEventListener' | 'removeEventListener'>; win: Pick<Window, 'addEventListener' | 'removeEventListener'>; now: () => number }
 const here = (): Around => ({ doc: document, win: window, now: Date.now });

@@ -16,7 +16,8 @@ export const CAPS = {
 } as const;
 
 export interface Counts { sent: { at: number; browser: boolean }[]; seen: Map<string, { at: number; more: number }>; visitors: Map<string, number[]>; quiet: number;
-  /** What the database was last given, and how many since. */ kept: Map<string, { at: number; more: number }>; writes: { at: number; browser: boolean }[]; /** It couldn't be reached: not asked until then. */ away: number }
+  /** What the database was last given, and how many since. */ kept: Map<string, { at: number; more: number }>; writes: { at: number; browser: boolean }[]; /** It couldn't be reached: not asked until then. */ away: number;
+  /** The log was told there's no channel. */ saidOff?: boolean }
 export const noCounts = (): Counts => ({ sent: [], seen: new Map(), visitors: new Map(), quiet: 0, kept: new Map(), writes: [], away: 0 });
 
 const trim = (m: Map<string, unknown>) => { for (const k of m.keys()) { if (m.size <= CAPS.kept) break; m.delete(k); } };
@@ -89,6 +90,8 @@ export async function sendOops(o: Oops | null, browser: boolean, { hook, keep = 
   /** The channel's webhook; without one nothing is sent. */ hook: string | undefined; /** Null where errors aren't kept. */ keep?: Keep | null; deploy: string; counts: Counts; now?: number; post?: typeof fetch;
 }): Promise<boolean> {
   const to = hook?.trim() ? checkWebhook(hook) : null;
+  // Once, not with every error. Only the live site keeps them, and only it has a channel to miss.
+  if (!to && keep && !counts.saidOff) { counts.saidOff = true; console.error("Errors aren't sent to Discord: ERRORS_DISCORD_WEBHOOK is missing on this server."); }
   if (!o || (!to && !keep)) return false;
   if (to && !to.ok) console.error("Errors aren't sent: ERRORS_DISCORD_WEBHOOK isn't a Discord webhook link.");
   const go = await decide(counts, { ...o, build: o.build || deploy }, browser, now, keep);

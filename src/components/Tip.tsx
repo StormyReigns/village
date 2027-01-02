@@ -38,7 +38,7 @@ export function Tip({ text, className = '', bare = false, explain = false, mouse
   const wrap = useRef<HTMLSpanElement>(null);
   const bubble = useRef<HTMLDivElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const hold = useRef<{ x: number; y: number; t: ReturnType<typeof setTimeout> } | null>(null);
+  const hold = useRef<{ x: number; y: number; t: ReturnType<typeof setTimeout>; over: AbortController } | null>(null);
   // The touch that closed an open tip: its own pointerdown on the trigger mustn't open it again.
   const closedBy = useRef(-1);
   const ringed = useRef<Element | null>(null);
@@ -48,7 +48,7 @@ export function Tip({ text, className = '', bare = false, explain = false, mouse
   const unring = () => { ringed.current?.removeAttribute('data-tip-ring'); ringed.current = null; };
   const show = () => { clearTimeout(timer.current); timer.current = setTimeout(() => setOpen('mouse'), DELAY); };
   const hide = () => { clearTimeout(timer.current); stopHold(); unring(); setOpen(false); setPlace(null); };
-  const stopHold = () => { if (hold.current) clearTimeout(hold.current.t); hold.current = null; };
+  const stopHold = () => { if (hold.current) { clearTimeout(hold.current.t); hold.current.over.abort(); } hold.current = null; };
   useEffect(() => () => { clearTimeout(timer.current); stopHold(); unring(); }, []);
 
   // Closes on Escape, a tap or click anywhere (the trigger too), scrolling, the window changing size, and on touch
@@ -100,7 +100,10 @@ export function Tip({ text, className = '', bare = false, explain = false, mouse
     };
     if (kind === 'tap') { showTouch(); return; }
     stopHold();
-    hold.current = { x: e.clientX, y: e.clientY, t: setTimeout(() => { hold.current = null; showTouch(); swallowClick(); }, HOLD_MS) };
+    const over = new AbortController();
+    hold.current = { x: e.clientX, y: e.clientY, over, t: setTimeout(() => { stopHold(); showTouch(); swallowClick(); }, HOLD_MS) };
+    // What it sits on was held (an entry's card: app/Talk.tsx): that hold has this touch.
+    window.addEventListener(SWIPED, stopHold, { signal: over.signal });
   };
   const moved = (e: React.PointerEvent) => {
     if (hold.current && Math.hypot(e.clientX - hold.current.x, e.clientY - hold.current.y) > HOLD_SLOP) stopHold();

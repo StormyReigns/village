@@ -37,7 +37,7 @@ test('serious reasons come first, in their own words, and say who reads them', (
   assert.equal(reasonLabel('child'), 'A child’s safety');
   assert.deepEqual(SERIOUS.map((r) => isSerious(r.key)), [true, true, true, true]);
   assert.equal(seriousNote('spam', true), null);
-  assert.match(seriousNote('private', true)!, /hidden until/);
+  assert.match(seriousNote('private', true)!, /may be hidden until/);
   assert.doesNotMatch(seriousNote('private')!, /hidden/);
   assert.doesNotMatch(seriousNote('threat', true)!, /hidden/);
   assert.ok(reportThanks('self_harm').endsWith(HELP_LINE));

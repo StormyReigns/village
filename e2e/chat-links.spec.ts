@@ -55,6 +55,7 @@ test('a reply in a forum window is in the chat at its home, and the other way ro
 
 test('a window in the game forum updates as messages come in', async ({ page }) => {
   const errors = watch(page), w = await world(), say: ((row: object) => void)[] = [];
+  await fakeSignIn(page, 30);
   // The live line, stood in: it says yes to every channel, then tells each that asked about new messages.
   await page.routeWebSocket(/\/realtime\/v1\/websocket/, (ws) => {
     ws.onMessage((raw) => {

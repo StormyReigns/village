@@ -42,12 +42,13 @@ export function GameForum({ game, whole: sent, routes }: { game: { id: string; s
   const blocks: Placed[] = useMemo(() => pages.flatMap((p) => p.blocks.map((b) => ({ ...b, page: p }))), [pages]);
   const chat = params.get('chat');
   // A new entry's chat is named for its update, which may be older than the ones loaded.
-  const live = useWorkshop(game.id, me, chat?.startsWith('draft:') ? chat.slice(6) : null, null, Boolean(chat));
+  // Signed out, its line is for a Workshop chat that's open, or a message on its way to one: the list is only read, and a post's chat has its own.
+  const live = useWorkshop(game.id, me, chat?.startsWith('draft:') ? chat.slice(6) : null, null, Boolean(chat), chat ? !isPostThread(chat) : params.has('msg'));
   const threads = useThreads(blocks, live.drafts, live.messages);
   // The cards and lines in the list ask this page first (Build 77).
   const talk = useMemo(() => (live.state === 'loading' ? null : { drafts: live.drafts, people: [...live.messages, ...live.drafts].map((x) => x.author) }), [live.state, live.drafts, live.messages]);
   useOffer(game.id, sent.pages, whole, talk);
-  const { posts, topics, state, reload } = usePosts(place);
+  const { posts, topics, state, reload } = usePosts(place, '', false, false, Boolean(chat));
   // The live dot on the forum's tab (news.ts).
   useTellNews(game.id, useMemo(() => [...posts.map((p) => p.lastAt), ...live.messages.filter((m) => m.kind === 'chat' && !m.removed).map((m) => m.createdAt)].reduce<string | null>((a, b) => (a && a > b ? a : b), null), [posts, live.messages]));
   const [started, setStarted] = useState(false);
