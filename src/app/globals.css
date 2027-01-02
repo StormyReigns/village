@@ -318,7 +318,7 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
 .recipe-have { box-shadow: inset 0 0 0 1px var(--leaf); color: var(--leaf-word); }
 /* An entry with a picture (EntryPiece.tsx, Build 72): whole, on a pale tile of its Page's color, in a piece's own box. */
 .entry-tile { border-radius: var(--tile-corner, 0.75rem); background: color-mix(in srgb, var(--tile-color, var(--ink)) 13%, var(--card)); }
-/* A long grid's pictures past the first screen (6 rows of 4 on a phone, 48 on a computer) wait until they're near (useNearPictures,
+/* A long grid's pictures past the first screen (6 rows of 4 on a phone, 48 on a computer) wait for the first touch or scroll (useFirstPictures,
    LongList.tsx): a lazy picture that isn't drawn isn't fetched. Without scripts, on paper, or in a browser that can't say, none wait. */
 @media screen and (scripting: enabled) and (max-width: 639px) {
   [data-pictures-wait] > li:nth-child(n + 25):not([data-near]) .entry-tile > img { display: none; }

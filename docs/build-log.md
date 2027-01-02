@@ -3,6 +3,15 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2027-01-01: A long picture grid scrolls as smoothly as it did (grid-stops-waiting)
+
+- **Seen**: scrolling 394 pictures on a slowed phone dropped more frames than at Build 72. Both measured on one evening, medians of 9 runs: the grid 14.4% then and 20.1% now; the List 22.1% and 24.7%, too close to call.
+- **Why**: small fixes 3 held back each picture past the first screen until it came near, so they came to be one by one during the scroll. With that off the grid was at 13.1% (18.8% with it, the same hour). The cut gem's bevel made no difference to the grid (19.8% without it), so it stays as it is.
+- **Now** opening a phone page still starts only 22 pictures (39 on a computer). From the first touch, key or scroll none is held back, and the browser's own waiting does the rest. Nothing moves or looks different.
+- **Takes away**: the watcher that followed the scroll.
+- **Areas**: `LongList.tsx`; comments in `globals.css` and `capture.ts`; `long-list.spec.ts`. **Migrations**: none. **Spec**: docs/blocks/characters.md, "A long cast".
+- **Open**: the 13.1% is from a test with the waiting switched off, not this code. A before and after on a built copy, with the frame at the first touch (about 320 pictures get their place at once), is still to be run, and so are the full suite and the database checks to their end.
+
 ## 2027-01-01: The strip behind the clock and the bar under it are one color (strip-matches-bar)
 
 - **Seen** (Matt, the app on his iPhone): in Pixel the brown at the top didn't quite match the bar. The bar's plain color was a darker brown than the wood painted over it starts with, and an iPhone may take the plain one. Fantasy had the same, harder to see.

@@ -48,8 +48,8 @@ Code: `LongList.tsx` (the grid and the letters; neither knows which Block it's i
 - **A tile** is the picture whole on a pale tile (CLAUDE.md, "The piece") and the name: two lines where it has a space to break at, else cut
   short. Where most of a cast has pictures, someone without one has their piece on the same tile; with only a few pictures the pieces stay plain. Recruited
   is a tick on the tile's corner, updates waiting the dashed dot. Only the first screen's pictures
-  start with the page (at most 24 on a phone, 48 on a computer, or what's on the screen if that's more); from the first scroll the rest load 1,200 px
-  ahead (`useNearPictures`, 2026-12-31).
+  start with the page (at most 24 on a phone, 48 on a computer, or what's on the screen if that's more); from the first touch or scroll
+  none is held back, and the browser loads what's within about a screen and a half (`useFirstPictures`, 2027-01-01). Never one by one as they near: that dropped a third more frames.
 - **The letters** run down the right edge, in the Grid and the List, while the order is A to Z or Z to A. Tap one or slide along them: the page is
   there at once, and a big piece beside the finger says the letter and how many it has; it fades within 2 seconds, finger down or not, and never takes a tap (2026-12-31). Only letters with entries are there. The rail stands
   still just above the bottom bar, near the thumb. As the page scrolls, the letter in view wears a piece. To a keyboard it's one slider.
@@ -57,6 +57,8 @@ Code: `LongList.tsx` (the grid and the letters; neither knows which Block it's i
   by. They also go once filters leave 30 or fewer.
 - **Measured** at 390 by 844, 394 made-up entries: 20 whole ones on the first screen (8 in the List) and 14 screens to the end (38). Scrolling to the end with the CPU
   slowed 4 times (`node scripts/perf-long-list.mjs`, medians of 3): 12% of frames dropped, 34 ms at worst; the List 21% and 50 ms.
+  Measured again 2027-01-01, medians of 9 on one evening: Build 72 itself 14.4% and 34 ms, the List 22.1% and 50 ms. With pictures coming one by one
+  (2026-12-31 to 2027-01-01) the grid was at 20.1% and 50 ms. With none held back, 13.1% and 34 ms. The cut gem's bevel made no difference to the grid.
 
 ## The card
 
