@@ -228,7 +228,8 @@ in the app.
 - **System notes**, written by the database (never a person) when a moderator publishes or
   declines a Draft (`20261101120000_chat_reactions_system.sql`):
   - in the entry's thread, a card with an ink band ("Updated in the app", "New in the app" or
-    "Declined"), who wrote the Draft and who approved it, and what changed, field by field;
+    "Declined"), who wrote the Draft and who approved it, and what changed, field by field. Always whole, never folded or cut (2027-01-02: in a chat
+    longer than its box they were squeezed to a sliver or to nothing; the list's rows are `auto-rows-max`). The short grey line above one is `TurnLine`, between any two turns;
   - in the game's main chat, published ones only, as one ink line: "Eshmel was updated in the
     app · 3:42 PM". Tapping it opens what it's about (2026-12-19, `src/lib/chat-target.ts`): the entry in the app
     (or a Block, for a batch, setup or new Block), else its Draft (`?draft=`). A line whose Draft is older than the

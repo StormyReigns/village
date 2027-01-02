@@ -117,7 +117,9 @@ const PLAIN: React.CSSProperties = {
   scrollbarWidth: 'thin',
   scrollbarColor: 'color-mix(in srgb, var(--ink) 25%, transparent) transparent',
 };
-const LIST = '@container/list grid bg-card text-ink min-h-0 flex-1 grid-cols-[minmax(0,1fr)] content-start overflow-y-auto overflow-x-hidden overscroll-contain border-y border-line py-1';
+/** `auto-rows-max`: every row is as tall as what's in it. Otherwise, in a chat longer than its box, a grid squeezes whatever hides its overflow (the village's notes, for
+ *  their round corners) to a sliver or to nothing. */
+const LIST = '@container/list grid auto-rows-max bg-card text-ink min-h-0 flex-1 grid-cols-[minmax(0,1fr)] content-start overflow-y-auto overflow-x-hidden overscroll-contain border-y border-line py-1';
 /** A chat's frame: the line on top, the messages, the box (globals.css, "The forum shell"). */
 const FRAME = 'chat-frame ';
 
