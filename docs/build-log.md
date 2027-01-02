@@ -7,7 +7,7 @@ earlier builds are in git and in each spec.
 
 - **The posts keep going** (2B): eight at first, eight more by themselves before the end is reached, until none are left. Then it says so and links to the forums.
 - **On a computer from 1,200 px** (1C): once the big gems have scrolled away the games wait, small, at the left. Just built is at the right. Both stay in sight. On a phone Just built is between the 4th and 5th post.
-- **No footer** (pictures 20, option A, picked by the worker while Matt was away: his to change). Most wanted is a card after the 8th post with the links under it, or under Just built and under the games on a wide screen. The small print opens from "Credits".
+- **No footer** (Matt picked A, pictures 20). Most wanted is a card after the 8th post with the links under it, or under Just built and under the games on a wide screen. The small print opens from "Credits".
 - **Takes away**: the Just built strip under the posts, "More in the forums", the footer and its "Forums" link, and the yellow on Most wanted's "Start it".
 - **Signed out** it still asks the database nothing: later posts are shared answers, a minute old at most.
 - **Areas**: `HomeFeed`, `HomeTiles`, `useFeed`, `HomeLinks`, `Asks`, `front-answer.ts`, `/api/asked/front`; shared: `globals.css`, `asked.ts`, `usePosts.ts`, `GameGem.tsx`. **Migrations**: none. **Specs**: docs/home.md, docs/database-use.md. **Tests**: new `home-more.spec.ts`; new `scripts/perf-feed-more.mjs`.
