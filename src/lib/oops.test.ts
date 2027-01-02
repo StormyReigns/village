@@ -108,6 +108,18 @@ test('kept: the database decides, a loop asks it once a minute, and without it t
     assert.deepEqual([asked.filter((a) => a[1]).length, asked.filter((a) => !a[1]).length], [CAPS.browserWrites, CAPS.writes - CAPS.browserWrites], "a flood from browsers leaves the server's own room");
   } finally { console.error = quiet; }
 });
+test('with no channel on the live site, the log says so once', async () => {
+  const quiet = console.error, said: string[] = [], keep = async () => 0;
+  console.error = (...a) => { said.push(a.join(' ')); };
+  try {
+    const to = { hook: undefined, deploy: '', counts: noCounts(), now: 0 };
+    // A preview or this PC keeps none, and misses no channel.
+    await sendOops(one(), false, to);
+    assert.deepEqual(said, []);
+    for (const line of ['a', 'b', 'c']) await sendOops(one({ line }), false, { ...to, keep });
+    assert.deepEqual(said, ["Errors aren't sent to Discord: ERRORS_DISCORD_WEBHOOK is missing on this server."]);
+  } finally { console.error = quiet; }
+});
 test('sending: nothing without an address, no mentions, and quiet when Discord says no', async () => {
   const sent: { url: string; body: Record<string, unknown> }[] = [], quiet = console.error, said: string[] = [];
   let status = 204;

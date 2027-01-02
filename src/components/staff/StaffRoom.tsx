@@ -23,6 +23,7 @@ import { ModLog } from './ModLog';
 import { ModTeam } from './ModTeam';
 import { OpenReports } from './OpenReports';
 import { DecidedConcerns, OpenConcerns } from './Concerns';
+import { PushCheck } from './PushCheck';
 import { TroubleList, useTrouble } from './TroubleList';
 
 // The Staff room (docs/staff.md, Matt 2026-11-22): three panels like the Workshop. Left: tools, the site's
@@ -208,6 +209,8 @@ function Tools({ stats, me, open, onGames }: { stats: Stats | null; me: Villager
         )}
         {trouble && trouble.length > 0 && <div className="mt-2"><TroubleList rows={trouble} ago={ago} /></div>}
       </div>
+
+      {me.isFounder && <PushCheck />}
 
       <ModTeam me={me} />
 

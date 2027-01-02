@@ -377,6 +377,42 @@ test('a game’s mod isn’t shown what broke, and with nothing broken there is 
   await expect(page.getByRole('region', { name: 'Trouble' })).toHaveCount(0);
 });
 
+test('the Admin is told when phone alerts aren’t working, and why; nothing while both do', async ({ page }) => {
+  const errors = watch(page), alerts = page.getByRole('list', { name: 'Phone alerts' });
+  let pushes: Record<string, unknown> | null = { errors: 'off', reports: 404 }, asked = 0;
+  await staff(page, 'admin');
+  await page.route('**/api/pushes', (r) => { asked += 1; return r.fulfill({ json: { pushes } }); });
+  const open = async () => { const was = asked; await page.goto('/staff'); if (!desktop()) await openTab(page, 'Tools'); await expect(team(page)).toBeVisible(); await expect.poll(() => asked).toBeGreaterThan(was); };
+  await open();
+  await expect(alerts.getByRole('listitem')).toHaveText(['Phone alerts for errors are off: the site has no Discord link (ERRORS_DISCORD_WEBHOOK).',
+    'Phone alerts for serious reports are off: Discord doesn’t know the link any more (404, REPORTS_DISCORD_WEBHOOK).']);
+  await alerts.scrollIntoViewIfNeeded();
+  await fits(page);
+  await shoot(page, 'staff-phone-alerts');
+  pushes = { errors: null, reports: null };
+  await open();
+  await page.waitForTimeout(500);
+  await expect(alerts).toHaveCount(0);
+  // A copy of the site that isn't the live one has nothing to say.
+  pushes = null;
+  await open();
+  await page.waitForTimeout(500);
+  await expect(alerts).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('an ArchMod isn’t told about phone alerts, and only the live site says anything', async ({ page }) => {
+  const asked: string[] = [];
+  page.on('request', (r) => { if (r.url().includes('/api/pushes')) asked.push(r.url()); });
+  await staff(page, 'archmod');
+  await page.goto('/staff');
+  if (!desktop()) await openTab(page, 'Tools');
+  await expect(team(page)).toBeVisible();
+  await page.waitForTimeout(500);
+  expect(asked).toEqual([]);
+  expect(await (await page.request.get('/api/pushes')).json()).toEqual({ pushes: null });
+});
+
 test('someone who only started a game isn’t in the Staff room', async ({ page }) => {
   await staff(page, 'starter');
   await page.goto('/staff');

@@ -3,6 +3,14 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2027-01-01: The Staff room says when phone alerts aren't working (push-says-so)
+
+- **For the Admin only, under Trouble**: a quiet line when errors or serious reports can't reach Discord, and why: no link, not a webhook, or Discord doesn't know it any more. Nothing is shown while both work.
+- **It asks Discord about the link** when the Admin opens the Staff room, which posts nothing. So it's how things are now, with no table. The link itself never leaves the server.
+- **Vercel's log** says once, for each server, that a link is missing. Before, nothing did.
+- **Areas**: new `push-check.ts`, `/api/pushes`, `PushCheck.tsx`; `StaffRoom.tsx`; shared: `oops-send.ts`, `oops-server.ts`, `serious.ts`, `serious-server.ts`. **Migrations**: none. **Specs**: docs/errors.md, "Is it working?"; docs/staff.md.
+- **Open**: the full suite and a built copy haven't been run on this. Discord's real answer can only be seen on the live site.
+
 ## 2027-01-01: A hold on a card's controls is a hold on the card (hold-near-controls)
 
 - **Seen** (Matt, on an iPhone): a hold that landed on a profile's tier letter opened the tier list, not My play.
