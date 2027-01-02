@@ -58,7 +58,7 @@ export function fits(v: unknown, f: string): boolean {
   if (f.startsWith('not.')) return !fits(v, f.slice(4));
   const cut = f.indexOf('.'), op = f.slice(0, cut), want = f.slice(cut + 1);
   if (op === 'is') return want === 'null' ? v == null : String(v) === want;
-  if (op === 'in') return want.slice(1, -1).split(',').includes(String(v));
+  if (op === 'in') return want.slice(1, -1).split(',').some((x) => x.replace(/^"(.*)"$/, '$1') === String(v));
   if (op === 'like') return typeof v === 'string' && v.startsWith(want.replace(/[%*]$/, ''));
   if (op === 'gte') return String(v) >= want;
   if (op === 'neq') return String(v) !== want;
