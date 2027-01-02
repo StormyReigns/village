@@ -37,6 +37,9 @@ const loadTalk = () => (talkLoading ??= import('./DiscussionSheet').then((m) => 
 const NO_GHOSTS: Ghost[] = [];
 /** Things on a card with a tap or a long-press of their own: holding them isn't holding the card. */
 const OWN = `${CONTROL}, form, [contenteditable="true"], iframe, video, canvas`;
+/** On a card that can be marked only these are left alone: what's typed in or played, and a linked entry with a hold of its own. Every other
+ *  control there does its own thing on a tap, and a hold on it is a hold on the card (Matt, 2027-01-01: one that landed on the tier letter opened the tier list). */
+const OWN_MARKED = 'input, textarea, select, form, [contenteditable="true"], iframe, video, canvas, [data-hold-piece]';
 /** The one icon on the page that may bounce: the first in view. */
 let bouncer: symbol | null = null;
 
@@ -144,7 +147,7 @@ export function Talk({ gameId, block, entry, routes, host, ghost, ghosts = NO_GH
     setMenu({ ...at, tools: [entry ? 'fix' : 'add', 'share'].filter((t) => tool(t)) });
   };
   const press = (name: string) => { setMenu(null); tool(name)?.click(); };
-  const { touched } = useHold(host, () => openMenu(finger.current), OWN, plays ? { pressMs: PRESS_MS } : undefined);
+  const { touched } = useHold(host, () => openMenu(finger.current), plays ? OWN_MARKED : OWN, plays ? { pressMs: PRESS_MS } : undefined);
   const latest = useRef({ openMenu, touched });
   useEffect(() => { latest.current = { openMenu, touched }; });
   useEffect(() => {
@@ -152,9 +155,10 @@ export function Talk({ gameId, block, entry, routes, host, ghost, ghosts = NO_GH
     if (!el) return;
     const down = (e: TouchEvent) => { const t = e.changedTouches[0]; finger.current = { x: t.clientX, y: t.clientY }; };
     const context = (e: MouseEvent) => {
-      if (holdsItself(e.target as Element, OWN)) return;
       // A phone sends this for its own long-press: the hold has it already.
       if (latest.current.touched()) { e.preventDefault(); return; }
+      // A mouse on a link still gets the browser's menu for it.
+      if (holdsItself(e.target as Element, OWN)) return;
       // Words picked to be copied keep the browser's own menu.
       if (window.getSelection()?.toString()) return;
       e.preventDefault();
@@ -163,12 +167,12 @@ export function Talk({ gameId, block, entry, routes, host, ghost, ghosts = NO_GH
     // The card's picture, tapped (CardIcon in MyPlay.tsx).
     const asked = (e: Event) => { e.stopPropagation(); e.preventDefault(); latest.current.openMenu((e as CustomEvent<{ x: number; y: number }>).detail); };
     // A card in a list (Timeline, a cast's profile): the Page's own hold leaves it to this one.
-    el.setAttribute('data-own-menu', '');
+    el.setAttribute('data-own-menu', plays ? 'marks' : '');
     el.addEventListener('touchstart', down, { passive: true });
     el.addEventListener('contextmenu', context);
     el.addEventListener(CARD_MENU, asked);
     return () => { el.removeAttribute('data-own-menu'); el.removeEventListener('touchstart', down); el.removeEventListener('contextmenu', context); el.removeEventListener(CARD_MENU, asked); };
-  }, [host]);
+  }, [host, plays]);
   // The card holds still under its menu (a profile slides with a finger).
   const menuOpen = menu !== null;
   useEffect(() => {

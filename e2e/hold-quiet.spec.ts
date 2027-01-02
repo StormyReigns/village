@@ -1,5 +1,5 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
-import { shoot, watch } from './helpers';
+import { json, shoot, supabaseUrl, watch } from './helpers';
 
 // Holding an entry on an iPhone brings up My play and nothing of the phone's own: no picture menu, no magnifier, no picked words, no
 // link preview (docs/blocks/my-play.md, "On an iPhone"). No test browser has those, so this checks what they go by: what is under the
@@ -59,4 +59,53 @@ for (const p of PLACES) test(`held: ${p.name}`, async ({ page }) => {
     expect(await shown(page, 'article h2, [role="dialog"] h2').first().evaluate((el) => getComputedStyle(el).userSelect)).not.toBe('none');
   }
   expect(errors).toEqual([]);
+});
+
+// Matt, 2027-01-01: a hold that landed on the tier letter opened the tier list. Everything on a card that can be marked does its own thing
+// on a tap only.
+const profile = async (page: Page) => {
+  await start(page);
+  await page.route(`${supabaseUrl()}/rest/v1/rpc/entry_tiers*`, (r) => json(r, [{ game_id: 'fortunes-weave', block_key: 'unit-tiers', page_key: 'units', title: 'Unit tiers', tier_setup: null, tier_key: 's', lists: 9 }]));
+  await page.goto(`${GAME}/units`);
+  await view('Profiles')(page);
+  const card = shown(page, '[data-own-menu="marks"]:has(article)').first();
+  await expect(card.getByRole('link', { name: 'Community tier: S' })).toBeVisible();
+  return card;
+};
+
+test('a hold on a control of a card is a hold on the card: the tier letter, a stat, Fix, a link, an arrow', async ({ page }) => {
+  test.skip(test.info().project.name !== 'phone', 'a finger only');
+  const errors = watch(page), card = await profile(page), url = page.url();
+  const menu = shown(page, '[data-hold-menu]'), cdp = await page.context().newCDPSession(page);
+  const letter = card.getByRole('link', { name: 'Community tier: S' });
+  for (const [name, at] of [['letter', letter], ['stat', card.getByRole('button', { name: /^Spd/i }).first()], ['fix', card.locator('[data-tool="fix"]')],
+    ['link', card.locator('article a[href*="/"]:not([aria-label^="Community"])').first()], ['arrow', card.getByRole('button', { name: /^On to / })]] as const) {
+    await at.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await page.waitForTimeout(400);
+    const b = (await at.boundingBox())!;
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: b.x + b.width / 2, y: b.y + b.height / 2 }] });
+    // Past the moment a control's own tip would show.
+    await page.waitForTimeout(750);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await expect(menu.getByRole('switch', { name: 'I have it' }), name).toBeVisible();
+    await page.waitForTimeout(300);
+    await expect(page.getByRole('tooltip'), name).toHaveCount(0);
+    expect(page.url(), name).toBe(url);
+    if (name === 'letter') await shoot(page, 'hold-quiet-tier-letter');
+    await page.keyboard.press('Escape');
+    await expect(menu).toHaveCount(0);
+  }
+  // A tap is still the letter's own: the tier list, on this entry.
+  await letter.tap();
+  await expect(page).toHaveURL(/t=unit-tiers\./);
+  expect(errors).toEqual([]);
+});
+
+test('a mouse on a link of a card still gets the browser’s own menu', async ({ page }) => {
+  test.skip(test.info().project.name === 'phone', 'a mouse only');
+  const card = await profile(page);
+  await page.evaluate(() => window.addEventListener('contextmenu', (e) => { document.body.dataset.kept = String(e.defaultPrevented); }));
+  await card.getByRole('link', { name: 'Community tier: S' }).click({ button: 'right' });
+  await expect(page.locator('body')).toHaveAttribute('data-kept', 'false');
+  await expect(shown(page, '[data-hold-menu]')).toHaveCount(0);
 });

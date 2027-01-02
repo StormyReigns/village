@@ -352,10 +352,14 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
 /* What can be held brings up My play and nothing of the phone's own: no picture menu, no magnifier, no picked words, no link preview. The one
    rule for all of it: a row, tile or linked piece (data-holds), a card's picture (data-hold-too), and every piece on a card with a menu
    (data-own-menu). Always on, not from the moment a finger lands: an iPhone has decided by then. Under the finger is the piece, never an
-   <img>, which has a menu of its own. The words on a card are left as they are. */
+   <img>, which has a menu of its own. The words on a card are left as they are. A card that can be marked is held by its controls too (the
+   tier letter, a link: app/Talk.tsx), so those bring up no phone menu and aren't picked up to be dragged either. */
 @media (hover: none) {
   [data-holds], [data-hold-too], [data-own-menu] :is(.entry-tile, .piece) { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
   :is([data-holds], [data-hold-too], [data-own-menu]) :is(.entry-tile, .piece) img { pointer-events: none; -webkit-user-drag: none; }
+  [data-own-menu="marks"] :is(a, button) { -webkit-touch-callout: none; -webkit-user-drag: none; }
+  [data-own-menu="marks"] :is(a, button) img { pointer-events: none; -webkit-user-drag: none; }
+  [data-own-menu="marks"] button:not([data-term]) { -webkit-user-select: none; user-select: none; }
 }
 /* The letters down a long list (LongList.tsx) and the marker beside the finger. */
 .letter-rail { -webkit-touch-callout: none; }

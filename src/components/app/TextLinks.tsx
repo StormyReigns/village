@@ -101,7 +101,8 @@ function Term({ word, explain }: { word: string; explain: string }) {
   }, [open]);
   return (
     <span ref={box} className="relative inline-block">
-      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open}
+      {/* data-term: a word in the text, so it can be picked with the rest of it on a card that's held (globals.css). */}
+      <button type="button" data-term onClick={() => setOpen(!open)} aria-expanded={open}
         className="underline decoration-muted decoration-dotted decoration-2 underline-offset-4 hover:decoration-ink">
         {word}
       </button>

@@ -3,6 +3,13 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2027-01-01: A hold on a card's controls is a hold on the card (hold-near-controls)
+
+- **Seen** (Matt, on an iPhone): a hold that landed on a profile's tier letter opened the tier list, not My play.
+- **Why**: a card's hold left out every button and link on it. **Now** on a card that can be marked they act on a tap only, and a hold anywhere opens the menu. A control's own long-press tip gives way there.
+- **Areas**: `Talk.tsx`, `Tip.tsx`, `TextLinks.tsx`, `globals.css`; `hold-quiet.spec.ts`, `rules.test.ts`. **Migrations**: none. **Spec**: docs/blocks/my-play.md, "On an iPhone".
+- **Open**: that no link preview shows beside the menu is for Matt's iPhone to prove.
+
 ## 2027-01-01: A hold on an iPhone opens only our menu (hold-on-iphone)
 
 - **Seen** (Matt, on an iPhone): holding a portrait in Profiles opened the phone's own picture menu and never ours, and on an item's card the phone's magnifier stood over the gem.
