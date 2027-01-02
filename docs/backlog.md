@@ -19,8 +19,8 @@ States: **new** (not started), **covered?** (an earlier build may already do it:
 | 57 | **The front page on a computer wastes space:** as you scroll, the games could move to the left of the forum content instead of staying on top. | Build (pictures first) | 2 | new: goes with Build 90's front page work. |
 | 58 | **A note on a video:** the adder says why it's here ("an alternative strategy", "uses Holy Bark, works the same"), shown like a speech bubble tied to the video. | Build (SQL: one column) | 1 | new: joins the video notes below. |
 | 59 | **A poll in an entry's own chat never reaches the front page** (Matt, 2027-01-01, a poll added to Alexandra's chat). The front page lists forum posts only (`forum_list`, `post:` threads), and shows what a post's first message holds; an entry's chat (`card:`) and a reply's poll or picture aren't drawn there. | Build (pictures first) | 3, 5 | new: decide whether an entry's chat with something in it (a poll, a picture) belongs on the front page and the forum lists, and how it reads there. |
-| 60 | **On a phone, a hold too near the rank letter on a Profiles card sets that button off** (Matt's iPhone, 2027-01-01). | Small fix | 8 | running: `hold-near-controls` |
-| 61 | **Pixel's strip above the header is a shade off the bar** in the installed iPhone app (Matt, 2027-01-01). | Small fix | 1 | running: `strip-matches-bar` |
+| 60 | **On a phone, a hold too near the rank letter on a Profiles card sets that button off** (Matt's iPhone, 2027-01-01). | Small fix | 8 | **done 2027-01-01** (train M; Matt tried it on his iPhone) |
+| 61 | **Pixel's strip above the header is a shade off the bar** in the installed iPhone app (Matt, 2027-01-01). | Small fix | 1 | **done 2027-01-01** (train M; Matt tried it on his iPhone) |
 
 ## Batch 1: 2026-12-30
 

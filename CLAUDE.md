@@ -208,13 +208,14 @@ Up to three agents run at once, one per lane, outside quiet hours; one lane at a
   layout (panel widths, folded panels) and real saved work keeps its own storage.
 - **Remembered filters** (standard from 2026-12-25): a filter never hides things unsaid. While one is on (the route, a Checklist's "Who and
   when" and "With what I have"), a `KeptChip` near the top names it and clears it in one tap; at the default there's none. On a phone a chip that has scrolled
-  away stands in the pinned row till it's back, by itself (Build 71). A list or
+  away stands in the pinned row till it's back, by itself (Build 71). While a phone's Page search is in use it takes the whole row and the route's
+  chip steps aside: the search looks at every route and each find names its own, and the chip is back when the search is put away (2027-01-01). A list or
   search it leaves something out of shows a `KeptMiss` ("Also on 2 other routes: Maria and Tobias · Show all"), never a bare empty
   result. A new filter is one `KeptFilter` (`src/lib/kept.ts`) given to both (`src/components/Kept.tsx`).
 - **Tooltips** (standard from 2026-12-12; touch rules 2026-12-14, rules in `src/lib/tip.ts`): only `Tip`
   (`src/components/Tip.tsx`), never a `title` attribute. One style (`.tip` in globals.css, restyled per skin). With a
   mouse: shows on hover, beside what it describes. On touch: tapping a control (button, sort header, filter, toggle)
-  only does its action; its tip shows on a long-press, and the tap that follows is cancelled (an entry's long-press is its My play menu instead). Things that only explain
+  only does its action; its tip shows on a long-press, and the tap that follows is cancelled (an entry's long-press is its My play menu instead, and so is a long-press on any control inside a card that can be marked (2027-01-01, `hold-near-controls`)). Things that only explain
   (a badge, a time, a heat cell, or a trigger marked `explain`, like an (i) icon) show on a tap. A touch tip sits
   just above what was touched (below near the top of the screen), clear of the finger and never over it, and rings
   it (2026-12-15: a tip at the screen's edge was "nowhere near the thing I'm tapping"). Every tip closes on scroll (of the page or a box it's in), on the next tap or
