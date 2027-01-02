@@ -22,6 +22,26 @@ States: **new** (not started), **covered?** (an earlier build may already do it:
 | 60 | **On a phone, a hold too near the rank letter on a Profiles card sets that button off** (Matt's iPhone, 2027-01-01). | Small fix | 8 | **done 2027-01-01** (train M; Matt tried it on his iPhone) |
 | 61 | **Pixel's strip above the header is a shade off the bar** in the installed iPhone app (Matt, 2027-01-01). | Small fix | 1 | **done 2027-01-01** (train M; Matt tried it on his iPhone) |
 
+## Batch 8 (drop box, emptied 2027-01-02, about noon): the forums as a map of the app
+
+Matt: "mostly chat related and it might involve a sizeable structuring". Notes 63, 64, 66, 70, 71 and 72 are one thing: the forums
+should follow the app's own shape (Village, game, Page, Block, entry), and getting around them is hard today. One study first
+(what exists, what each note needs, pictures), then builds.
+
+| # | Note | Track | Bar | State |
+|---|---|---|---|---|
+| 62 | **The bottom bar no longer shows that it scrolls**, most of all in Clean. | Small fix (pictures: two quiet cues) | 8 | new |
+| 63 | **From Pokopia the green bubble opens Village > Forums, not Pokopia's forum**, and on a computer there's no good way back to Pokopia: the navigation stays on a phone but not on a computer. "The forum button doesn't account for the page I'm on, which it should." | Build (the forum study) | 3, 5 | study running |
+| 64 | **A card opened away from its Page** (Ornius Rider from Recent on Fortune's Weave's home) has no way to its own Page (Classes) without leaving where you are. | Build (the forum study: the path) | 5 | study running |
+| 65 | **A search that finds nothing** should offer to add it or ask for it. | Small build | 8 | new |
+| 66 | **Hidden filters on Units:** a group filter can be on with nothing in view saying so. Review filter visibility as a site standard. | Audit then small fixes (CLAUDE.md, "Remembered filters") | 1 | new |
+| 67 | **Credit, reviewed as a whole:** encouraging sources, crediting builders. | Review (docs/rewards.md) | 5 | new |
+| 68 | **Group filters on a phone** (Fortune's Weave's Units: "Promised One's Army"…): the sideways pills don't work well; maybe one "Filters" dropdown or sheet. | Build (pictures first; with 66) | 1 | new |
+| 69 | **An entry's path leaves out its Page and Block:** "Village > Fortune's Weave > Alexandra" should be "Village > Fortune's Weave > Units > Units > Alexandra", or "… > Alexandra" for short. | Build (the forum study: the path) | 5 | study running |
+| 70 | **Some Blocks have no chat** (Unit tiers). | Build (the forum study) | 3 | study running |
+| 71 | **At the top of every forum, a comfortable way to its immediate sub-forums:** from Village each game, from a game each Page, from a Page each Block, from a Block every entry. "Navigating the forums on their own is very challenging, and this is a big detail." | Build (the forum study) | 3 | study running |
+| 72 | **A thin front page** (5 cards while the forums are young): Matt to pick A leave it, B every unanswered starter, C staff also see seed. | Small fix | 2 | waiting on Matt |
+
 ## Batch 1: 2026-12-30
 
 | # | Note | Track | Bar | State |
