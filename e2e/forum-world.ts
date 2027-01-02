@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import type { EntryChat } from '../src/lib/front';
 import { asksItself, json, supabaseKey, supabaseUrl } from './helpers';
 
 // The forums' stand-in database (forum.spec.ts, chat-links.spec.ts): topics, chat and drafts, filters included, so what a
@@ -11,6 +12,8 @@ export const at = (h: number) => new Date(Date.now() - h * 3600000).toISOString(
 export type Row = Record<string, unknown> & { id: number; body: string; thread_key: string | null; scope: string; game_id: string | null; topic_id: string | null; created_at: string; author_id: string };
 export interface World { card: string; rows: Row[]; drafts: Record<string, unknown>[]; votes: Record<string, unknown>[]; /** Signed in as a moderator: only they are given removed messages, as the database does. */ staff?: boolean;
   /** Taps on messages (This helped, Agree, Disagree), and each Help post's best answer. */ taps: { message: number; who: string; value: 1 | -1 }[]; best: Record<number, number>;
+  /** Entries' chats that hold a poll or a picture, as entry_chats gives them (Build 93). */
+  chats?: EntryChat[];
   /** Pinned in a forum, by the post. */
   pins?: { message_id: number; created_at: string; key?: string }[];
   /** Given to messages before the page opened: they come with a list's posts and the chats read ahead (Build 77). */
@@ -55,7 +58,7 @@ export function fits(v: unknown, f: string): boolean {
   if (f.startsWith('not.')) return !fits(v, f.slice(4));
   const cut = f.indexOf('.'), op = f.slice(0, cut), want = f.slice(cut + 1);
   if (op === 'is') return want === 'null' ? v == null : String(v) === want;
-  if (op === 'in') return want.slice(1, -1).split(',').includes(String(v));
+  if (op === 'in') return want.slice(1, -1).split(',').some((x) => x.replace(/^"(.*)"$/, '$1') === String(v));
   if (op === 'like') return typeof v === 'string' && v.startsWith(want.replace(/[%*]$/, ''));
   if (op === 'gte') return String(v) >= want;
   if (op === 'neq') return String(v) !== want;
@@ -112,6 +115,7 @@ export async function stand(page: Page, w: World, who?: Who) {
   await page.route(`${base}/rest/v1/chat_topics*`, (r) => json(r, TOPICS.filter((t) => fits(t.scope, new URL(r.request().url()).searchParams.get('scope') ?? ''))));
   await asksItself(page);
   await page.route(`${base}/rest/v1/rpc/forum_list*`, (r) => json(r, forumList(w, new URL(r.request().url()).searchParams, who)));
+  await page.route(`${base}/rest/v1/rpc/entry_chats*`, (r) => json(r, w.chats ?? []));
   // Votes and best answers (Build 39), counted as chat_vote_counts counts them: a split only for whoever voted, or from 5.
   const counts = (ids: number[]) => ids.flatMap((id) => {
     const on = w.taps.filter((t) => t.message === id), mine = on.find((t) => t.who === ME)?.value ?? null, topic = TOPICS.find((t) => t.id === w.rows.find((x) => x.id === id)?.topic_id);

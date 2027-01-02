@@ -30,7 +30,7 @@ export const dbPort = (sitePort) => Number(sitePort) + 1000;
 
 /** Database functions a visitor may call that only read. A new one goes here, or the tests are told it isn't allowed. */
 export const READS = new Set(['batch_vote_counts', 'builder_credit', 'chat_place_ok', 'chat_thread_of', 'chat_thread_rows', 'chat_vote_counts',
-  'community_tallies', 'draft_viewer_counts', 'draft_vote_counts', 'entry_credit', 'entry_tiers', 'forum_list', 'game_vote_count', 'is_moderator', 'is_staff',
+  'community_tallies', 'draft_viewer_counts', 'draft_vote_counts', 'entry_chats', 'entry_credit', 'entry_tiers', 'forum_list', 'game_vote_count', 'is_moderator', 'is_staff',
   'is_village_moderator', 'launch_votes', 'pictures_out', 'profile_counts', 'search_chats', 'search_chats_close', 'shared_map', 'shared_sheet', 'tier_list_count', 'tier_list_stamp', 'tier_reasons',
   'tier_tallies', 'video_tallies', 'vote_weeks', 'wanted_count', 'wanted_games', 'wilson_lower']);
 /** The ones a visitor may call that change something. */

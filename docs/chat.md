@@ -169,7 +169,8 @@ What reads as unclear or inconsistent today, from walking the moments above.
 - **Thread keys** (`src/lib/threads.ts`): `card:<uuid>` for an entry in the app, `draft:<uuid>`
   for a new entry's Draft (it moves to the card once published, because publishing sets the
   Draft's card), `block:<id>` for a Block's setup and its setup Drafts (Build 27), `entry:<block>.<id>` for an entry not yet in
-  the database. Stored in `chat_messages.thread_key`. Old Discuss messages have no key and
+  the database. Stored in `chat_messages.thread_key`. A message named for an entry or an update is sent from its own game
+  (`chat_place_check`, `20270204000000_chat_in_its_game.sql`, not run yet). Old Discuss messages have no key and
   join their Draft's thread, so nothing needed copying.
 - **The stream** reads top to bottom as before, but each thread is one card at its newest
   message: the entry's piece (or the Block's symbol for a setup), its name, where it lives,

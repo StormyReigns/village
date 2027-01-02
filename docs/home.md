@@ -86,6 +86,9 @@ and the build animation came from it.
   - **Nothing from a spoiler post**, drawn or sent. Hidden messages and the made-up villagers are as in the forum.
   - **Light**: pictures and video frames load as they come near; YouTube's player only once one is tapped; the poll's code only where there's a poll.
   - **Signed out** everything comes in one answer, `/api/asked/front` (docs/database-use.md, "Signed out"), a minute old at most, and read again on coming back to the tab: no live line, so no "3 here now" either. Signed in it's live, as before.
+- **An entry's chat** (Build 93, 2027-01-02; Matt picked 3A; why it is as it is: `docs/build-93.md`): an entry's own chat that holds a poll or a picture is a card among the posts, named after the entry with its picture. Under the name what was asked or said, then
+  the poll (vote right there) or the picture, then the latest answers to it. The **second of every four** cards at most (`withChats`), so a post always leads; 12 in all, one from each game before a second from any; spoken in within 14 days (`entry_chats`, `20270203000000_entry_chats.sql`).
+  Chats with only words stay out, and so do spoiler entries, a picture marked as a spoiler, a walkthrough's steps and the made-up villagers. None until that SQL has run.
 - **Reply from the card**: a box like the chat's small one, "Reply…", or "Say something first…" when nobody has. It's a link: it opens the chat at its **newest** message with
   the keyboard up; nothing is typed on the home. An iPhone only brings the keyboard up for a box focused in the tap itself, so the tap
   focuses an unseen stand-in and the chat's box takes over (`src/components/chat/reply-now.ts`). Signed out: the same place, with "Sign in to

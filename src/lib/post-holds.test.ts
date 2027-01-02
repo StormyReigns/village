@@ -1,7 +1,7 @@
 // Run with: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { holdsOf, restOf, sayVideos, wordsBeside } from './post-holds.ts';
+import { chatHolds, holdsOf, restOf, sayVideos, wordsBeside } from './post-holds.ts';
 
 const HOSTS = ['village.test'], CARD = '<#g:card:1b2c>', YT = 'https://youtu.be/dQw4w9WgXcQ';
 const of = (body: string, pictures = 0, poll = false) => holdsOf({ body, pictures, poll }, HOSTS);
@@ -40,4 +40,9 @@ test('a video’s address isn’t words', () => {
   assert.equal(sayVideos(`so ${YT} helped`), 'so a video helped');
   assert.equal(sayVideos(YT), 'A video');
   assert.equal(sayVideos('see https://example.com/x'), 'see https://example.com/x');
+});
+
+test('in an entry’s chat the poll or the picture is what’s drawn, whatever else the message holds', () => {
+  const card = { kind: 'card' } as never, video = { kind: 'video' } as never, poll = { kind: 'poll' } as const, pic = { kind: 'picture', at: 0 } as const;
+  assert.deepEqual([chatHolds([video, pic, card]), chatHolds([poll, pic]), chatHolds([card])], [[pic, video, card], [poll, pic], []]);
 });

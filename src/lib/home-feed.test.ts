@@ -1,7 +1,7 @@
 // Run with: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FEED, feedAfter, feedCandidates, feedPager, homeBuilds, homeChat, messagesShown, talking } from './home-feed.ts';
+import { chatOrder, chatPicks, FEED, feedAfter, feedCandidates, feedPager, homeBuilds, homeChat, messagesShown, talking, withChats } from './home-feed.ts';
 
 const now = Date.parse('2026-12-24T12:00:00Z');
 const ago = (h: number) => new Date(now - h * 3600000).toISOString();
@@ -57,6 +57,27 @@ test('a part that can’t be had is asked for again, and nothing is skipped', as
   down = false;
   assert.deepEqual(ids((await next()).rows), [8, 9, 10, 11, 12, 13, 14, 15]);
   assert.deepEqual([ids((await next()).rows), (await next()).rows.length], [[16, 17, 18, 19], 0]);
+});
+
+test('entries’ chats: the second of every four, never without a post, and no more than there’s room for', () => {
+  const mix = (posts: number, chats: number) => withChats(many(posts, () => 'p'), many(chats, () => 'C')).join('');
+  assert.deepEqual([mix(0, 3), mix(1, 3), mix(3, 3), mix(4, 3), mix(9, 9), mix(5, 0)], ['', 'pC', 'pCpp', 'pCpppC', 'pCpppCpppCpp', 'ppppp']);
+  for (let n = 0; n < 40; n++) assert.ok(!/C..?C|CC/.test(mix(n, 20)));
+});
+test('which of them: one from each game before a second from any, twelve at most, never made up or unlisted; your games first', () => {
+  const busy = many(30, (i) => thread(i, 'a', 1 + i / 100)), list = [...busy, thread(50, 'b', 90), thread(51, 'b', 95), thread(52, 'c', 0), thread(53, 'b', 0, 0, { author: { id: SEED } })];
+  const picked = chatPicks(list, games);
+  assert.equal(picked.length, FEED.chats);
+  assert.deepEqual(ids(picked).slice(0, 4), [0, 50, 1, 51]);
+  assert.deepEqual([ids(chatOrder(picked, [])).slice(0, 2), ids(chatOrder(picked, ['b'])).slice(0, 3)], [[0, 1], [50, 51, 0]]);
+});
+test('handed out a part at a time, they keep to the same places as in the whole list, each once', async () => {
+  for (const [n, c] of [[3, 2], [6, 2], [7, 12], [9, 1], [25, 12], [90, 12]]) {
+    const posts = many(n, (i) => thread(i, 'a', i + 1)), chats = many(c, (i) => thread(1000 + i, 'b', i)), whole = withChats(homeChat(posts, [], [], games, now).rows, chats);
+    const first = whole.slice(0, FEED.rows), next = feedPager(homeChat(posts, [], [], games, now).rows, [], ids(first) as number[], undefined, now, chats.filter((x) => !first.includes(x))), got = [...first];
+    for (let over = false, k = 0; !over; k++) { assert.ok(k < 40); const came = await next(); got.push(...came.rows); over = came.over; }
+    assert.deepEqual(ids(got), ids(whole), `${n} posts, ${c} chats`);
+  }
 });
 
 test('unlisted games and the site forum are left out', () => {
