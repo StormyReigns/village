@@ -22,8 +22,9 @@ test('a spoiler’s words never go along, and it takes no reply’s place', () =
   assert.deepEqual([kept[0].attachments, kept[0].votes], [[], []]);
 });
 /** One of the parts readFeed asks for with "or": a list of chats, or a game's chats from a message on. */
-const fits = (r: ReturnType<typeof row>, or: string) => [...or.matchAll(/and\(game_id\.eq\.([^,]+),id\.gte\.(\d+),thread_key\.in\.\(([^)]*)\)\)|thread_key\.in\.\(([^)]*)\)/g)]
-  .some(([, game, from, keys, posts]) => (posts ?? keys).split(',').includes(r.thread_key) && (!game || ((r as unknown as { game_id: string }).game_id === game && r.id >= Number(from))));
+const names = '((?:"(?:\\\\.|[^"\\\\])*",?)+)', parts = new RegExp('and\\(game_id\\.eq\\.([^,]+),id\\.gte\\.(\\d+),thread_key\\.in\\.\\(' + names + '\\)\\)|thread_key\\.in\\.\\(' + names + '\\)', 'g');
+const fits = (r: ReturnType<typeof row>, or: string) => [...or.matchAll(parts)]
+  .some(([, game, from, keys, posts]) => (JSON.parse(`[${posts ?? keys}]`) as string[]).includes(r.thread_key) && (!game || ((r as unknown as { game_id: string }).game_id === game && r.id >= Number(from))));
 /** As much of the database as readFeed asks: these messages, by chat or by number. */
 const holding = (all: ReturnType<typeof row>[]) => {
   const ask = (rows: typeof all): object => ({ or: (s: string) => ask(rows.filter((r) => fits(r, s))), select: () => ask(rows), is: () => ask(rows), order: () => ask([...rows].sort((a, b) => b.id - a.id)), limit: async (n: number) => ({ data: rows.slice(0, n), error: null }),
@@ -50,6 +51,11 @@ test('what’s sent from another game under the entry’s name, or was said befo
   assert.deepEqual((await readFeed(db, [{ thread: 'post:1', id: 1 }, entryChatAsked(chat)])).map((r) => r.id), [1001, 1000, 2, 1]);
   assert.deepEqual((await readFeed(db, [entryChatAsked(chat)])).map((r) => r.id), [1001, 1000]);
   assert.deepEqual((await readFeed(db, [{ thread: 'post:1', id: 1 }])).map((r) => r.id), [2, 1]);
+});
+test('a comma, a bracket or a quote in a chat’s name is part of the name', async () => {
+  const odd = 'entry:items.Sword, (Old) "x" \\', at = (id: number, thread_key: string) => row(id, 1, 'a', { thread_key, game_id: 'g' }) as ReturnType<typeof row>;
+  const got = await readFeed(holding([at(1, 'post:1'), at(5, 'card:x'), at(6, odd), at(7, 'Sword')]), [{ thread: 'post:1', id: 1 }, entryChatAsked({ id: 5, card: 'x', game_id: 'g', keys: [odd, 'card:x'] } as EntryChat)]);
+  assert.deepEqual(got.map((r) => r.id), [6, 5, 1]);
 });
 test('before the database has the function there are no such chats, and any other trouble is trouble', async () => {
   const saying = (error: unknown) => ({ rpc: async () => ({ data: null, error }) }) as unknown as SupabaseClient;

@@ -59,6 +59,9 @@ const threadOf = (r: Row) => r.thread_key as string;
 /** The message a card is about: a post itself, or the poll or picture in an entry's chat (`root`, set by readFeed). */
 export const isRoot = (r: Row) => r.root === true || threadOf(r) === `post:${r.id}`;
 
+/** Names as a written-out filter takes them: a comma or a bracket in one is part of the name. */
+const quoted = (keys: string[]) => keys.map((k) => `"${k.replace(/[\\"]/g, (c) => '\\' + c)}"`).join(',');
+
 /** The newest messages of these chats, and the one each is about, however long ago it was. An entry's chat is given from that one on, all of it under the entry's name. */
 export async function readFeed(db: SupabaseClient, chats: Asked[]): Promise<Row[]> {
   if (!chats.length) return [];
@@ -66,7 +69,7 @@ export async function readFeed(db: SupabaseClient, chats: Asked[]): Promise<Row[
   const ask = () => db.from('chat_messages').select(MESSAGE).is('removed_at', null).order('id', { ascending: false });
   // An entry's chat is asked for with its game and from its poll or picture on, so nothing else uses up the room there is.
   const posts = chats.filter((c) => !c.keys).map((c) => c.thread), entries = chats.filter((c) => c.keys?.length);
-  const { data, error } = await (entries.length ? ask().or([...(posts.length ? [`thread_key.in.(${posts.join(',')})`] : []), ...entries.map((c) => `and(game_id.eq.${c.game},id.gte.${c.id},thread_key.in.(${c.keys!.join(',')}))`)].join(','))
+  const { data, error } = await (entries.length ? ask().or([...(posts.length ? [`thread_key.in.(${quoted(posts)})`] : []), ...entries.map((c) => `and(game_id.eq.${c.game},id.gte.${c.id},thread_key.in.(${quoted(c.keys!)}))`)].join(','))
     : ask().in('thread_key', posts)).limit(THREAD_MAX);
   if (error) throw error;
   const rows = (data ?? []) as unknown as Row[], had = new Set(rows.map((r) => r.id as number));

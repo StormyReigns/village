@@ -6,15 +6,15 @@ earlier builds are in git and in each spec.
 ## 2027-01-02: A message in an entry's chat is sent from the entry's game
 
 - **Now** the database refuses one that isn't ("That isn't in this game."), as it already did for chats under posts. Nothing changes for anyone using the site, and messages already there stay.
-- **Areas**: `chat_place_check`. **Migrations**: `20270204000000_chat_in_its_game.sql`, **not run yet**. **Spec**: docs/chat.md. **Test**: `chat-in-its-game-check.mjs`.
+- **Areas**: `chat_place_check`. **Migrations**: `20270204000000_chat_in_its_game.sql`, run by Matt (2027-01-02). **Spec**: docs/chat.md. **Test**: `chat-in-its-game-check.mjs`.
 
 ## 2027-01-02: An entry's chat with a poll or picture is on the front page (Build 93)
 
 - **Seen** (Matt): a poll added to Alexandra's own chat was nowhere on the front page. He picked 3A, pictures 19.
 - **Now** such a chat is a card among the posts: the entry's picture and name, the question, the poll to vote in (or the picture), and the latest answers. The second of every four cards at most, so it takes a post's place and adds no row. Words-only chats and spoilers stay out.
 - **Areas**: `HomeFeed`, `useFeed`, `useFeedPosts`, new `EntryHead` and `useEntryChats`, `home-feed.ts`, `front-answer.ts`, `front.ts`; shared: `usePosts.ts`, `post-holds.ts`. **Plan**: `docs/build-93.md`. **Spec**: docs/home.md.
-- **Migrations**: `20270203000000_entry_chats.sql` (one reading function and two indexes), **not run yet**. The site works before it, without these cards.
-- **Tests**: `entry-chats-check.mjs`, unit tests, new `e2e/home-entry-chats.spec.ts`. **Open**: not looked at in a browser; the browser tests haven't been run. Answers from before chats had names (before 2026-11-01) are in a card's number but not among its latest answers.
+- **Migrations**: `20270203000000_entry_chats.sql` (one reading function and two indexes), run by Matt (2027-01-02). The site works before it, without these cards.
+- **Tests**: `entry-chats-check.mjs`, unit tests, new `e2e/home-entry-chats.spec.ts`. Looked at on phone and computer; the home specs pass. **Open**: the full suite, with the train. Answers from before chats had names (before 2026-11-01) are in a card's number but not among its latest answers.
 
 ## 2027-01-02: A long list scrolls smoothly again, and a flick goes further (grid-stops-waiting)
 
