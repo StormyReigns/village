@@ -7,9 +7,31 @@ import type { Thing } from './things.ts';
 import type { VideoDetails } from './videos.ts';
 
 export type Row = Record<string, unknown>;
+/** What entry_chats says of one (20270203000000_entry_chats.sql, Build 93): an entry's own chat that holds a poll or a picture, which is `id`. */
+export interface EntryChat {
+  id: number; card: string; game_id: string; name: string; page: string;
+  /** The names its messages are kept under. */
+  keys: string[];
+  body: string; created_at: string; author: { id: string; username: string | null; display_name: string | null; avatar_url: string | null };
+  replies: number; last_at: string; last_by: string | null;
+}
+/** A chat whose messages are read: its name, the message its card is about, and an entry's chat's `keys`. */
+export interface Asked { thread: string; id: number; keys?: string[] }
+export const entryChatAsked = (c: EntryChat): Asked => ({ thread: `card:${c.card}`, id: c.id, keys: c.keys });
+
+/** Every entry's chat the front page may show, before it picks. None while the database doesn't have the function yet. */
+export async function readEntryChats(db: SupabaseClient): Promise<EntryChat[]> {
+  const { data, error } = await db.rpc('entry_chats', {}, { get: true });
+  if (error?.code === 'PGRST202') return [];
+  if (error) throw error;
+  return (data ?? []) as EntryChat[];
+}
+
 export interface Front {
   /** forum_list's answer, with only the posts a feed could show. */
   list: { posts: Row[]; topics: never[]; names: unknown[] };
+  /** The entries' chats among them (Build 93); only with the first ones. */
+  chats?: EntryChat[];
   /** Their messages, newest first: the post, the latest replies, and who spoke in the last day. */
   rows: Row[];
   /** What the posts and replies point at, by refKey (null: gone), and the videos placed in the posts (null: can't be shown). */
@@ -33,19 +55,30 @@ export function frontPart(search: string): FeedPart | undefined | null {
 /** A poll's votes come with its message, as the chats read ahead have them (WITH_EXTRAS in useWorkshop.ts). */
 const MESSAGE = 'id,body,spoiler,kind,thread_key,scope,game_id,attachments,poll,created_at,author_id,author:profiles!chat_messages_author_id_fkey(*),'
   + 'votes:chat_poll_votes(message_id,choice,profile_id,voted_at,profile:profiles!chat_poll_votes_profile_id_fkey(*))';
-const threadOf = (r: Row) => r.thread_key as string, isRoot = (r: Row) => threadOf(r) === `post:${r.id}`;
+const threadOf = (r: Row) => r.thread_key as string;
+/** The message a card is about: a post itself, or the poll or picture in an entry's chat (`root`, set by readFeed). */
+export const isRoot = (r: Row) => r.root === true || threadOf(r) === `post:${r.id}`;
 
-/** The newest messages of these posts, and each post itself, however long ago it was. */
-export async function readFeed(db: SupabaseClient, threads: string[]): Promise<Row[]> {
-  if (!threads.length) return [];
+/** The newest messages of these chats, and the one each is about, however long ago it was. An entry's chat is given from that one on, all of it under the entry's name. */
+export async function readFeed(db: SupabaseClient, chats: Asked[]): Promise<Row[]> {
+  if (!chats.length) return [];
+  const of = new Map(chats.flatMap((c) => (c.keys ?? [c.thread]).map((k) => [k, c] as const))), byRoot = new Map(chats.filter((c) => c.keys).map((c) => [c.id, c]));
   const ask = () => db.from('chat_messages').select(MESSAGE).is('removed_at', null).order('id', { ascending: false });
-  const { data, error } = await ask().in('thread_key', threads).limit(THREAD_MAX);
+  const { data, error } = await ask().in('thread_key', [...of.keys()]).limit(THREAD_MAX);
   if (error) throw error;
-  const rows = (data ?? []) as unknown as Row[], had = new Set(rows.filter(isRoot).map(threadOf)), missing = rows.length < THREAD_MAX ? [] : threads.filter((t) => !had.has(t));
-  if (!missing.length) return rows;
-  const roots = await ask().in('id', missing.map((t) => Number(t.slice(5))));
-  if (roots.error) throw roots.error;
-  return [...rows, ...(roots.data ?? []) as unknown as Row[]];
+  const rows = (data ?? []) as unknown as Row[], had = new Set(rows.map((r) => r.id as number));
+  // A picture from before chats had names is under none of its chat's.
+  const missing = chats.filter((c) => !had.has(c.id) && (c.keys || rows.length >= THREAD_MAX));
+  if (missing.length) {
+    const roots = await ask().in('id', missing.map((c) => c.id));
+    if (roots.error) throw roots.error;
+    rows.push(...(roots.data ?? []) as unknown as Row[]);
+  }
+  return rows.flatMap((r) => {
+    const c = byRoot.get(r.id as number) ?? of.get(threadOf(r));
+    if (!c?.keys) return [r];
+    return (r.id as number) < c.id ? [] : [{ ...r, thread_key: c.thread, root: r.id === c.id }];
+  });
 }
 
 const who = (p: unknown) => { const a = p as Row | null; return a && { username: a.username, display_name: a.display_name, avatar_url: a.avatar_url, ...(a.picture === undefined ? {} : { picture: a.picture }) }; };

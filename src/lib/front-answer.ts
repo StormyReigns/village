@@ -4,14 +4,14 @@ import { listed } from '@/data/games';
 import { getApp } from './app-data';
 import { LIST } from './early-chat';
 import { splitPost } from './forum';
-import { readFeed, trimFeed, type Front, type Row } from './front';
+import { entryChatAsked, isRoot, readEntryChats, readFeed, trimFeed, type EntryChat, type Front, type Row } from './front';
 import { getGames } from './games-data';
-import { FEED, feedAfter, feedCandidates, type FeedPart, type FeedThread } from './home-feed';
+import { chatPicks, FEED, feedAfter, feedCandidates, type FeedPart, type FeedThread } from './home-feed';
 import { pinnedPosts, recentBuilds } from './home-data';
 import { VILLAGE_HOSTS } from './links';
 import type { SharedAnswer } from './my-map';
 import type { SharedAnswer as SheetAnswer } from './player-sheets';
-import { holdsOf } from './post-holds';
+import { chatHolds, holdsOf } from './post-holds';
 import { refsIn } from './refs';
 import { splitStep } from './text-refs';
 import { draftThing, mapThing, refKey, sheetThing, slimThing, thingIn, type Thing, type ThingRef } from './things';
@@ -30,7 +30,7 @@ const KEYS = 100;
 export async function frontAnswer(db: SupabaseClient, host: string, part?: FeedPart): Promise<Front | null> {
   const games = listed(await getGames()).map((g) => g.id), hosts = [...VILLAGE_HOSTS, host];
   if (part?.game && !games.includes(part.game)) return null;
-  const [pins, builds, ...apps] = await Promise.all([pinnedPosts(), part ? [] : recentBuilds(games), ...games.map((g) => getApp(g))]);
+  const [pins, builds, talked, ...apps] = await Promise.all([pinnedPosts(), part ? [] : recentBuilds(games), part ? [] : readEntryChats(db), ...games.map((g) => getApp(g))]);
   const pagesOf = new Map(games.map((g, i) => [g, apps[i]]));
 
   const list = got(await db.rpc(LIST, { p_scope: 'games' }, { get: true })) as { posts: Row[]; names: unknown[] };
@@ -40,18 +40,22 @@ export async function frontAnswer(db: SupabaseClient, host: string, part?: FeedP
   }));
   const after = feedAfter(threads, pins, games, part?.game), from = part ? (part.page - 1) * FEED.rows : 0;
   const posts = (part ? after.slice(from, from + FEED.rows) : feedCandidates(threads, pins, games)).map((t) => t.row);
+  // Only of entries the app's own copy has and doesn't hide: that's where their pictures come from.
+  const entryOf = (c: EntryChat) => { const pages = pagesOf.get(c.game_id), t = pages && thingIn(pages, { game: c.game_id, key: `card:${c.card}` }); return t?.entry?.spoiler ? null : t; };
+  const chats = chatPicks(talked.filter(entryOf).map((c) => ({ id: c.id, title: c.name, place: { scope: 'game', game: c.game_id }, author: c.author, replies: c.replies, reactions: 0, lastAt: c.last_at, chat: c })), games).map((t) => t.chat);
   const tagged = posts.filter((p) => !p.spoiler).map((p) => p.body as string).join();
   // Nothing in a spoiler post is shown, so nothing in one is sent.
-  const rows = trimFeed(await readFeed(db, posts.filter((p) => !p.spoiler).map((p) => `post:${p.id}`)));
+  const rows = trimFeed(await readFeed(db, [...posts.filter((p) => !p.spoiler).map((p) => ({ thread: `post:${p.id}`, id: p.id as number })), ...chats.map(entryChatAsked)]));
 
   // What they point at, and the videos placed in them.
   const wanted = new Map<string, ThingRef>(), videoIds = new Set<string>();
   const want = (r: ThingRef) => { if (pagesOf.has(r.game)) wanted.set(refKey(r), r); };
   for (const p of posts) if (!p.spoiler) for (const r of refsIn(p.body as string)) want({ game: r.game, key: r.key as ThreadKey });
+  for (const c of chats) want({ game: c.game_id, key: `card:${c.card}` });
   for (const r of rows) {
     for (const ref of refsIn(r.body as string)) want({ game: ref.game, key: ref.key as ThreadKey });
-    if (r.thread_key !== `post:${r.id}`) continue;
-    const [hold] = holdsOf({ body: r.body as string, pictures: (r.attachments as unknown[] | null)?.length ?? 0, poll: Boolean(r.poll) }, hosts);
+    if (!isRoot(r)) continue;
+    const all = holdsOf({ body: r.body as string, pictures: (r.attachments as unknown[] | null)?.length ?? 0, poll: Boolean(r.poll) }, hosts), [hold] = r.root ? chatHolds(all) : all;
     if (hold?.kind === 'card') want(hold.ref);
     if (hold?.kind === 'video' && !hold.url) videoIds.add(hold.video.id);
   }
@@ -69,7 +73,7 @@ export async function frontAnswer(db: SupabaseClient, host: string, part?: FeedP
   const talk: Record<string, number> = {};
   for (const part of said) for (const r of got(part) ?? []) talk[r.thread_key as string] = (talk[r.thread_key as string] ?? 0) + 1;
   return {
-    list: { posts: posts.map((p) => (p.spoiler ? { ...p, body: splitPost(p.body as string).title } : p)), topics: [], names: (list.names as { card: string }[]).filter((n) => tagged.includes(n.card)) }, rows, talk,
+    list: { posts: posts.map((p) => (p.spoiler ? { ...p, body: splitPost(p.body as string).title } : p)), topics: [], names: (list.names as { card: string }[]).filter((n) => tagged.includes(n.card)) }, rows, talk, ...(part ? {} : { chats }),
     more: after.length > (part ? from + FEED.rows : 0),
     things: Object.fromEntries(things.flatMap(([key, t]) => (t === undefined ? [] : [[key, t && slimThing(t)]]))),
     videos: Object.fromEntries([...videoIds].map((id) => { const v = details!.by.get(id); return [id, v?.ok ? v : null]; })),

@@ -5,11 +5,11 @@ import { toAuthor, toMessage, type ChatMessage } from '@/app/g/[game]/workshop/u
 import { knowVideo } from '@/app/g/[game]/workshop/chat/video-details';
 import { askedFront, signedOut } from '@/components/asked';
 import { browserClient } from '@/lib/supabase/browser';
-import { readFeed, type Front, type Row } from '@/lib/front';
+import { entryChatAsked, isRoot, readFeed, type Asked, type Front, type Row } from '@/lib/front';
 import { FEED, talking } from '@/lib/home-feed';
 import { ownHosts } from '@/lib/links';
 import type { PollVote } from '@/lib/polls';
-import { holdsOf, restOf, sayVideos, type Hold } from '@/lib/post-holds';
+import { chatHolds, holdsOf, restOf, sayVideos, type Hold } from '@/lib/post-holds';
 import { isSeed } from '@/lib/seed-lines';
 import { refKey, type Thing } from '@/lib/things';
 import { readDetails } from '@/lib/video-details';
@@ -29,6 +29,8 @@ export interface Inside {
   votes: PollVote[];
   /** What its card points at, when that came along (null: gone). Undefined: the card asks for itself. */
   thing: Thing | null | undefined;
+  /** An entry's chat: the entry, when it came along. Undefined: its card asks for it. */
+  entry?: Thing | null;
   /** The latest replies, oldest first. */
   said: Said[];
   /** Who has spoken in the last day, the latest first, when it's more than one person. */
@@ -36,37 +38,38 @@ export interface Inside {
 }
 
 const pictures = (r: Row) => (r.attachments as unknown[] | null)?.length ?? 0;
-const isRoot = (r: Row) => `post:${r.id}` === r.thread_key;
-const holdsIn = (r: Row) => (r.spoiler ? [] : holdsOf({ body: r.body as string, pictures: pictures(r), poll: Boolean(r.poll) }, ownHosts()));
+const holdsIn = (r: Row) => { const all = r.spoiler ? [] : holdsOf({ body: r.body as string, pictures: pictures(r), poll: Boolean(r.poll) }, ownHosts()); return r.root ? chatHolds(all) : all; };
+/** What's asked of a card's chat. */
+export const askedOf = (p: Post): Asked => ({ thread: p.thread, id: p.id, ...(p.entry && { keys: p.entry.keys }) });
 
 /** What the site's own answers said, signed out: each chat's messages as last heard, and what the posts point at. A chat that isn't in the newest
  *  answer (it asks for the first posts only) keeps what it had. */
 const heard = { rows: new Map<string, Row[]>(), things: {} as Front['things'] };
 export function learnFront(came: Front) {
-  for (const p of came.list.posts) heard.rows.set(`post:${p.id}`, []);
+  for (const t of [...came.list.posts.map((p) => `post:${p.id}`), ...(came.chats ?? []).map((c) => entryChatAsked(c).thread)]) heard.rows.set(t, []);
   for (const r of came.rows) heard.rows.get(r.thread_key as string)?.push(r);
   Object.assign(heard.things, came.things);
   learnThings(came.things);
   for (const [id, v] of Object.entries(came.videos)) knowVideo(id, v);
 }
 
-export async function readInside(threads: string[], asPlayer: boolean): Promise<Map<string, Inside>> {
+export async function readInside(chats: Asked[], asPlayer: boolean): Promise<Map<string, Inside>> {
   const ours = asPlayer ? undefined : await askedFront();
-  if (ours) { learnFront(ours); return insideOf(threads, threads.flatMap((t) => heard.rows.get(t) ?? []), asPlayer, heard.things); }
+  if (ours) { learnFront(ours); return insideOf(chats, chats.flatMap((c) => heard.rows.get(c.thread) ?? []), asPlayer, heard.things); }
   const db = browserClient();
   if (!db) throw new Error('offline');
-  const rows = (await readFeed(db, threads)).filter((r) => r.kind !== 'system' && !(asPlayer && isSeed(r.author_id as string)));
+  const rows = (await readFeed(db, chats)).filter((r) => r.kind !== 'system' && !(asPlayer && isSeed(r.author_id as string)));
   // Known before anything is drawn: a video that can't be shown is a line, not a frame that goes away.
   const videos = rows.flatMap((r) => { const [h] = isRoot(r) ? holdsIn(r) : []; return h?.kind === 'video' && !h.url ? [h.video.id] : []; });
   await Promise.all([
     nameRefs(rows.filter((r) => !r.spoiler).map((r) => r.body as string)).catch(() => {}),
     videos.length ? readDetails(db, videos).then(({ by, error }) => { if (!error) for (const id of videos) { const v = by.get(id); knowVideo(id, v?.ok ? v : null); } }).catch(() => {}) : null,
   ]);
-  return insideOf(threads, rows, asPlayer);
+  return insideOf(chats, rows, asPlayer);
 }
 
-function insideOf(threads: string[], rows: Row[], asPlayer: boolean, things?: Front['things']): Map<string, Inside> {
-  return new Map(threads.map((thread): [string, Inside] => {
+function insideOf(chats: Asked[], rows: Row[], asPlayer: boolean, things?: Front['things']): Map<string, Inside> {
+  return new Map(chats.map(({ thread, keys }): [string, Inside] => {
     const all = rows.filter((r) => r.thread_key === thread).map((r) => ({
       id: r.id as number, createdAt: r.created_at as string, spoiler: Boolean(r.spoiler), root: isRoot(r), author: toAuthor(r.author as Row, r.author_id as string),
       line: sayVideos(firstLine({ body: r.body as string, spoiler: false, pictures: pictures(r) }) || (r.poll ? 'A poll' : '')),
@@ -75,6 +78,7 @@ function insideOf(threads: string[], rows: Row[], asPlayer: boolean, things?: Fr
     return [thread, {
       post: root ? toMessage(root, toAuthor(root.author as Row, root.author_id as string)) : null, hold, rest: restOf(holds),
       thing: hold?.kind === 'card' ? things?.[refKey(hold.ref)] : undefined,
+      ...(keys && { entry: rows.length ? things?.[refKey({ game: (root ?? rows[0]).game_id as string, key: thread })] : undefined }),
       votes: ((root?.votes ?? []) as Row[]).filter((v) => !(asPlayer && isSeed(v.profile_id as string))).sort((x, y) => (x.voted_at as string).localeCompare(y.voted_at as string))
         .map((v) => { const p = toAuthor(v.profile as Row, v.profile_id as string); return { choice: v.choice as number, by: p.id, name: p.name, avatarUrl: p.avatarUrl }; }),
       // A spoiler's words don't show here, so it isn't a message worth showing either.
@@ -117,18 +121,18 @@ export function useBuildChats(builds: { id: string; card: string | null }[], asP
  *  show without it. What was read as someone else is dropped at once, not when the next read lands. `came`: read already, as these posts are now. */
 export function useFeedPosts(posts: Post[], asPlayer = false, came?: Map<string, Inside>): { inside: Map<string, Inside>; ready: boolean } {
   const [had, setHad] = useState<{ asPlayer: boolean; inside: Map<string, Inside> } | null>(came ? { asPlayer, inside: came } : null);
-  const threads = posts.map((p) => p.thread).sort().join(), news = posts.map((p) => `${p.thread}@${p.lastAt}/${p.replies}`).sort().join();
+  const chats = JSON.stringify(posts.map(askedOf).sort((a, b) => a.id - b.id)), none = !posts.length, news = posts.map((p) => `${p.thread}@${p.id}/${p.lastAt}/${p.replies}`).sort().join();
   const have = useRef(came ? news : '');
   useEffect(() => {
-    if (!threads || have.current === news) return;
+    if (none || have.current === news) return;
     have.current = '';
     let gone = false;
-    readInside(threads.split(','), asPlayer).then(
+    readInside(JSON.parse(chats) as Asked[], asPlayer).then(
       (inside) => { if (!gone) setHad({ asPlayer, inside }); },
       () => { if (!gone) setHad((h) => (h?.asPlayer === asPlayer ? h : { asPlayer, inside: NOTHING })); },
     );
     return () => { gone = true; };
-  }, [threads, news, asPlayer]);
+  }, [chats, none, news, asPlayer]);
   const now = had?.asPlayer === asPlayer ? had : null;
-  return { inside: now?.inside ?? NOTHING, ready: Boolean(now) || !threads };
+  return { inside: now?.inside ?? NOTHING, ready: Boolean(now) || none };
 }

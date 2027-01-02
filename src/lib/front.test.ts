@@ -1,7 +1,8 @@
 // Run with: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { frontPart, frontPath, trimFeed } from './front.ts';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { entryChatAsked, frontPart, frontPath, readEntryChats, readFeed, trimFeed, type EntryChat } from './front.ts';
 import { FEED, feedCandidates, homeChat } from './home-feed.ts';
 
 const now = Date.parse('2027-01-01T12:00:00Z'), ago = (h: number) => new Date(now - h * 3600000).toISOString();
@@ -18,6 +19,30 @@ test('a spoiler’s words never go along, and it takes no reply’s place', () =
   assert.equal(kept.length, 7);
   assert.ok(!JSON.stringify(kept).includes('king'));
   assert.deepEqual([kept[0].attachments, kept[0].votes], [[], []]);
+});
+/** As much of the database as readFeed asks: these messages, by chat or by number. */
+const holding = (all: ReturnType<typeof row>[]) => {
+  const ask = (rows: typeof all) => ({ select: () => ask(rows), is: () => ask(rows), order: () => ask([...rows].sort((a, b) => b.id - a.id)), limit: async (n: number) => ({ data: rows.slice(0, n), error: null }),
+    in: (by: 'thread_key' | 'id', of: unknown[]) => { const some = rows.filter((r) => of.includes(r[by])); return Object.assign(Promise.resolve({ data: some, error: null }), ask(some)); } });
+  return { from: () => ask(all) } as unknown as SupabaseClient;
+};
+test('an entry’s chat is read from its poll or picture on, under every name it has, and as one chat', async () => {
+  const at = (id: number, thread_key: string | null) => row(id, 90 - id, 'a', { thread_key }) as ReturnType<typeof row>;
+  const chat = { id: 5, card: 'x', keys: ['card:x', 'draft:y'] } as EntryChat;
+  const db = holding([at(1, 'post:1'), at(2, 'post:1'), at(3, 'card:x'), at(5, 'draft:y'), at(6, 'card:x'), at(7, 'card:z'), at(8, 'draft:y')]);
+  const got = await readFeed(db, [{ thread: 'post:1', id: 1 }, entryChatAsked(chat)]);
+  assert.deepEqual(got.map((r) => [r.id, r.thread_key, r.root]), [[8, 'card:x', false], [6, 'card:x', false], [5, 'card:x', true], [2, 'post:1', undefined], [1, 'post:1', undefined]]);
+  // Its picture is kept whatever was said after it, as a post is.
+  const many = trimFeed([...Array.from({ length: 9 }, (_, i) => row(30 - i, 50, 'a', { thread_key: 'card:x', root: false })), row(5, 80, 'b', { thread_key: 'card:x', root: true })], now);
+  assert.deepEqual(many.map((r) => r.id), [30, 29, 28, 27, 26, 5]);
+  // From before chats had names: found by its number.
+  const old = await readFeed(holding([at(5, null), at(6, 'card:x')]), [entryChatAsked({ ...chat, keys: ['card:x'] })]);
+  assert.deepEqual(old.map((r) => [r.id, r.thread_key, r.root]), [[6, 'card:x', false], [5, 'card:x', true]]);
+});
+test('before the database has the function there are no such chats, and any other trouble is trouble', async () => {
+  const saying = (error: unknown) => ({ rpc: async () => ({ data: null, error }) }) as unknown as SupabaseClient;
+  assert.deepEqual(await readEntryChats(saying({ code: 'PGRST202' })), []);
+  await assert.rejects(readEntryChats(saying({ code: '57014' })));
 });
 test('whichever games are yours, your feed starts the same from the candidates as from every post', () => {
   const games = ['a', 'b', 'c', 'd'];
