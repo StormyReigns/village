@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { THREAD_MAX } from './early-chat.ts';
 import { entryChatAsked, frontPart, frontPath, readEntryChats, readFeed, trimFeed, type EntryChat } from './front.ts';
 import { FEED, feedCandidates, homeChat } from './home-feed.ts';
 
@@ -20,9 +21,12 @@ test('a spoiler’s words never go along, and it takes no reply’s place', () =
   assert.ok(!JSON.stringify(kept).includes('king'));
   assert.deepEqual([kept[0].attachments, kept[0].votes], [[], []]);
 });
+/** One of the parts readFeed asks for with "or": a list of chats, or a game's chats from a message on. */
+const fits = (r: ReturnType<typeof row>, or: string) => [...or.matchAll(/and\(game_id\.eq\.([^,]+),id\.gte\.(\d+),thread_key\.in\.\(([^)]*)\)\)|thread_key\.in\.\(([^)]*)\)/g)]
+  .some(([, game, from, keys, posts]) => (posts ?? keys).split(',').includes(r.thread_key) && (!game || ((r as unknown as { game_id: string }).game_id === game && r.id >= Number(from))));
 /** As much of the database as readFeed asks: these messages, by chat or by number. */
 const holding = (all: ReturnType<typeof row>[]) => {
-  const ask = (rows: typeof all) => ({ select: () => ask(rows), is: () => ask(rows), order: () => ask([...rows].sort((a, b) => b.id - a.id)), limit: async (n: number) => ({ data: rows.slice(0, n), error: null }),
+  const ask = (rows: typeof all): object => ({ or: (s: string) => ask(rows.filter((r) => fits(r, s))), select: () => ask(rows), is: () => ask(rows), order: () => ask([...rows].sort((a, b) => b.id - a.id)), limit: async (n: number) => ({ data: rows.slice(0, n), error: null }),
     in: (by: 'thread_key' | 'id', of: unknown[]) => { const some = rows.filter((r) => of.includes(r[by])); return Object.assign(Promise.resolve({ data: some, error: null }), ask(some)); } });
   return { from: () => ask(all) } as unknown as SupabaseClient;
 };
@@ -38,6 +42,14 @@ test('an entry’s chat is read from its poll or picture on, under every name it
   // From before chats had names: found by its number.
   const old = await readFeed(holding([at(5, null), at(6, 'card:x')]), [entryChatAsked({ ...chat, keys: ['card:x'] })]);
   assert.deepEqual(old.map((r) => [r.id, r.thread_key, r.root]), [[6, 'card:x', false], [5, 'card:x', true]]);
+});
+test('what’s sent from another game under the entry’s name, or was said before its picture, takes no reply’s place', async () => {
+  const at = (id: number, thread_key: string, game_id = 'g') => row(id, 1, 'a', { thread_key, game_id }) as ReturnType<typeof row>;
+  const chat = { id: 1000, card: 'x', game_id: 'g', keys: ['card:x'] } as EntryChat, other = Array.from({ length: THREAD_MAX + 50 }, (_, i) => at(5000 + i, 'card:x', 'other')), early = Array.from({ length: THREAD_MAX }, (_, i) => at(100 + i, 'card:x'));
+  const db = holding([at(1, 'post:1'), at(2, 'post:1'), at(1000, 'card:x'), at(1001, 'card:x'), ...other, ...early]);
+  assert.deepEqual((await readFeed(db, [{ thread: 'post:1', id: 1 }, entryChatAsked(chat)])).map((r) => r.id), [1001, 1000, 2, 1]);
+  assert.deepEqual((await readFeed(db, [entryChatAsked(chat)])).map((r) => r.id), [1001, 1000]);
+  assert.deepEqual((await readFeed(db, [{ thread: 'post:1', id: 1 }])).map((r) => r.id), [2, 1]);
 });
 test('before the database has the function there are no such chats, and any other trouble is trouble', async () => {
   const saying = (error: unknown) => ({ rpc: async () => ({ data: null, error }) }) as unknown as SupabaseClient;

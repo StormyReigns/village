@@ -64,7 +64,10 @@ export async function readFeed(db: SupabaseClient, chats: Asked[]): Promise<Row[
   if (!chats.length) return [];
   const of = new Map(chats.flatMap((c) => (c.keys ?? [c.thread]).map((k) => [k, c] as const))), byRoot = new Map(chats.filter((c) => c.keys).map((c) => [c.id, c]));
   const ask = () => db.from('chat_messages').select(MESSAGE).is('removed_at', null).order('id', { ascending: false });
-  const { data, error } = await ask().in('thread_key', [...of.keys()]).limit(THREAD_MAX);
+  // An entry's chat is asked for with its game and from its poll or picture on, so nothing else uses up the room there is.
+  const posts = chats.filter((c) => !c.keys).map((c) => c.thread), entries = chats.filter((c) => c.keys?.length);
+  const { data, error } = await (entries.length ? ask().or([...(posts.length ? [`thread_key.in.(${posts.join(',')})`] : []), ...entries.map((c) => `and(game_id.eq.${c.game},id.gte.${c.id},thread_key.in.(${c.keys!.join(',')}))`)].join(','))
+    : ask().in('thread_key', posts)).limit(THREAD_MAX);
   if (error) throw error;
   const rows = (data ?? []) as unknown as Row[], had = new Set(rows.map((r) => r.id as number));
   // A picture from before chats had names is under none of its chat's.
