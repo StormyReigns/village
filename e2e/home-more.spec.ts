@@ -1,6 +1,6 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import { dress, forumList, GAME, message, post, stand, world, type World } from './forum-world';
-import { fakeSignIn, json, supabaseUrl, watch } from './helpers';
+import { fakeSignIn, json, shoot, supabaseUrl, watch } from './helpers';
 import { frontPart } from '../src/lib/front';
 import { FEED, feedAfter, feedCandidates, type FeedThread } from '../src/lib/home-feed';
 
