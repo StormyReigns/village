@@ -97,7 +97,11 @@ The 394 with 40 links is still to be measured.
 Holding an entry brings up My play and nothing of the phone's own: no picture menu, no magnifier, no picked words, no link preview. One rule in
 `globals.css`, for whatever carries a hold: `data-holds` (rows, tiles, linked pieces), `data-hold-too` (a card's picture) and every piece on a card with a
 menu (`data-own-menu`). It's always on, because an iPhone has decided what a touch is before a hold is known to be one, and a piece's `<img>` is never what's
-under the finger. Words on a card can still be picked. A picture in a field (`EntryPicture`) keeps the phone's picture menu on a hold, to save it; a tap opens it.
+under the finger. Words on a card can still be picked.
+
+On a card that can be marked, a hold on a control (the tier letter, a stat, Fix, Share, an arrow, a link, a picture in a field) is a hold on the card, and its own
+action or tip stays away: a control there acts on a tap only. Before, those were left out of the card's hold, so holding the tier letter opened the tier list.
+Left alone: what's typed in or played, and a linked entry that has a hold of its own. `OWN_MARKED` in `Talk.tsx`. A mouse on a link keeps the browser's menu.
 Checks: `e2e/hold-quiet.spec.ts`, `rules.test.ts`. Only a real iPhone shows its menus.
 
 ## Later

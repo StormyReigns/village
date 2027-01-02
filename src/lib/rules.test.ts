@@ -19,6 +19,7 @@ test("holding an entry brings up nothing of an iPhone's own: one rule for everyt
   const rule = css.split('\n').find((l) => l.trimStart().startsWith('[data-holds], [data-hold-too], [data-own-menu]'));
   for (const said of ['-webkit-touch-callout: none', '-webkit-user-select: none', ' user-select: none']) assert.ok(rule?.includes(said), said);
   assert.match(css, /:is\(\[data-holds\], \[data-hold-too\], \[data-own-menu\]\) :is\(\.entry-tile, \.piece\) img \{ pointer-events: none;/);
+  assert.match(css, /\[data-own-menu="marks"\] :is\(a, button\) \{ -webkit-touch-callout: none; -webkit-user-drag: none; \}/);
   // Whatever listens for a hold: a new one is added here once what it holds carries one of those marks, or has a rule of its own (a
   // message: .msg; a Block's name: .block-tab).
   const src = new URL('../', app), holds = (readdirSync(src, { recursive: true }) as string[]).map((f) => f.replaceAll('\\', '/'))
