@@ -150,6 +150,14 @@ When this chat is long, hand over at a calm point (a train just landed, nothing 
 
 ## State on 2026-12-30 (takeover)
 
+- **2027-01-01, about 6:50pm: the PC restarted by itself** while Matt was away, with five worker chats on light work (over the limit of
+  three: the manager's miss) and possibly one build. Nothing committed was lost. The local database was started again. **Back to three
+  chats, strictly.** Finished and waiting for train M: `audit-fixes-8` (2d88fa77; Matt ran its SQL, read back true), `speed-scripts`
+  (a03e0e72), `small-fixes-7` (29648e16). Resumed from uncommitted work: `hold-near-controls` (Build 73's chat), `search-box-shrinks`
+  (small-fixes-3's chat; its long-list comparison is held), `push-says-so` (Build 77's chat). Waiting their turn, work on disk:
+  `build-91a-forum-signed-out` (Build 76's chat, 14 files uncommitted), `strip-matches-bar` (Lane E's chat, nothing written yet).
+  Both Discord variables were set for Preview only, which is why nothing reached the channel; Matt moved both to Production at about
+  6:15pm, effective with the next deploy. Backlog 59 to 61 added.
 - **2027-01-01, about 5:30pm: train L is merged and pushed** (main `545334a3`, one deploy; suite on `2234c128` 1,519 passed, 0 failed; no
   SQL): `no-jump-4` (Ocarina's forum shifts 0.009, `/forum` 0.010), `builders-link`, Build 90, the forum home asks nothing and holds no
   live line signed out, Build 89b (Matt picked B, tail toward Home), `fewer-fetched-ahead` (17 to 20% less script on a game page; the
