@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { GAME, KESTREL, ME, message, NAME, stand, world, type World } from './forum-world';
-import { fakeSignIn, json, shoot, supabaseUrl, watch } from './helpers';
+import { fakeSignIn, homeLinks, json, shoot, supabaseUrl, watch } from './helpers';
 
 // Build 52 (docs/staff.md, "Concerns"): a quick concern blurs a picture for whoever raised it, and Undo; a picture that's blurred,
 // taken down or swapped for everyone; the full form without an account; the Staff Room's decisions; what the uploader is told.
@@ -200,11 +200,11 @@ test('the check can’t load: the form says so, offers signing in, and keeps wha
   await expect(page.getByLabel('What’s yours')).toHaveValue('A photo');
 });
 
-test('the form from the front page’s foot, on its own; too many are refused in plain words', async ({ page }) => {
+test('the form from the front page’s links, on its own; too many are refused in plain words', async ({ page }) => {
   const v = await open(page, { signedIn: false, refuse: 'You’ve sent 5 forms today.' });
   await humanCheck(page);
   await page.goto('/');
-  await page.getByRole('contentinfo').getByRole('link', { name: 'Report a concern' }).click();
+  await (await homeLinks(page)).getByRole('link', { name: 'Report a concern' }).click();
   await expect(page).toHaveURL(/\/concern$/);
   await fill(page);
   await expect(page.locator('[data-human-check]')).toHaveText('Check 1');

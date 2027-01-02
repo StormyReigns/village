@@ -1,11 +1,15 @@
 import { rising, RISING_DAYS, type Activity } from './forum.ts';
 
-// "What's happening" on the new home (Builds 37, 37b and 45, docs/home.md): conversation first, and what was just built in a
-// smaller strip under it. Which ones, in what order, and how much of each; drawn by src/components/home/HomeFeed.tsx.
+// "What's happening" on the new home (Builds 37, 37b, 45 and 92, docs/home.md): conversation first, more of it as the reader nears the end, and what
+// was just built beside or among it. Which ones, in what order, and how much of each; drawn by src/components/home/HomeFeed.tsx.
 
 export const FEED = {
-  /** Conversations at most. Each shows its talk, so four are about as long as eight titles were (Build 45). */
-  rows: 4,
+  /** Conversations at a time: at first, and again each time the reader nears the end (Build 92). */
+  rows: 8,
+  /** Where Just built goes among them when it has no column of its own: after this many. */
+  builtAfter: 4,
+  /** How many of your games are asked about on their own, signed out. The others' come with everyone's. */
+  yours: 4,
   /** The latest messages a card shows: the one that leads, one people are talking in, any other. */
   lead: 5, live: 3, calm: 2,
   /** "4 talking": from this many people, who spoke within this long. */
@@ -20,7 +24,7 @@ export const FEED = {
   built: 4,
 } as const;
 
-export interface FeedThread extends Activity { id: number; title: string; place: { scope: string; game?: string }; author: { id: string } }
+export interface FeedThread extends Activity { id: number; title: string; place: { scope: string; game?: string }; author: { id: string }; spoiler?: boolean }
 export interface FeedBuild { game: string; page: string; at: string }
 
 /** Made-up villagers (Build 34, scripts/seed.ts): their ids start with this. Only staff are given what they wrote. */
@@ -40,39 +44,96 @@ function starters<T extends FeedThread>(threads: T[], games: string[], max: numb
   return out;
 }
 
+const lately = (t: FeedThread, now: number) => now - time(t.lastAt) < RISING_DAYS * 86400000;
+const newest = <T extends FeedThread>(threads: T[]) => [...threads].sort((a, b) => time(b.lastAt) - time(a.lastAt) || b.id - a.id);
+
+/** What real talk there is in the listed games' forums, and what only fills a quiet feed. */
+function sorted<T extends FeedThread>(threads: T[], pins: number[], listed: string[]) {
+  const here = threads.filter((t) => t.place.scope === 'game' && listed.includes(t.place.game ?? ''));
+  const seed = here.filter((t) => t.author.id.startsWith(SEED_ID)), waiting = here.filter((t) => pins.includes(t.id) && !t.replies);
+  return { seed, waiting, real: here.filter((t) => !seed.includes(t) && !waiting.includes(t)) };
+}
+
 /**
- * The conversations, in listed games' forums, from the last days: the busiest (Rising) leads, whichever game it's in, then
- * your games' first. When they're few,
- * the latest older ones, then the pinned starters nobody has answered yet, then the seed: real talk always ranks above both.
+ * Every conversation in listed games' forums, in the order they're shown, FEED.rows at a time. The first of them are from the last days: the busiest
+ * (Rising) leads, whichever game it's in, then your games' first. After those the newest talk first, your games' recent ones before everyone's, and
+ * never a spoiler. When there's little, the pinned starters nobody has answered yet, then the seed: real talk always ranks above both.
  */
 export function homeChat<T extends FeedThread>(threads: T[], pins: number[], yours: string[], listed: string[], now = Date.now()): { rows: T[]; quiet: boolean } {
   const mine = (t: T) => (yours.includes(t.place.game!) ? 0 : 1);
-  const here = threads.filter((t) => t.place.scope === 'game' && listed.includes(t.place.game ?? ''));
-  const seed = here.filter((t) => t.author.id.startsWith(SEED_ID)), waiting = here.filter((t) => pins.includes(t.id) && !t.replies);
-  const real = here.filter((t) => !seed.includes(t) && !waiting.includes(t));
-  const lately = (t: T) => now - time(t.lastAt) < RISING_DAYS * 86400000;
-  const [busiest, ...others] = rising(real.filter(lately), Infinity, now);
+  const { seed, waiting, real } = sorted(threads, pins, listed);
+  const [busiest, ...others] = rising(real.filter((t) => lately(t, now)), Infinity, now);
   const active = busiest ? [busiest, ...others.sort((a, b) => mine(a) - mine(b))] : [];
-  const older = real.filter((t) => !lately(t)).sort((a, b) => mine(a) - mine(b) || time(b.lastAt) - time(a.lastAt));
-  const rows = active.slice(0, FEED.rows);
+  const first = active.slice(0, FEED.rows), rest = newest(real.filter((t) => !t.spoiler && !first.includes(t))), yoursNow = (t: T) => lately(t, now) && !mine(t);
+  const rows = [...first, ...rest.filter(yoursNow), ...rest.filter((t) => !yoursNow(t))];
   const fill = (more: T[]) => { rows.push(...more.slice(0, Math.max(0, FEED.quiet - rows.length))); };
-  fill(older);
   const quiet = rows.length < FEED.quiet;
   fill(starters(waiting, [...yours.filter((g) => listed.includes(g)), ...listed.filter((g) => !yours.includes(g))], FEED.starters));
   fill(rising(seed, Infinity, now).sort((a, b) => mine(a) - mine(b)));
   return { rows, quiet };
 }
 
-/** Every conversation some reader's feed could show, whichever games are theirs: the one answer everyone signed out gets holds these
- *  (src/lib/front-answer.ts), and each browser then picks its own from them with homeChat. */
+/** Every conversation some reader's feed could start with, whichever games are theirs: the one answer everyone signed out gets holds these
+ *  (src/lib/front-answer.ts), and each browser then picks its own first ones from them with homeChat. */
 export function feedCandidates<T extends FeedThread>(threads: T[], pins: number[], listed: string[], now = Date.now()): T[] {
-  const any = new Set([[], ...listed.map((g) => [g])].flatMap((yours) => homeChat(threads, pins, yours, listed, now).rows));
+  const any = new Set([[], ...listed.map((g) => [g])].flatMap((yours) => homeChat(threads, pins, yours, listed, now).rows.slice(0, FEED.rows)));
   // Which starters show turns on how many there are.
   return threads.filter((t) => any.has(t) || (pins.includes(t.id) && !t.replies && listed.includes(t.place.game ?? '')));
 }
 
+/** What comes after those, for everyone signed out (Build 92): one list, the same for every reader, handed out FEED.rows at a time. `game`: only
+ *  that game's from the last days, for whoever's game it is. */
+export function feedAfter<T extends FeedThread>(threads: T[], pins: number[], listed: string[], game?: string, now = Date.now()): T[] {
+  const first = new Set(feedCandidates(threads, pins, listed, now));
+  return newest(sorted(threads, pins, listed).real.filter((t) => !t.spoiler && !first.has(t) && (!game || (t.place.game === game && lately(t, now)))));
+}
+
+/** A part of those lists: which, and its how manieth page, from 1. */
+export interface FeedPart { game?: string; page: number }
+/** The database's list ends at 400 posts, so no part is further on than this. */
+export const FEED_PAGES = 50;
+
+/**
+ * Hands out what follows the first conversations, FEED.rows at a time, in homeChat's order. `pool`: what this browser has already and hasn't drawn.
+ * `ask`: signed out, the next part of a list everyone shares; without it the pool is all there is. Each part is as old as when it was asked for, so a
+ * post may come twice: it's drawn once. Throws when nothing more could be had, and can then be asked again.
+ */
+export function feedPager<T extends FeedThread>(pool: T[], yours: string[], drawn: Iterable<number>, ask?: (part: FeedPart) => Promise<T[]>, now = Date.now()) {
+  interface List { game?: string; page: number; held: T[]; over: boolean }
+  const list = (game?: string): List => ({ game, page: 0, held: [], over: !ask });
+  const had = new Set(drawn), left = newest(pool.filter((t) => !t.spoiler)), yoursNow = (t: T) => lately(t, now) && yours.includes(t.place.game ?? '');
+  const own = (held: T[]): List => ({ page: 0, held, over: true });
+  /** Your games' recent ones, then everyone's. */
+  const turns = [[own(left.filter(yoursNow)), ...(ask ? yours.slice(0, FEED.yours).map(list) : [])], [own(left.filter((t) => !yoursNow(t))), list()]];
+  const fill = (lists: List[]) => Promise.all(lists.filter((l) => !l.over && !l.held.length).map(async (l) => {
+    l.held = await ask!({ ...(l.game && { game: l.game }), page: l.page + 1 });
+    l.page += 1;
+    l.over = l.held.length < FEED.rows || l.page >= FEED_PAGES;
+  }));
+  return async (): Promise<{ rows: T[]; over: boolean }> => {
+    const rows: T[] = [];
+    try {
+      for (const lists of turns) {
+        while (rows.length < FEED.rows) {
+          await fill(lists);
+          const from = lists.filter((l) => l.held.length);
+          if (!from.length) { if (lists.every((l) => l.over)) break; continue; }
+          const t = from.reduce((a, b) => (time(b.held[0].lastAt) > time(a.held[0].lastAt) ? b : a)).held.shift()!;
+          if (had.has(t.id)) continue;
+          had.add(t.id);
+          rows.push(t);
+        }
+      }
+    } catch (e) {
+      if (!rows.length) throw e;
+      return { rows, over: false };
+    }
+    return { rows, over: turns.flat().every((l) => l.over && !l.held.length) };
+  };
+}
+
 /** The strip's builds: your games' first, then the newest of each Page before a second from any, so a big batch on one Page
- *  isn't all there is. `rows`: how many conversations are above it. */
+ *  isn't all there is. `rows`: how many conversations the feed starts with. */
 export function homeBuilds<B extends FeedBuild>(builds: B[], yours: string[], listed: string[], rows: number): B[] {
   const mine = (b: B) => (yours.includes(b.game) ? 0 : 1);
   const seen = new Map<string, number>();

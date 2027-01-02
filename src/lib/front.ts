@@ -2,7 +2,7 @@
 // signed out the whole answer, which the site asks for once a minute (src/lib/front-answer.ts, docs/database-use.md, "Signed out").
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { THREAD_MAX } from './early-chat.ts';
-import { FEED } from './home-feed.ts';
+import { FEED, FEED_PAGES, type FeedPart } from './home-feed.ts';
 import type { Thing } from './things.ts';
 import type { VideoDetails } from './videos.ts';
 
@@ -16,6 +16,18 @@ export interface Front {
   things: Record<string, Thing | null>; videos: Record<string, VideoDetails | null>;
   /** How many messages the chats about fresh builds have, by chat. */
   talk: Record<string, number>;
+  /** Whether anything comes after these: if not, nobody need ask. */
+  more: boolean;
+}
+
+/** Where the front page's conversations are asked for: the first ones, or a part of what comes after (Build 92). */
+export const frontPath = (part?: FeedPart) => `/api/asked/front${part ? `?${new URLSearchParams([...(part.game ? [['game', part.game]] : []), ['page', String(part.page)]])}` : ''}`;
+/** What such an address asks for (undefined: the first ones), or null unless it's written exactly as frontPath writes it: any other would be one more
+ *  answer to keep. `search`: with its "?". */
+export function frontPart(search: string): FeedPart | undefined | null {
+  if (!search) return undefined;
+  const q = new URLSearchParams(search), game = q.get('game') ?? undefined, page = Number(q.get('page'));
+  return Number.isInteger(page) && page >= 1 && page <= FEED_PAGES && frontPath({ game, page }).endsWith(search) ? { game, page } : null;
 }
 
 /** A poll's votes come with its message, as the chats read ahead have them (WITH_EXTRAS in useWorkshop.ts). */

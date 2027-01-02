@@ -126,12 +126,15 @@ export function NoGameYet({ name, autoAsk = false }: { name: string; autoAsk?: b
   );
 }
 
+/** Most wanted before "See all". */
+const WANTED_FIRST = 3;
+
 /**
- * Most wanted, under the gems: the games players asked for most, each with how many and Start it. About five, then
- * "See all". Read in the browser after the page shows (counts change with every ask); hidden while there are none.
- * `small`: below the new home's feed (Build 37).
+ * Most wanted: the games players asked for most, each with how many and Start it. Three, then "See all". Read in the browser
+ * after the page shows (counts change with every ask); hidden while there are none. One card among the front page's conversations, or `beside` them
+ * on a wide screen (Build 92). Its buttons aren't yellow: always in sight, three would be the loudest thing on the page.
  */
-export function MostWanted({ small = false }: { small?: boolean }) {
+export function MostWanted({ beside = false }: { beside?: boolean }) {
   const [list, setList] = useState<Wanted[] | null>(null);
   const [all, setAll] = useState(false);
   useEffect(() => {
@@ -148,27 +151,24 @@ export function MostWanted({ small = false }: { small?: boolean }) {
     return () => { gone = true; window.removeEventListener(WANTED_CHANGED, load); };
   }, [all]);
 
-  const shown = wantedOrder(list ?? [], all ? 50 : 5);
+  const shown = wantedOrder(list ?? [], all ? 50 : WANTED_FIRST);
   if (!shown.length) return null;
-  const more = !all && wantedOrder(list ?? [], 50).length > 5;
+  const more = !all && wantedOrder(list ?? [], 50).length > WANTED_FIRST;
   return (
-    <section className={small ? 'mt-8' : 'mt-14'} aria-labelledby="most-wanted">
-      <h2 id="most-wanted" className={small ? 'font-display text-lg leading-tight' : 'font-display text-2xl leading-tight sm:text-3xl'}>Most wanted</h2>
-      {!small && <p className="mt-1.5 max-w-2xl text-muted">Games players have asked for. Know one well? Start its app.</p>}
-      <ol className={small ? 'mt-2 grid gap-1.5 sm:grid-cols-2' : 'mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3'}>
+    <section className={beside ? 'mt-5' : 'surface rounded-2xl px-3.5 pb-1.5 pt-3.5'} aria-labelledby="most-wanted">
+      <h3 id="most-wanted" className={beside ? 'mb-1.5 text-sm font-bold text-muted' : 'font-display text-base leading-tight'}>Most wanted</h3>
+      <ol className={'divide-y divide-line' + (beside ? ' surface rounded-xl px-3' : ' mt-1')}>
         {shown.map((w) => (
-          <li key={w.name_key} data-wanted className={'surface flex items-center gap-3 rounded-2xl ' + (small ? 'px-3 py-1.5 text-sm' : 'p-3')}>
+          <li key={w.name_key} data-wanted className="flex items-center gap-3 py-2 text-sm">
             <span className="min-w-0 flex-1">
               <span className="block truncate font-bold leading-tight">{w.name}</span>
-              <span data-asks={w.asks} className={'block text-muted ' + (small ? 'text-xs' : 'text-sm')}>{w.asks.toLocaleString('en-US')} {w.asks === 1 ? 'player wants it' : 'players want it'}</span>
+              <span data-asks={w.asks} className="block text-xs text-muted">{w.asks.toLocaleString('en-US')} {w.asks === 1 ? 'player wants it' : 'players want it'}</span>
             </span>
-            <Link href={startHref(w.name)} aria-label={`Start ${w.name}`} className="btn-primary inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-bold">
-              <Hammer size={14} aria-hidden="true" /> Start it
-            </Link>
+            <Link href={startHref(w.name)} aria-label={`Start ${w.name}`} className="btn-quiet tap shrink-0 rounded-full px-3 py-1.5 text-[13px] font-bold">Start it</Link>
           </li>
         ))}
       </ol>
-      {more && <button type="button" onClick={() => setAll(true)} className="btn-quiet mt-3 rounded-full px-4 py-2 text-sm font-bold">See all</button>}
+      {more && <button type="button" onClick={() => setAll(true)} className="tap py-2 text-sm font-bold hover:underline">See all</button>}
     </section>
   );
 }

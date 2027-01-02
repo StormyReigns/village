@@ -168,3 +168,13 @@ export async function openAddBlock(page: Page) {
     await add.click({ timeout: 1000 });
   }).toPass({ timeout: 20_000 });
 }
+
+/** The front page's links (HomeLinks.tsx): after its first posts, or in a wide screen's left column once the big gems have scrolled away. */
+export async function homeLinks(page: Page) {
+  const nav = page.getByRole('navigation', { name: 'More of the village' }).locator('visible=true');
+  await expect(async () => {
+    await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }));
+    await expect(nav).toBeVisible({ timeout: 500 });
+  }).toPass();
+  return nav;
+}

@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { asksItself, watch, shoot, supabaseUrl, fakeSignIn, json, VILLAGER } from './helpers';
+import { asksItself, homeLinks, watch, shoot, supabaseUrl, fakeSignIn, json, VILLAGER } from './helpers';
 
 // Builder credit (docs/rewards.md, "Credit from what's live"): an entry's "Added by · fixed by" line, the game's
 // "Built by N builders" and its Builders page, the profile headline and "Share my builder card", and the front
@@ -213,9 +213,9 @@ test('the builder card fits a 375px screen and shares as a small picture', async
 
 test('the village\'s Builders page lists each game\'s own', async ({ page }) => {
   const errors = watch(page);
-  // From the front page's footer, the one way in.
+  // From the front page's links, the one way in.
   await page.goto('/');
-  await page.getByRole('navigation', { name: 'More of the village' }).getByRole('link', { name: 'Builders', exact: true }).click();
+  await (await homeLinks(page)).getByRole('link', { name: 'Builders', exact: true }).click();
   await page.waitForURL('**/builders');
   await expect(page.getByRole('heading', { name: 'Builders', exact: true })).toBeVisible();
   // Each game's Builders page is listed.

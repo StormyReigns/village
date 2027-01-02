@@ -17,7 +17,7 @@ and the build animation came from it.
 
 **Code:** `src/app/page.tsx`; `src/components/home/`: `HomeBar`, `HomeFind` (the stage), `HomeStrip`, `HomeTiles`, `HomeFeed`,
 `HomeEarly`, `HomeFooter`; `src/lib/home-feed.ts` (which rows, in what order, how much of each),
-`src/lib/home-built.ts` (fresh builds in words) · **SQL:** `20261231000000_starter_threads.sql` (optional) · **Tests:** `e2e/home-new.spec.ts`, `e2e/home.spec.ts` (asking for a game, Most wanted), `e2e/home-chats.spec.ts`, `e2e/home-holds.spec.ts`,
+`src/lib/home-built.ts` (fresh builds in words) · **SQL:** `20261231000000_starter_threads.sql` (optional) · **Tests:** `e2e/home-new.spec.ts`, `e2e/home.spec.ts` (asking for a game, Most wanted), `e2e/home-chats.spec.ts`, `e2e/home-holds.spec.ts`, `e2e/home-more.spec.ts`,
 `src/lib/home-feed.test.ts`, `post-holds.test.ts`, `front.test.ts`
 
 - **The header** (changed 2026-12-24, after Matt tried it: "Chat bubble looks best next to the village, I don't see my avatar, or bell
@@ -59,8 +59,18 @@ and the build animation came from it.
   device opened lately come first, the latest saying **Continue** (in place before the page's code has loaded: `HomeEarly`).
   Five games, then "All N games". **"Your game next?" is always the third gem** (Matt, 2026-12-30: at the end, more games pushed it out of sight).
 - **What's happening: conversation leads** (Build 37b, 2026-12-24: "The new home's feed links updates rather than chat … pull people into
-  conversation as quickly as possible … alive, never empty or dead"). Up to four conversations from games' forums (`homeChat`): the most
+  conversation as quickly as possible … alive, never empty or dead"). Conversations from games' forums (`homeChat`): the most
   rising one leads, whichever game it's in, then your games' first. Spoiler posts show only their title.
+- **They keep going** (Build 92, 2027-01-01; Matt picked 2B: "this should feel like a discovery point, similar to reddit's home page"). Eight at first, eight more by themselves as the reader comes within
+  1,800 px of the end (`FEED.rows`, `AHEAD_PX`), until there are none: then "That's every conversation for now", with the forums' link. It replaces "More in the forums". No button, no tabs.
+  - **The order** after the first eight: your games' talk from the last 14 days, the newest first, then everyone's, the newest first. Never a spoiler post, never the same one twice. Nor the starters or the seed, which only fill a quiet feed.
+  - **Each lot is read whole before it's drawn**, in between the reader's own scrolling, so nothing in it comes in later. Two grey cards stand at the end until then. If it can't be had: "The next ones didn't come. Try again".
+  - **What's drawn keeps its place.** New talk changes a card's words where it is. The order is made again only while the reader is at the top of the page. Back from a chat, the page is as it was left.
+  - **Signed out** each lot is a shared answer too (`/api/asked/front?page=2`, and `?game=<id>&page=1` for up to four of your games), a minute old at most; `feedPager` puts them in order. Signed in the list is here already (400 posts at most, what
+    `forum_list` gives), so a lot is one question for its messages.
+- **On a wide screen** (Build 92, from 1,200 px; Matt picked 1C: "maybe we can have it shift to the left of the forum content?"). Once the big gems have scrolled away, the games wait, small, in a column at the left (`GamesColumn`): as many as
+  fit without scrolling, then "All N games", which opens the rest in the same place, and always "Your game next?". Just built is a column at the right from the start. Both stay in sight all the way down. The conversations are 680 px wide (720 before).
+  Narrower, and on phones, Just built is among the posts. Look: `.home-wide` in `globals.css`.
 - **Cards read as chats** (Build 45, 2026-12-25: "it isn't obvious these are chats. They read like article headlines"). Each card: where it
   lives, the title, then its latest messages as bubbles (`Bubble`: the chat's own row, picture, name and words, on a soft ground), the
   newest at the bottom, new ones arriving by themselves (signed in). The one that **leads** is a little larger, with five messages. One people are talking in shows three, any other two; one fewer
@@ -83,7 +93,6 @@ and the build animation came from it.
 - **Signs of life**: "4 talking" with up to three faces, when two or more people spoke in the last day; otherwise the time. The dot is Build 35's (a
   message in the last 5 minutes), and "3 here now" counts the whole forum, as there: nothing knows who is in one chat. The home listens without being
   counted (`useWatchHere`).
-- **Length**: four cards, where there were eight. At 390 px with every message long, 1283 px against 1121 before; shorter talk, about the same.
 - **Never empty**: with fewer than four real ones it's *quiet* (`FEED.quiet`), and fills up to four: the latest older conversations, then
   up to three pinned **starters** nobody has answered (a different question from each game), then the seed. Real talk always
   ranks above both; an answered starter is real talk. Quiet also shows "Ask something about X" for two games, one tap to a new post. Seed is
@@ -94,7 +103,7 @@ and the build animation came from it.
   Fortune's Weave and Ocarina have questions of their own (`20261231900000_starter_questions.sql`, checked by
   `starter-questions-check.mjs`; run 2026-12-25); a new game starts with the three general ones. One somebody has answered keeps its words.
   Answers to start them off: `docs/day-one.md`.
-- **Just built** is a small sideways strip under the conversations: at most four, always fewer than the conversations when there are two
+- **Just built** is a small sideways strip between the 4th and 5th conversation, or a column at their right on a wide screen (Build 92; under them all before): at most four, always fewer than the conversations when there are two
   or more, a second from the same Page only after every other Page had one (`homeBuilds`). Read game by game (`readBuilds`, 2026-12-27): each game's
   newest 12 single changes, and 3 entries from each of its newest 4 batches, so one big paste never hides the other games. The old home's list uses the same. One with a chat shows how many messages
   and opens that chat; otherwise its entry. `/lab/home-feed` is the feed with no builds and one pin; `/lab/home-games` the tiles with 24 games.
@@ -102,9 +111,11 @@ and the build animation came from it.
   the stage (2026-12-30; under the bar before, which now runs into the stage, and the games moved when it folded) on a device's first visit to this home. One card (about 12 seconds), which then
   rests there, finished, for the rest of that visit. It's gone the next time, also if they left halfway (`village:home-played`). It used to fold away as it ended, which moved
   every conversation under it up 144 px, out from under a finger (2026-12-31). Reduced motion: the finished card, for
-  that visit. Any time: "What is Village?" at the bottom.
-- **The footer** links the forums, Village talk, the village's Builders page (`/builders`, 2027-01-01: nothing led to it once the old home was gone), "What is Village?" and Report a concern.
-- **Most wanted** is under the feed, smaller.
+  that visit. Any time: "What is Village?" among the links.
+- **What was at the bottom** (Build 92, pictures 20, option A): there's no footer, since the posts keep going. **Most wanted** is a card after the first eight posts, or under Just built on a wide screen. Its
+  "Start it" isn't yellow: always in sight, three would be the loudest thing on the page. **The links** (`HomeLinks.tsx`: Village talk, the village's Builders page, "What is Village?", Report a concern, Credits) are under it, or under the
+  games in a wide screen's left column. The forums aren't among them: the chat bubble is in the header. **Credits** opens the small print: the license, Twemoji, who made each game.
+  A wide page too short to scroll past the big gems shows the left column at its end.
 - **Left out**: the diagonal banner with its line, "Start building" and the video card; the Try chips; the Market Day countdown;
   Just built as its own section; Built by the village and the Founding Builder spots;
   "Know a game? Help build its app"; the creators' videos and Discord lines.

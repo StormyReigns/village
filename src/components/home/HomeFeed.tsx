@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef, useSyncExternalStore, type ReactNode } from 'react';
 import Link from 'next/link';
 import { ArrowRight, EyeOff, MessageCircle, MessageCirclePlus, Send, SmilePlus } from 'lucide-react';
 import { ago, carriesOn } from '@/app/g/[game]/workshop/chat/bits';
@@ -23,21 +23,30 @@ import { forumHref, forumsHref, whereSaid } from '@/lib/forum';
 import { ownHosts, withoutOwnLinks } from '@/lib/links';
 import { plainRefs } from '@/lib/refs';
 import type { PieceLook } from '@/lib/home';
-import { FEED, homeBuilds, homeChat, messagesShown } from '@/lib/home-feed';
+import { FEED, homeBuilds, messagesShown } from '@/lib/home-feed';
+import { MostWanted } from './Asks';
 import { PeekPiece } from './Square';
 import { PostHolds } from './PostHolds';
 import { sayVideos, wordsBeside } from '@/lib/post-holds';
 import { signedOut } from '@/components/asked';
 import { PostState } from '@/components/forum/PostVotes';
+import { useFeed, type Batch } from './useFeed';
 import { useBuildChats, useFeedPosts, type Inside } from './useFeedPosts';
 
 /** A fresh build, as the strip shows it. `card`: its entry, whose chat it opens once it has one. */
 export interface Built { id: string; card: string | null; game: string; page: string; at: string; href: string; name: string; words: string; path: string; look: PieceLook }
 
-/** "What's happening" on the new home (Builds 37, 37b and 45, docs/home.md): conversations, each showing its latest words and a box to
- *  answer in, the busiest leading; then, smaller, what was just built. Which and in what order: src/lib/home-feed.ts.
- *  When it's quiet there's a way in to ask something, so it's never blank. */
-export function HomeFeed({ builds, pins = [] }: { builds: Built[]; pins?: number[] }) {
+/** Room for the games at the left and Just built at the right (Build 92; globals.css, "home-wide"). */
+const WIDE = '(min-width: 75rem)';
+const onWide = (fn: () => void) => { const m = window.matchMedia(WIDE); m.addEventListener('change', fn); return () => m.removeEventListener('change', fn); };
+const useWide = () => useSyncExternalStore(onWide, () => window.matchMedia(WIDE).matches, () => false);
+
+/** "What's happening" on the new home (Builds 37, 37b, 45 and 92, docs/home.md): conversations, each showing its latest words and a box to
+ *  answer in, the busiest leading, more of them as the reader nears the end; and, smaller, what was just built: beside them on a wide screen, among
+ *  them elsewhere. Which and in what order: src/lib/home-feed.ts.
+ *  When it's quiet there's a way in to ask something, so it's never blank. Most wanted goes under Just built on a wide screen, and elsewhere after the
+ *  first lot, with `links`, what a footer would have (HomeLinks.tsx), under it. */
+export function HomeFeed({ builds, pins = [], links }: { builds: Built[]; pins?: number[]; links?: ReactNode }) {
   const all = useGames(), me = useMyId();
   // Only staff are given the made-up villagers' words: a moderator seeing the site as someone else isn't shown them.
   const asPlayer = useViewAsSetting() !== 'self';
@@ -48,18 +57,34 @@ export function HomeFeed({ builds, pins = [] }: { builds: Built[]; pins?: number
   // Signed out it all comes in one answer, so what this device kept isn't shown first.
   const known = ready && (state !== 'loading' || (posts.length > 0 && !signedOut()));
   const mine = useMemo(() => yours.map((g) => g.id), [yours]), games = useMemo(() => listed(all), [all]);
-  const { rows, quiet } = useMemo(() => (known ? homeChat(posts, pins, mine, games.map((g) => g.id)) : { rows: [], quiet: false }), [known, posts, pins, mine, games]);
-  const strip = useMemo(() => (known ? homeBuilds(builds, mine, games.map((g) => g.id), rows.length) : []), [known, builds, mine, games, rows.length]);
+  const ids = useMemo(() => games.map((g) => g.id), [games]);
+  const { settled: dealt, first: rows, batches, quiet, over, failed, more } = useFeed({ posts, known, whole: state !== 'loading', pins, mine, games: ids, asPlayer });
+  const strip = useMemo(() => (known ? homeBuilds(builds, mine, ids, rows.length) : []), [known, builds, mine, ids, rows.length]);
+  const wide = useWide();
   const { inside, ready: read } = useFeedPosts(rows, asPlayer);
   const chats = useBuildChats(strip, asPlayer);
   // Signed out the page is only read: no live line, so no "3 here now" either.
-  useWatchHere(signedOut() ? [] : rows.map((p) => p.place));
-  const settled = known && read;
+  useWatchHere(signedOut() ? [] : [...rows, ...batches.flatMap((b) => b.posts)].map((p) => p.place));
+  const settled = dealt && read;
   const name = (id: string) => all.find((g) => g.id === id)?.shortTitle ?? id;
   const asks = quiet ? [...yours, ...games.filter((g) => !mine.includes(g.id))].slice(0, FEED.asks) : [];
   if (settled && !rows.length && !asks.length && !strip.length) return null;
+  const card = (p: Post, held?: Inside, leads = false) => {
+    const gameId = (p.place as { game: string }).game;
+    return <ChatCard key={p.thread} post={p} game={name(gameId)} gameId={gameId} me={me} inside={held} leads={leads} />;
+  };
+  const built = strip.length > 0 && (
+    <section aria-labelledby="built" className={wide ? undefined : 'my-1.5'} data-built={wide ? 'side' : 'among'}>
+      <h3 id="built" className="mb-1.5 text-sm font-bold text-muted">Just built</h3>
+      {wide ? <ul className="grid gap-2">{strip.map((b) => <BuiltCard key={b.id} built={b} chat={chats.get(b.id) ?? 0} />)}</ul> : (
+        <ScrollRow label="Just built">
+          <ul className="flex w-max gap-2 p-0.5">{strip.map((b) => <BuiltCard key={b.id} built={b} chat={chats.get(b.id) ?? 0} />)}</ul>
+        </ScrollRow>
+      )}
+    </section>
+  );
   return (
-    <section aria-labelledby="happening" className="mt-6" data-home-feed>
+    <section aria-labelledby="happening" className="relative mt-6" data-home-feed>
       <h2 id="happening" className="font-display text-xl leading-tight">What&apos;s happening</h2>
       {!settled ? (
         <div role="status" aria-label="Loading what's happening" className="mt-2 grid gap-2.5">
@@ -68,10 +93,12 @@ export function HomeFeed({ builds, pins = [] }: { builds: Built[]; pins?: number
       ) : (
         <>
           <ul aria-label="Conversations" className="mt-2 grid grid-cols-1 gap-2.5">
-            {rows.map((p, i) => {
-              const gameId = (p.place as { game: string }).game;
-              return <ChatCard key={p.thread} post={p} game={name(gameId)} gameId={gameId} me={me} inside={inside.get(p.thread)} leads={i === 0} />;
-            })}
+            {rows.slice(0, FEED.builtAfter).map((p, i) => card(p, inside.get(p.thread), i === 0))}
+            {!wide && built && <li className="min-w-0">{built}</li>}
+            {rows.slice(FEED.builtAfter).map((p) => card(p, inside.get(p.thread)))}
+            {!wide && <li className="empty:hidden"><MostWanted /></li>}
+            {!wide && links && <li>{links}</li>}
+            {batches.map((b) => <More key={b.posts[0]?.thread ?? 'gone'} batch={b} asPlayer={asPlayer} card={card} />)}
           </ul>
           {asks.length > 0 && (
             <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -83,20 +110,40 @@ export function HomeFeed({ builds, pins = [] }: { builds: Built[]; pins?: number
               ))}
             </div>
           )}
-          <Link href={forumsHref()} className="mt-1 inline-flex items-center gap-1 rounded-full px-1 py-2.5 text-sm font-bold hover:underline">
-            More in the forums <ArrowRight size={15} aria-hidden="true" />
-          </Link>
-          {strip.length > 0 && (
-            <section aria-labelledby="built" className="mt-4">
-              <h3 id="built" className="mb-1.5 text-sm font-bold text-muted">Just built</h3>
-              <ScrollRow label="Just built">
-                <ul className="flex w-max gap-2 p-0.5">{strip.map((b) => <BuiltCard key={b.id} built={b} chat={chats.get(b.id) ?? 0} />)}</ul>
-              </ScrollRow>
-            </section>
-          )}
+          <FeedEnd over={over} failed={failed} more={more} none={!rows.length} />
+          {wide && <div className="home-right"><div className="home-side">{built}<MostWanted beside /></div></div>}
         </>
       )}
     </section>
+  );
+}
+
+/** What came as the reader neared the end: drawn whole, then kept up with like the first ones. */
+function More({ batch: b, asPlayer, card }: { batch: Batch; asPlayer: boolean; card: (p: Post, held?: Inside) => React.ReactNode }) {
+  const { inside } = useFeedPosts(b.posts, asPlayer, b.inside);
+  return b.posts.map((p) => card(p, inside.get(p.thread)));
+}
+
+/** How far ahead of the reader the next ones are asked for: about two phone screens. */
+const AHEAD_PX = 1800;
+
+/** The end of what's drawn. While there's more it's two cards on their way, and nearing it brings them; then it says that's all. */
+function FeedEnd({ over, failed, more, none }: { over: boolean; failed: boolean; more: () => void; none: boolean }) {
+  const end = useRef<HTMLDivElement>(null);
+  // Watched afresh after each lot, so one that's too short to reach past the screen brings the next.
+  useEffect(() => {
+    if (over || failed || !end.current) return;
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) more(); }, { rootMargin: `0px 0px ${AHEAD_PX}px` });
+    io.observe(end.current);
+    return () => io.disconnect();
+  }, [over, failed, more]);
+  if (failed) return <p data-feed-end="failed" className="mt-4 text-center text-sm text-muted">The next ones didn&apos;t come. <button type="button" onClick={more} className="tap font-bold text-ink underline">Try again</button></p>;
+  if (!over) return <div ref={end} data-feed-end="more" role="status" aria-label="Loading more conversations" className="mt-2.5 grid gap-2.5">{[0, 1].map((i) => <div key={i} className="surface shimmer h-52 rounded-2xl" />)}</div>;
+  return (
+    <p data-feed-end="over" className="mt-3 text-center text-sm text-muted">
+      {!none && <>That&apos;s every conversation for now. </>}
+      <Link href={forumsHref()} className="inline-flex items-center gap-1 rounded-full py-2.5 font-bold text-ink hover:underline">Go to the forums <ArrowRight size={15} aria-hidden="true" /></Link>
+    </p>
   );
 }
 
@@ -170,7 +217,7 @@ function Talking({ people }: { people: Person[] }) {
 /** A fresh build: small, and once people are talking about it, a way into that talk. */
 function BuiltCard({ built: b, chat }: { built: Built; chat: number }) {
   return (
-    <li data-feed-row="build" className="w-56">
+    <li data-feed-row="build" className="w-56 min-[75rem]:w-full">
       <Link href={chat && b.card ? forumHref({ scope: 'game', game: b.game }, { chat: `card:${b.card}` }) : b.href}
         className="surface flex h-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-xs hover:ring-1 hover:ring-ink">
         <PeekPiece look={b.look} size={36} />

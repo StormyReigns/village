@@ -1,7 +1,8 @@
 'use client';
 
 import { ASKED, pathKeeper, askedPath, type About, type Answer, type What } from '@/lib/asked';
-import type { Front } from '@/lib/front';
+import { frontPath, type Front } from '@/lib/front';
+import type { FeedPart } from '@/lib/home-feed';
 import { hasSignIn } from '@/lib/shelf';
 import { browserClient } from '@/lib/supabase/browser';
 
@@ -22,5 +23,5 @@ export async function asked<W extends What>(what: W, about: Partial<About> = {},
   return await ASKED[what](db, { game: about.game ?? '', blocks: about.blocks ?? [] }) as Answer<W>;
 }
 
-/** The front page's conversations, signed out (src/lib/front-answer.ts). Undefined signed in, or when there's none to be had: ask the database. */
-export const askedFront = async () => (signedOut() ? await shared('/api/asked/front') as Front | undefined : undefined);
+/** The front page's conversations, signed out (src/lib/front-answer.ts): the first ones, or a part of what comes after. Undefined signed in, or when there's none to be had: ask the database. */
+export const askedFront = async (part?: FeedPart) => (signedOut() ? await shared(frontPath(part)) as Front | undefined : undefined);
