@@ -3,6 +3,11 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2027-01-02: A message in an entry's chat is sent from the entry's game
+
+- **Now** the database refuses one that isn't ("That isn't in this game."), as it already did for chats under posts. Nothing changes for anyone using the site, and messages already there stay.
+- **Areas**: `chat_place_check`. **Migrations**: `20270204000000_chat_in_its_game.sql`, **not run yet**. **Spec**: docs/chat.md. **Test**: `chat-in-its-game-check.mjs`.
+
 ## 2027-01-02: An entry's chat with a poll or picture is on the front page (Build 93)
 
 - **Seen** (Matt): a poll added to Alexandra's own chat was nowhere on the front page. He picked 3A, pictures 19.
