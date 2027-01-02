@@ -3,6 +3,7 @@
 import { useLayoutEffect, useRef, useSyncExternalStore, type ReactNode } from 'react';
 import { useParams } from 'next/navigation';
 import { AwayMark } from '@/components/AwayMark';
+import { signedOut } from '@/components/asked';
 import { useGame } from '@/components/GamesProvider';
 import { useSkin } from '@/components/useSkin';
 import { useViewAsSetting } from '@/components/viewAs';
@@ -68,8 +69,9 @@ export function ForumList({ title, path, action, place, topics, on, children }: 
   title: string; path: Crumb[]; /** The round "+". */ action?: ReactNode;
   place: Place; topics: { key: string; name: string }[]; on: string; children: ReactNode;
 }) {
-  const here = useHereLine(place), row = useRef<HTMLDivElement>(null);
-  useBeHere(place, row);
+  // Signed out, a game's list holds no line. One a chat just had is still up for a moment: not shown, or it would come and go.
+  const game = place.scope === 'game', line = useHereLine(place), here = line && !(game && signedOut()) ? line : '', row = useRef<HTMLDivElement>(null);
+  useBeHere(place, row, game);
   useSayPath(path);
   useLayoutEffect(chatIsHere, []);
   return (

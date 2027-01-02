@@ -4,7 +4,9 @@ import { callStaff } from '@/lib/call-staff';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { RealtimeChannel } from '@supabase/supabase-js';
-import { catchUp } from '@/lib/catch-up';
+import { ASKED_S } from '@/lib/asked';
+import { catchUp, onReturn } from '@/lib/catch-up';
+import { signedOut } from '@/components/asked';
 import { browserClient } from '@/lib/supabase/browser';
 import { avatarOf } from '@/lib/avatar';
 import { canModerate, mayDecide, useAccountLooked, useAskAs, type Villager } from '@/components/useVillager';
@@ -472,10 +474,11 @@ export const uploadChatImage = (folder: string, meId: string, file: File) => upl
  * `want` is a Draft a link asked to open (?draft=…). If it's older than the newest 200 Drafts,
  * it's read on its own so the link still opens it (a profile links to every Draft of yours).
  */
-export function useWorkshop(gameId: string, me: Villager | null | undefined, want?: string | null, scope?: ThreadScope | null, reading = true) {
+export function useWorkshop(gameId: string, me: Villager | null | undefined, want?: string | null, scope?: ThreadScope | null, reading = true, line = true) {
   // One thread only (a Draft's talk over the app, docs/blocks/ghosts.md): its messages, its Drafts, and the reactions
   // and poll votes on those messages. No moderator reports. Kept as text so a new object each render changes nothing.
   // `reading`: a chat is open, so who reported what shows. A forum's list shows none of that and doesn't ask (Build 77).
+  // `line`: kept live for everyone. Without it, signed out, it's only read (docs/database-use.md, "Signed out").
   const scopeKey = scope ? JSON.stringify(scope) : '';
   const scoped: ThreadScope | null = useMemo(() => (scopeKey ? JSON.parse(scopeKey) : null), [scopeKey]);
   /** Messages in the thread, for its reactions and poll votes. */
@@ -800,6 +803,8 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
   // Reports fill in once a chat is open.
   // eslint-disable-next-line react-hooks/set-state-in-effect -- signed out, there are none
   useEffect(() => { readingNow.current = reading; if (looked && reading) loadReports().catch(() => {}); }, [looked, reading, loadReports]);
+  /** What was last read, for whom, and when it was last known to be so. */
+  const readAt = useRef({ of: '', at: 0 }), readFor = `${kept}|${meId}|${mod}`;
   /** The chat now open and the loads still wanted for it. */
   const opened = useRef<{ kept: string; runs: Set<object> } | null>(null);
   // First load, then stay live.
@@ -811,6 +816,9 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
       return;
     }
     if (!looked) return;
+    const onlyRead = !line && signedOut();
+    // Back at the list from a chat, which was live: it's all here.
+    const known = onlyRead && readAt.current.of === readFor && readAt.current.at > 0;
     // The words are what's waited for; reports, reactions and votes fill in. On a device's first page after signing in, whether
     // you're a moderator is known only once this has begun, and for one it all runs again then, with what only they may see: the first
     // answer still counts, so nobody waits for the second.
@@ -819,10 +827,12 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
     const chat = opened.current;
     chat.runs.add(mine);
     const still = () => opened.current === chat && chat.runs.size > 0;
-    const words = Promise.all([loadMessages(), loadDrafts()]);
-    words.then(() => { if (still()) setState('ready'); }, () => { if (still()) setState((s) => (s === 'ready' ? s : 'offline')); });
+    const words = known ? Promise.resolve([]) : Promise.all([loadMessages(), loadDrafts()]);
+    words.then(() => { if (still()) { setState('ready'); if (!known) readAt.current = { of: readFor, at: Date.now() }; } },
+      () => { if (still()) { setState((s) => (s === 'ready' ? s : 'offline')); readAt.current = { of: readFor, at: 0 }; } });
     // One thread: only its messages' reactions and votes, so once those are known.
     words.then(() => (scoped ? Promise.all([loadReactions(), loadPollVotes()]) : null)).then(() => { if (still()) setWhole(true); }, () => {});
+    if (onlyRead) return () => { chat.runs.delete(mine); };
 
     let timer: ReturnType<typeof setTimeout> | undefined;
     const soon = (fn: () => Promise<void>) => () => { clearTimeout(timer); timer = setTimeout(() => { fn().catch(() => {}); }, 300); };
@@ -887,8 +897,15 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
     // live site) isn't a person typing.
     typing.connect(navigator.webdriver ? null : (note) => { if (signals.state === 'joined') signals.send({ type: 'broadcast', event: 'typing', payload: note }).catch(() => {}); });
 
-    return () => { chat.runs.delete(mine); clearTimeout(timer); back.stop(); again.stop(); totals.stop(); left = true; channel.current = null; typing.connect(null); db.removeChannel(ch); db.removeChannel(signals); };
-  }, [looked, gameId, meId, typing, mod, scoped, kept, reloadAll, loadMessages, loadDrafts, loadTotals, reportsNow, loadReactions, loadPollVotes, authorFor, addMessage]);
+    return () => { if (readAt.current.of === readFor && readAt.current.at) readAt.current.at = Date.now(); chat.runs.delete(mine); clearTimeout(timer); back.stop(); again.stop(); totals.stop(); left = true; channel.current = null; typing.connect(null); db.removeChannel(ch); db.removeChannel(signals); };
+  }, [looked, gameId, meId, typing, mod, scoped, kept, reloadAll, loadMessages, loadDrafts, loadTotals, reportsNow, loadReactions, loadPollVotes, authorFor, addMessage, line, readFor]);
+  // The list with no line: read again when it's come back to, once a minute at most.
+  useEffect(() => {
+    if (line || reading || !looked || !signedOut()) return;
+    return onReturn(() => readAt.current.of === readFor && Date.now() - readAt.current.at > ASKED_S * 1000, () => {
+      Promise.all([loadMessages(), loadDrafts()]).then(() => { readAt.current = { of: readFor, at: Date.now() }; setState('ready'); }, () => {});
+    });
+  }, [line, reading, looked, readFor, loadMessages, loadDrafts]);
 
   const nudge = useCallback(() => {
     const line = channel.current;

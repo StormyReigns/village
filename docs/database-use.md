@@ -57,7 +57,11 @@ themselves, are in `src/lib/asked.ts`; a part of a page asks with `asked()` (`sr
 - **The forum home** has no live line signed out (so no "3 here now"), and reads a chat ahead only when it's pointed at or touched. It's read again on coming back to the tab.
 - **The front page** has an answer of its own (`/api/asked/front`, `src/lib/front-answer.ts`), since it puts several questions together: the posts any reader's feed could show (`feedCandidates`; each browser then picks by its own games), their latest
   messages, a poll's votes, and what each thing they hold needs. An entry's card comes from the app's kept copy, without asking. About 10 KB for the made-up content here.
-- **Still asked**: an opened entry's videos and its chat's number. A game's forum isn't done yet.
+- **Still asked**: an opened entry's videos and its chat's number, and the 7 of a game's forum below.
+- **A game's forum** (Build 91, slice 1) has no live line while its list is what's open: no "3 here now", no dots arriving by themselves. It's read again on coming back to the tab, or to the list
+  from a chat, once what's there is over a minute old. No chat is read ahead until it's pointed at or touched. "Busy elsewhere" takes its posts from the forum home's kept answer, which has them all while fewer than 200 chats (or
+  1,000 messages) are active in 14 days; past that it lacks only those quiet longest. A chat opened from the list is live as always: a post's by its own lines, a Workshop chat by the Workshop's, which reads what the list missed as it
+  starts. Questions as it opens 8 → 7, Busy elsewhere's 2 → 0, lines 5 → 0 (Fortune's Weave and Ocarina, local). The 7 left are slice 2 (docs/builds.md). The site forum and Village talk still hold theirs.
 
 | Questions as it opens, signed out | Before | After |
 |---|---|---|

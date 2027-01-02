@@ -8,6 +8,41 @@ the manager, and never merges, pushes to main, or runs SQL on the live database.
 
 ---
 
+## Build 91: a game's forum asks nothing signed out
+
+**State:** written 2027-01-01, in two slices. **Slice 1** (steps 3, 4 and 5): branch `build-91a-forum-signed-out`. **Slice 2** (steps 1, 2 and what's left of 6): not started.
+**Goal:** signed out, a game's forum list asks the database 0 questions and holds 0 live lines. Signed in, nothing changes. Read docs/database-use.md ("Signed out") and docs/forums.md first.
+
+What it was, counted with `scripts/perf-signed-out.mjs`: 8 questions as it opens, 2 more at "Busy elsewhere", 5 live lines.
+
+| | Question | From | Slice |
+|---|---|---|---|
+| a | `forum_list` for the game | `usePosts` | 2 |
+| b | `chat_vote_counts` for its opinion posts | `usePosts` | 2 |
+| c | the Workshop's newest 300 messages | `useWorkshop` | 2 |
+| d | every open Draft | `useWorkshop` | 2 |
+| e | the newest 200 decided Drafts | `useWorkshop` | 2 |
+| f | `draft_scores` | `useWorkshop` | 2 |
+| g | the entry or update a line or card names | `linked.ts` | 2 |
+| h | the top posts' chats, read ahead | `warmPosts` | 1 |
+
+1. **One answer** (slice 2). Add `forum` to `src/lib/asked.ts`, about one game, holding a to g: the list and its votes, the Workshop's messages, its Drafts and their scores, and the names of the entries and updates the lines mention.
+   `loadPosts`, `useWorkshop` and `linked.ts` take their part from it through `asked()`. Both ways must run the same questions, so move those queries out of `useWorkshop` rather than copy them. Without an answer, the browser asks the
+   database itself, as now.
+2. **Only what the list draws** (slice 2). c to e send each Draft's whole content and each author's whole profile row (`*`): name the columns. Measure the answer on a game filled with 300 messages and 200 or more Drafts. Vercel's limit is
+   4.5 MB; aim for under 100 KB compressed. If it doesn't fit, send fewer rows and let "Show more" ask for the rest.
+3. **No chat read ahead** (slice 1). One is read when it's pointed at or touched, as on the forum home.
+4. **Busy elsewhere** (slice 1) takes its posts from the forum home's kept `forums` answer and leaves this game out. Checked: that answer has every post "elsewhere" would, until over 200 chats or 1,000 messages are active in 14 days.
+5. **No lines on the list** (slice 1): none for posts, the Workshop, its signals, elsewhere or who's here. Read again on coming back to the tab. An open chat keeps its lines and its reads; going from the list into a chat starts them, and
+   signing in switches everything back.
+6. **Watch for**: a removed or held message staying up to a minute for signed-out readers (the forum home accepts the same minute; say it in the spec); the list drawn once, with no jump (`no-jump.spec.ts`); and never the kept answer on
+   screen for someone signed in.
+
+**Proof:** `perf-signed-out.mjs` before and after for Fortune's Weave and Ocarina, the list and Busy elsewhere; the forum's row in `e2e/database-use.spec.ts` (7 after slice 1, 0 after slice 2); the `database-use`, `posts`, `no-jump`,
+`forum-shell`, `chat-fast` and `forum-live` specs; then a built copy. No SQL expected.
+
+---
+
 ## Build 83: Recipes: a list you read without opening (Habitats, and anything like it)
 
 **State:** written 2026-12-31. **Bar:** 1. **Backlog:** note 44. Pictures 13 (`.claude/town/options-13.html` in the main

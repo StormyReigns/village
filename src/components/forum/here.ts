@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useSyncExternalStore, type RefObject } from 'react';
 import type { RealtimeChannel } from '@supabase/supabase-js';
+import { signedOut } from '@/components/asked';
 import { browserClient } from '@/lib/supabase/browser';
+import { onWhose } from '@/lib/whose';
 import { placeOf, type Place } from '@/lib/chat-data';
 import { Around, hereLine } from '@/lib/forum-live';
 import { placeCode, placeFromCode } from '@/lib/chat-search';
@@ -108,8 +110,8 @@ const roomOf = (place: Place) => {
 };
 
 /** Counts you in while `box` (the forum's or chat's line) is on the page. A chat kept but hidden, as on the Workshop's
- *  other tabs on a phone, isn't open. */
-export function useBeHere(place: Place, box: RefObject<HTMLElement | null>) {
+ *  other tabs on a phone, isn't open. `list`: a list that's only read while signed out, with no line (docs/database-use.md, "Signed out"). */
+export function useBeHere(place: Place, box: RefObject<HTMLElement | null>, list = false) {
   const scope = place.scope, game = place.scope === 'game' ? place.game : null;
   useEffect(() => {
     const el = box.current;
@@ -117,15 +119,16 @@ export function useBeHere(place: Place, box: RefObject<HTMLElement | null>) {
     const room = roomOf(placeOf(scope, game)!);
     let leave: (() => void) | null = null;
     const look = () => {
-      const open = el.offsetWidth > 0;
+      const open = el.offsetWidth > 0 && !(list && signedOut());
       if (open && !leave) leave = room.enter();
       else if (!open && leave) { leave(); leave = null; }
     };
     const watch = new ResizeObserver(look);
     watch.observe(el);
     look();
-    return () => { watch.disconnect(); leave?.(); };
-  }, [scope, game, box]);
+    const off = list ? onWhose(look) : null;
+    return () => { watch.disconnect(); off?.(); leave?.(); };
+  }, [scope, game, box, list]);
 }
 
 /** Listens to these forums for their "here now" without being counted in any (the home's feed, Build 37; the forum home, Build 62). */
