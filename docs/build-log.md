@@ -3,6 +3,15 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2027-01-01: A game's forum holds no live line signed out (Build 91, slice 1)
+
+- **Signed out, a game's forum list is only read**: no live line, no chat read before it's pointed at or touched, and "Busy elsewhere" comes from the forum home's kept answer. It's read again on coming back to the tab, or from a chat, after a minute.
+- **A chat opened from it is live as before**, and signing in makes the list live again. Signed in, the page works as it did.
+- **Counted** (Fortune's Weave and Ocarina, a dev server, its doubled question left out): live lines 5 and now 0; questions as it opens 8 and now 7; Busy elsewhere's 2 and now 0.
+- **Takes away**: "3 here now" on that list for someone signed out. They aren't counted in it either, so everyone else's number there can be lower.
+- **Areas**: `usePosts.ts`, `useWorkshop.ts`, `here.ts`, `ForumShell.tsx`, `GameForum.tsx`, `catch-up.ts`. **Migrations**: none. **Specs**: docs/database-use.md, "Signed out"; docs/forums.md. **Tests**: three in `forum-live.spec.ts`, a row in `database-use.spec.ts`.
+- **Open**: slice 2, the 7 questions left (docs/builds.md, Build 91).
+
 ## 2027-01-01: A hold on an iPhone opens only our menu (hold-on-iphone)
 
 - **Seen** (Matt, on an iPhone): holding a portrait in Profiles opened the phone's own picture menu and never ours, and on an item's card the phone's magnifier stood over the gem.

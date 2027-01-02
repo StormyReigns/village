@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { GAME, message, stand, world } from './forum-world';
-import { supabaseUrl, watch } from './helpers';
+import { fakeSignIn, supabaseUrl, watch } from './helpers';
 import { LiveLine } from './live-line';
 
 // What's said while a phone sleeps or changes network (src/lib/catch-up.ts). The live line is stood in; each new message here
@@ -61,6 +61,8 @@ test('a chat seen again after a minute asks at once, without waiting for its lin
 
 test('a forum’s list and the Workshop’s chat catch up too', async ({ page }) => {
   const w = await world(), line = new LiveLine();
+  // Signed out, a game's list has no line to drop (forum-live.spec.ts).
+  await fakeSignIn(page, 30);
   await line.serve(page);
   await stand(page, w);
   await page.goto(`/g/${GAME}/forum`);

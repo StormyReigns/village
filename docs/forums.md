@@ -372,7 +372,7 @@ else is wanted at that moment. **Code:** `src/lib/asked-user.ts`, `gather.ts`, `
 - **The Workshop's chats** bring their reactions and poll votes, and its Drafts bring your own vote (slice 2). A forum's list shows no reports and no Saved marks, so neither is asked for until a chat opens.
 - **Whether you build the game** is remembered on the device for a day once it's yes (`src/components/work.ts`).
 - **Busy elsewhere** is read when it's near ("Quiet forums").
-- **Live lines** are as they were, but for one fewer under a quiet forum.
+- **Live lines** are as they were, but for one fewer under a quiet forum. Signed out, a game's list has none, and reads no chat ahead (Build 91, docs/database-use.md, "Signed out").
 
 **Before and after** (2026-12-31, the local database, signed in as fennel, a phone 4x slower with 150 ms a trip; the middle of 3 runs):
 
@@ -528,7 +528,7 @@ and the rules), `src/components/forum/here.ts` and `LiveDot.tsx`, `src/component
 `live-table.ts`, "Alive" in `globals.css` · **SQL:** none · **Tests:** `e2e/forum-live.spec.ts` (over `e2e/live-line.ts`, a
 stand-in live line several browsers share), `src/lib/forum-live.test.ts`, `avatar-card.test.ts`.
 
-- **Here now**: "12 here now" on a forum list's top line, from 3 people; below that, nothing. It counts browsers with the forum
+- **Here now**: "12 here now" on a forum list's top line, from 3 people; below that, nothing. Signed out, a game's list neither shows it nor counts you in (Build 91): only a chat does. Otherwise it counts browsers with the forum
   or any chat of it on screen (the Workshop's chat and an entry's Discussion included), signed in or not. Someone who leaves or
   hides the tab counts for 2 minutes more. One presence line per forum (`here:<game>`, `here:_site`, `here:_talk`), joined by
   `ChatHeader`, which every chat and list has. All that's sent is a random name for the browser: two tabs are one person, a
@@ -626,6 +626,7 @@ What a topic is for decides what its posts get: Help is for answers, Story, Buil
 - The numbers are `QUIET` in `src/lib/forum.ts`; the section is `BusyElsewhere.tsx`.
 - **Read when it's near** (Build 77): once the end of the list is within 800 px of the screen, or at once when you come back to the forum. One list with one live line, only the
   threads that could show, and their chats aren't read ahead as a list's own are (a finger or pointer on one still does). It was two whole lists with their chats, for 3 rows.
+  Signed out it asks nothing of its own and has no line: its posts are in the forum home's kept answer (Build 91).
 
 ## Search (Build 41, 2026-12-25)
 
