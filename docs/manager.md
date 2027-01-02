@@ -146,7 +146,10 @@ When this chat is long, hand over at a calm point (a train just landed, nothing 
 2. **Rename the old chat first** (for example "Manager, to 2027-01-01"), so the new one can be called "Fable Manager" with no
    confusion. Then start the new chat named "Fable Manager" on a turn Matt begins, pointed at this file, the launch plan and the backlog.
 3. Worker chats stay; the new manager reads them from the linked list or by title. Tell Matt which old chats can be archived.
-4. The old manager does nothing further once the new one has answered.
+4. The old manager does nothing further once the new one has answered. As its last step it detaches every session it started
+   (`detach_session`: the new manager, the worker chats, The Lab, the audit chats), or their end-of-turn notes keep waking it and
+   it answers Matt in the wrong chat (2027-01-01). After that workers' notes reach nobody by themselves: the new manager asks each
+   worker to report by SendMessage to its own id, or reads the result with `get_session` / `list_events`.
 
 ## State on 2026-12-30 (takeover)
 
