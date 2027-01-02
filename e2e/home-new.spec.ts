@@ -478,12 +478,19 @@ const countShifts = (page: Page) => page.evaluate(() => {
   new PerformanceObserver((list) => { for (const e of list.getEntries()) w.shifts += (e as unknown as { value: number }).value; }).observe({ type: 'layout-shift' });
 });
 
+/** Posts enough to scroll by 420 px: there's no footer under them any more. */
+async function tall() {
+  const w = await world();
+  w.rows.push(...[1, 2, 3].map((n) => post(800100 + n, `Another ${n}`, 'Some words.', 30, 'help')));
+  return w;
+}
+
 test('on a phone small gems and the search stay under the header, and nothing jumps', async ({ page }) => {
   test.skip(!phone(), 'phones only');
   const errors = watch(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await beenHere(page, ['ocarina-of-time']);
-  await stand(page, await world());
+  await stand(page, await tall());
   await page.goto(HOME);
   await expect(row(page, 'thread').first()).toBeVisible();
   const stage = page.locator('.find-stage:visible');
@@ -529,7 +536,7 @@ test('on a phone small gems and the search stay under the header, and nothing ju
 test('from the row that stays: any game in one tap, and the same search with what was typed', async ({ page }) => {
   test.skip(!phone(), 'phones only');
   await beenHere(page);
-  await stand(page, await world());
+  await stand(page, await tall());
   await page.goto(HOME);
   await expect(row(page, 'thread').first()).toBeVisible();
   const games = await page.locator('[data-game-tile]').count();
@@ -585,10 +592,7 @@ test('what a search finds in the row that stays ends above the keyboard, and the
 test('on a computer nothing stays but the header and the small games at the left', async ({ page }) => {
   test.skip(phone(), 'computers only');
   await beenHere(page);
-  const w = await world();
-  // Enough to scroll.
-  w.rows.push(...[1, 2, 3].map((n) => post(800100 + n, `Another ${n}`, 'Some words.', 30, 'help')));
-  await stand(page, w);
+  await stand(page, await tall());
   await page.goto(HOME);
   await expect(row(page, 'thread').first()).toBeVisible();
   await goTo(page, 420);
